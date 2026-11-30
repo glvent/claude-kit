@@ -1,0 +1,15 @@
+{
+  "version": "2.1.332",
+  "slots": {
+    "slotAgentIcons": {
+      "module": "chunk-njryakcb.js",
+      "excerpt": "return oe(E!==void 0?`#${E}`:\"PR\")}return oe(b.length>1?`${b.length} ${jg}`:jg)}function Zp(h){return h.includes(\"--safe-mode\")}function ef(h,b,w,E,v){let T=Math.max(Ob,...h.map((B)=>oe(jr(B,b(B),v)))),O=Math.min(Math.max(40,Math.floor(E/3)),Math.max(12,...h.map((B)=>oe(on(B.state,B.id===w))))),P=Math.max(0,...h.map((B)=>Pb(B.state))),D=h.some((B)=>vo(B.state))?oe(dr(!0)):0,L=Math.max(8,E-(O+2)-2-(P+2)-(D>0?D+2:0)-(T+2)-2);return{age:T,label:O,artifact:P,kind:D,detail:L}}function dr(h){return h?\"cloud\":\"local\"}function Fb(){return oao()[4]}function Lb(){return oao()[1]}function lr(h,b,w,E){if(h===\"success\"&&E)return{word:\"Done\",color:\"success\",dim:!1};if(h===\"failure\"&&E)return{word:\"Failed\",color:\"error\",dim:!1};\n",
+      "legacy": "return oe(E!==void 0?`#${E}`:\"PR\")}return oe(b.length>1?`${b.length} ${jg}`:jg)}function Zp(h){return h.includes(\"--safe-mode\")}function ef(h,b,w,E,v){let T=Math.max(Ob,...h.map((B)=>oe(jr(B,b(B),v)))),O=Math.min(Math.max(40,Math.floor(E/3)),Math.max(12,...h.map((B)=>oe(on(B.state,B.id===w))))),P=Math.max(0,...h.map((B)=>Pb(B.state))),D=h.some((B)=>vo(B.state))?oe(dr(!0)):0,L=Math.max(8,E-(O+2)-2-(P+2)-(D>0?D+2:0)-(T+2)-2);return{age:T,label:O,artifact:P,kind:D,detail:L}}function dr(h){return h?\"cloud\":\"local\"}/*agent-icons*/function Fb(){return\"\\u273B\"}function Lb(){return\"\\u2722\"}function lr(h,b,w,E){if(h===\"success\"&&E)return{word:\"Done\",color:\"success\",dim:!1};if(h===\"failure\"&&E)return{word:\"Failed\",color:\"error\",dim:!1};\n"
+    },
+    "slotAgentSummary": {
+      "module": "chunk-njryakcb.js",
+      "excerpt": "if(O)return`\\u2717 ${Ho(O)}`}}}}catch{}return null}function Xc(h){return h.replace(/<(system-reminder|task-notification)>[\\s\\S]*?(<\\/\\1>|$)/g,\" \")}function Ai(h){return h===b6e||h===Gzt}function cn(h){return Xc(ed(h)).replace(/<\\/?[\\w-]+>/g,\" \").replace(AX,\"\").replace(/\\s+/g,\" \").trim()}var eb=/^(exit \\d+)( before init| \\u00D7\\d+)? \\u2014 (?:Error creating worktree: |Error: (?=Can only use --worktree ))(.+)$/,tb=/^Failed to create worktree: Preparing worktree \\([^)]*\\) (?:fatal: )?/,Qc=\";\n",
+      "legacy": "if(O)return`\\u2717 ${Ho(O)}`}}}}catch{}return null}function Xc(h){return h.replace(/<(system-reminder|task-notification)>[\\s\\S]*?(<\\/\\1>|$)/g,\" \")}function Ai(h){return h===b6e||h===Gzt}/*plain-summary*/function cn(h){return Xc(ed(h)).replace(/<\\/?[\\w-]+>/g,\" \").replace(/\\*\\*|`/g,\"\").replace(AX,\"\").replace(/\\s+/g,\" \").trim()}var eb=/^(exit \\d+)( before init| \\u00D7\\d+)? \\u2014 (?:Error creating worktree: |Error: (?=Can only use --worktree ))(.+)$/,tb=/^Failed to create worktree: Preparing worktree \\([^)]*\\) (?:fatal: )?/,Qc=\";\n"
+    }
+  }
+}

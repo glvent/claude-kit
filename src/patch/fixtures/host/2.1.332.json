@@ -1,0 +1,96 @@
+{
+  "version": "2.1.332",
+  "bindings": {
+    "hostReact": {
+      "module": "chunk-h79psxmv.js",
+      "excerpt": ",Rs=function(t){return s.H.use(t)},\n,we=function(t,e){return s.H.useCallback(t,e)},\n,Se=function(t){return s.H.useContext(t)},\n,Jge=function(t,e){return s.H.useDeferredValue(t,e)},\n,H=function(t,e){return s.H.useEffect(t,e)},\n,Tr=function(t){return s.H.useEffectEvent(t)},\n,ZCo=function(){return s.H.useId()},\n,mPe=function(t,e,n){return s.H.useImperativeHandle(t,e,n)},\n,Rte=function(t,e){return s.H.useInsertionEffect(t,e)},\n,Tt=function(t,e){return s.H.useLayoutEffect(t,e)},\n,te=function(t,e){return s.H.useMemo(t,e)},\n,ey=function(t,e,n){return s.H.useReducer(t,e,n)},\n,I=function(t){return s.H.useRef(t)},\n,y=function(t){return s.H.useState(t)},\n,Nt=function(t,e,n){return s.H.useSyncExternalStore(t,e,n)},\n,UCs=function(){return s.H.useTransition()};\nassign,g={};c.prototype.isReactComponent={};c.prototype\n,an=function(t){return t={$$typeof:M,_currentValue:t,\n,Ou=function(t,e,n){var r,o={},f=null;if(e!=null)for(r in e.key!==void 0\n,Zy=function(t,e){return{$$typeof:k,type:t,compare:e===void 0?null:e}},\nexport{x};\n",
+      "bound": {
+        "use": "Rs",
+        "useCallback": "we",
+        "useContext": "Se",
+        "useEffect": "H",
+        "useId": "ZCo",
+        "useLayoutEffect": "Tt",
+        "useMemo": "te",
+        "useReducer": "ey",
+        "useRef": "I",
+        "useState": "y",
+        "useSyncExternalStore": "Nt",
+        "Component": "c",
+        "createContext": "an",
+        "createElement": "Ou",
+        "memo": "Zy"
+      }
+    },
+    "hostJsx": {
+      "module": "chunk-rb9mzt8g.js",
+      "excerpt": "var v=Symbol.for(\"react.transitional.element\"),x=Symbol.for(\"react.fragment\");function k(o,t,s){var l=null;if(s!==v\nexport{x};\n",
+      "bound": {
+        "jsx": "k",
+        "jsxs": "k",
+        "Fragment": "x"
+      }
+    },
+    "hostText": {
+      "module": "chunk-yp26xq50.js",
+      "excerpt": ",Tee=an(!1);function lN(h){\"use no memo\";let{color:b,backgroundColor:v,dimColor:R}=h;if(!b&&!v&&!R)return _u(h,void 0,void 0,void 0);let M=Rs(Dde).resolvedTheme,L=R&&!Rs(QIn)?M.inactive:void 0;return _u(h,L??v6e(b,M),v6e(v,M),L)}var n=Zy(lN);j();j();var \nexport{x};\n",
+      "bound": {
+        "Text": "n"
+      }
+    },
+    "hostBox": {
+      "module": "chunk-yp26xq50.js",
+      "excerpt": "borderRightColor,b),backgroundColor:v6e(h.backgroundColor,b)})}var g=sN;j();j();\nexport{x};\n",
+      "bound": {
+        "Box": "g"
+      }
+    },
+    "hostTerminalSize": {
+      "module": "chunk-7r1jdgay.js",
+      "excerpt": "}j();function Ge(){let r=Se(Vh);if(!r)throw Error(\"useTerminalSize must be used within an Ink App component\");return r}\nexport{x};\n",
+      "bound": {
+        "useTerminalSize": "Ge"
+      }
+    },
+    "hostSessionTitle": {
+      "module": "chunk-yc52gktf.js",
+      "excerpt": "function I2(e){return ZS(e)??kEe(e)}function tbs(){return CD()?.name??I2(B())}\nexport{x};\n",
+      "bound": {
+        "sessionTitle": "I2"
+      }
+    },
+    "hostSessionId": {
+      "module": "chunk-bhankhfx.js",
+      "excerpt": "function B(){let e=b?.();if(e?.session)return e.session.id;return e?.sessionId??y.id}\nexport{x};\n",
+      "bound": {
+        "sessionId": "B"
+      }
+    },
+    "hostTitleChange": {
+      "module": "chunk-yc52gktf.js",
+      "excerpt": "function RGt(e){return Cf().sessionTitleChanged.subscribe(e)}\nexport{x};\n",
+      "bound": {
+        "onTitleChange": "RGt"
+      }
+    },
+    "hostGitBranch": {
+      "module": "chunk-y1h3qms1.js",
+      "excerpt": "r(),Zm=async(e,n)=>{if(e===void 0)return qod();let{stdout:r,code:o}=await ut($t(),[...Bn,\"rev-parse\",\"--abbrev-ref\",\"HEAD\"],{cwd:e,preserveOutputOnError:!1,...n??{env:ls()}});return o===0?r.trim()||\"HEAD\":\"HEAD\"};\nexport{x};\n",
+      "bound": {
+        "gitBranch": "Zm"
+      }
+    },
+    "hostStore": {
+      "module": "chunk-bw3hnxfv.js",
+      "excerpt": "function Le(n,i){let t=Se(Eee),u=I(null);if(u.current===null)u.current=new r(i,t);let e=u.current;if(e.select=i,\nexport{x};\n",
+      "bound": {
+        "useStore": "Le"
+      }
+    }
+  },
+  "slots": {
+    "slotHeader": "{turn:Ws,transcript:Ji,scope:Ms,draft:Ua,chrome:gl,gesture:d\nViewport,unseen:Bl,hidePill:vh,askBelow:Wy,hideSticky:sc.isTeammate,isDialogAbovePrompt:mk,onLinkNotOpened:e0,header:void 0,top:null,sidebar:hI,sidebarWidth:lk,dock:Jf,do\nexport{x};\n",
+    "slotHeaderRows": "0?!1:Ce,me=Ge(),{rows:Pt,columns:Oe}=me,at=B!=null&&Pt>=vio,ve=Pt-(at?Jei:0),Xe;if(pe[0]!==ve||pe[1]!==Oe||pe[2]!==a\nkBelow:Ue,hideSticky:Ke,isDialogAbovePro\nexport{x};\n",
+    "turnStores": 6
+  }
+}

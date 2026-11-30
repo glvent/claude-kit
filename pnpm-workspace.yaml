@@ -1,0 +1,5 @@
+allowBuilds:
+  esbuild: false
+  node-pty: true
+minimumReleaseAgeExclude:
+  - "@types/react@19.3.3"

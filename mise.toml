@@ -1,0 +1,20 @@
+min_version = "2026.10.8"
+
+[settings]
+lockfile = true
+
+[tools]
+node = "24.22.3"
+pnpm = "12.23.0"
+
+[tasks.typecheck]
+description = "Type-check the sources"
+run = "pnpm exec tsc"
+
+[tasks.test]
+description = "Run tests"
+run = "pnpm exec vitest run"
+
+[tasks.ci]
+description = "Everything CI runs"
+depends = ["typecheck", "test"]

@@ -1,0 +1,43 @@
+// The transcript row's side margins. The message row passes the terminal
+// width to the message component as containerWidth, which the message uses as
+// its box width; an inset row wraps the message in a padded box and passes
+// that width minus both margins. With no bundle the slot gives the stock
+// value back.
+import type { Feature } from "../../types.ts";
+import { one } from "../inject.ts";
+import { boxName } from "../rewrite.ts";
+
+const re = (source: string): RegExp => new RegExp(source.replaceAll("ID", "[$\\w]+"));
+
+/**
+ * `value` slot `message.inset`, ctx `{ message }`: the columns of margin on
+ * each side of one transcript row. Stock is 0, which draws the row as stock
+ * does. `message` is the row's message, as the message component gets it.
+ */
+export function slotMessageInset(src: string): string | null {
+  if (src.includes('__veneer.value("message.inset",')) return src;
+  // "Gt=e(Fre,{message:h,lookups:Pe,addMargin:yo,joinsTopNotices:lt,containerWidth:Et,tools:W," ... "hasLaterTurn:$e})"
+  const m = one(
+    src,
+    re(`(ID)=(ID)\\((ID),\\{message:(ID),lookups:(ID),addMargin:(ID),joinsTopNotices:(ID),containerWidth:(ID),([^{}]*?hasLaterTurn:ID)\\}\\)`),
+    "message row",
+  );
+  if (!m) return null;
+  const box = boxName(src);
+  if (!box) throw new Error("message row: Box not found");
+  const [all, out, jsx, Message, msg, lookups, margin, joins, width, rest] = m as unknown as string[];
+  const row =
+    `${jsx}(${Message},{message:${msg},lookups:${lookups},addMargin:${margin},joinsTopNotices:${joins},` +
+    `containerWidth:__vnX&&typeof ${width}==="number"?Math.max(1,${width}-__vnX*2):${width},${rest}})`;
+  const at = m.index as number;
+  return (
+    src.slice(0, at) +
+    `${out}=((__vnX)=>{let __vnRow=${row};return __vnX?${jsx}(${box},{flexDirection:"column",paddingX:__vnX,children:__vnRow}):__vnRow})` +
+    `(__veneer.value("message.inset",0,{message:${msg}}))` +
+    src.slice(at + (all as string).length)
+  );
+}
+
+export const patches = [slotMessageInset];
+
+export const features: Feature[] = [{ name: "insetMessages", patches: ["slotMessageInset"], unique: true, slots: ["message.inset"] }];
