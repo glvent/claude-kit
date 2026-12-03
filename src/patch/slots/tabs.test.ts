@@ -49,3 +49,18 @@ describe("slotTabsTarget", () => {
     expect(features).toEqual([{ name: "tabs", patches: ["slotTabsTarget"], unique: true, slots: ["tabs.target"] }]);
   });
 });
+
+describe("slotTabsTarget on 2.1.335", () => {
+  const next = JSON.parse(fs.readFileSync(new URL("../fixtures/slots/tabs.2.1.335.json", import.meta.url), "utf8")) as {
+    slots: Record<"slotTabsTarget", Cut>;
+  };
+  const ex = next.slots.slotTabsTarget.excerpt;
+
+  it("asks the slot after a detach and skips the redraw, past the team-open branch", () => {
+    const out = slotTabsTarget(ex) as string;
+    expect(out).toContain('else{let __csTab=__claudeSkin.value("tabs.target",void 0,{msg:tt.msg});');
+    expect(out).toContain('if(__csJob)At={type:"open",job:__csJob},Ee=!1,rt.setError(null);else rt.setError(tt.msg)');
+    expect(out).toContain('Lpr();if(At!==void 0){Rt();continue}let Dt=!1;if(Tt)At={type:"team"}');
+    expect(slotTabsTarget(out)).toBe(out);
+  });
+});

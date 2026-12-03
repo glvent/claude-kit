@@ -33,7 +33,17 @@ export function slotTaskNotice(src: string): string | null {
   const [, summary, ms] = head as unknown as [string, string, string];
   const d = quote(ms);
   // Stock draws the summary cleaned of control characters, on one line.
-  const clean = body.match(re(`=(ID\\(ID\\()${quote(summary)}\\)\\)`))?.[1];
+  const sum = quote(summary);
+  let shown = summary;
+  const direct = body.match(re(`=(ID\\(ID\\()${sum}\\)\\)`));
+  let clean = direct?.[1];
+  if (clean === undefined) {
+    // 2.1.335: it cleans `shown`, the summary or its truncation by `verbose||expanded`, bound to a local.
+    const pick = body.match(re(`(ID)=ID\\|\\|ID\\?${sum}:ID\\(${sum}\\)`));
+    const alias = pick && body.match(re(`(ID)=${quote(pick[1] as string)}(?=[,;])`))?.[1];
+    const via = alias && body.match(re(`=(ID\\(ID\\()${quote(alias)}\\)\\)`));
+    if (via) (clean = via[1]), (shown = alias as string);
+  }
   if (clean === undefined) throw new Error("task notice: summary text not found");
   const format = body.match(re(`Number\\.isFinite\\(${d}\\)&&${d}>0\\?\` \\\\xB7 \\$\\{(ID)\\(${d}\\)\\}\`:null`))?.[1];
   if (format === undefined) throw new Error("task notice: duration not found");
@@ -42,7 +52,7 @@ export function slotTaskNotice(src: string): string | null {
   const row = body.match(re(`(ID)=(ID\\(ID,\\{glyph:[^,]+,color:(ID),children:ID\\}\\))`));
   if (!row) throw new Error("task notice: bullet row not found");
   const [all, name, stock, tone] = row as unknown as [string, string, string, string];
-  const props = `{summary:${clean}${summary})),color:${tone},duration:Number.isFinite(${ms})&&${ms}>0?${format}(${ms}):null,note:${note}}`;
+  const props = `{summary:${clean}${shown})),color:${tone},duration:Number.isFinite(${ms})&&${ms}>0?${format}(${ms}):null,note:${note}}`;
   const next = body.replace(all, `${name}=__claudeSkin.fill("task.notice",${props},()=>${stock})`);
   return src.slice(0, at) + next + src.slice(at + body.length);
 }

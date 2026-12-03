@@ -66,16 +66,17 @@ const hostJsx = hostPatch("hostJsx", "host:jsx", (src) => {
 });
 
 // Ink's Text is the memo of the function that resolves theme colors: `var Text=memo(themedText);`.
+// The destructured locals are renamed between builds (2.1.335: x, A, P where 2.1.332 had v, R, M).
 const hostText = hostPatch("hostText", "host:ink", (src) => {
   if (!src.includes('"use no memo";let{color:')) return null;
   const m = one(
     src,
     re(
-      `function (ID)\\(h\\)\\{"use no memo";let\\{color:b,backgroundColor:v,dimColor:R\\}=h;if\\(!b&&!v&&!R\\)return ID\\(h,void 0,void 0,void 0\\);let M=ID\\(ID\\)\\.resolvedTheme[^}]*\\}var (ID)=ID\\(\\1\\);`,
+      `function (ID)\\((ID)\\)\\{"use no memo";let\\{color:(ID),backgroundColor:(ID),dimColor:(ID)\\}=\\2;if\\(!\\3&&!\\4&&!\\5\\)return ID\\(\\2,void 0,void 0,void 0\\);let ID=ID\\(ID\\)\\.resolvedTheme[^}]*\\}var (ID)=ID\\(\\1\\);`,
     ),
     "Text",
   );
-  return m && { Text: m[2] as string };
+  return m && { Text: m[6] as string };
 });
 
 // Ink's Box: the alias that follows the themed box function.
@@ -127,12 +128,13 @@ const hostGitBranch = hostPatch("hostGitBranch", "host:git", (src) => {
 });
 
 // useStore(store, select). 2.1.332 keeps the selection in a class instance; earlier builds used an object literal.
+// 2.1.335 builds the instance from the notifier context alone and binds the store after.
 const hostStore = hostPatch("hostStore", "host:store", (src) => {
   if (!src.includes(".current===null)")) return null;
   const m = one(
     src,
     re(
-      `function (ID)\\(ID,ID\\)\\{let ID=ID\\(ID\\),ID=ID\\(null\\);if\\(ID\\.current===null\\)ID\\.current=(?:\\{select:ID,last:null,source:null|new ID\\(ID,ID\\);let ID=ID\\.current;if\\(ID\\.select=)`,
+      `function (ID)\\(ID,ID\\)\\{(?:let ID=ID\\(ID\\),ID=ID\\(null\\);if\\(ID\\.current===null\\)ID\\.current=(?:\\{select:ID,last:null,source:null|new ID\\(ID,ID\\);let ID=ID\\.current;if\\(ID\\.select=)|let ID=ID\\(null\\);if\\(ID\\.current===null\\)ID\\.current=new ID\\(ID\\(ID\\)\\);let ID=ID\\.current;if\\(ID\\.select=ID,ID\\.source!==ID\\)ID\\.bind\\(ID\\);)`,
     ),
     "useStore",
   );
@@ -152,16 +154,14 @@ const hostImage = hostPatch("hostImage", "host:image", (src) => {
 });
 
 // useAppState(select): the app store's getter, which throws outside its
-// provider, read through the store hook.
+// provider, read through the store hook. 2.1.335 hands the context and a
+// thrower to a context-reading store hook instead.
 const hostAppState = hostPatch("hostAppState", "host:appState", (src) => {
   if (!src.includes('"useAppState/useSetAppState cannot be called outside')) return null;
-  const m = one(
-    src,
-    re(
-      `function (ID)\\(\\)\\{let e=ID\\(ID\\);if\\(!e\\)throw ReferenceError\\("useAppState/useSetAppState cannot be called outside of an <AppStateProvider />"\\);return e\\}function (ID)\\(e\\)\\{let t=\\1\\(\\);return ID\\(t,e\\)\\}`,
-    ),
-    "useAppState",
-  );
+  const throws = `ReferenceError\\("useAppState/useSetAppState cannot be called outside of an <AppStateProvider />"\\)`;
+  const m =
+    one(src, re(`function (ID)\\(\\)\\{let e=ID\\(ID\\);if\\(!e\\)throw ${throws};return e\\}function (ID)\\(e\\)\\{let t=\\1\\(\\);return ID\\(t,e\\)\\}`), "useAppState") ??
+    one(src, re(`function (ID)\\(\\)\\{throw ${throws}\\}function (ID)\\((ID)\\)\\{return ID\\(ID,\\3,\\1\\)\\}`), "useAppState");
   return m && { useAppState: m[2] as string };
 });
 
@@ -200,11 +200,12 @@ const hostLiveSessions = hostPatch("hostLiveSessions", "host:sessions", (src) =>
 });
 
 // usePreInput(handler): sees each key before the keybindings do; `true` consumes it.
+// 2.1.335 adds an `escapeEndsChord` option after `isActive`.
 const hostPreInput = hostPatch("hostPreInput", "host:sessions", (src) => {
   if (!src.includes(".registerPreDispatch({handler:(")) return null;
   const m = one(
     src,
-    re(`function (ID)\\((ID),\\{isActive:ID=!0\\}=\\{\\}\\)\\{let ID=ID\\(\\),\\[ID\\]=ID\\(\\(\\)=>\\(\\{handler:\\2\\}\\)\\);`),
+    re(`function (ID)\\((ID),\\{isActive:ID=!0(?:,escapeEndsChord:ID)?\\}=\\{\\}\\)\\{let ID=ID\\(\\),\\[ID\\]=ID\\(\\(\\)=>\\(\\{handler:\\2\\}\\)\\);`),
     "usePreInput",
   );
   return m && { usePreInput: m[1] as string };

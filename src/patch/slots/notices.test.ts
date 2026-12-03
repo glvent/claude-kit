@@ -197,6 +197,18 @@ describe("logicCompactPercent", () => {
   });
 });
 
+describe("slotPromptOverlay in 2.1.335", () => {
+  const { excerpt } = JSON.parse(fs.readFileSync(new URL("../fixtures/slots/notices.2.1.335.json", import.meta.url), "utf8")).slots.slotPromptOverlay as Cut;
+  const gate = '__claudeSkin.show("prompt.overlay")&&';
+
+  it("gates the overlay's element, whose margin and height are computed", () => {
+    const out = slotPromptOverlay(excerpt) as string;
+    expect(out).toContain(`jfe=${gate}Je?e(eee,{marginTop:mg===0?-2:-mg,height:!dI&&!Eu?Math.max(1,mg):0,`);
+    expect(out.replace(gate, "")).toBe(excerpt);
+    expect(slotPromptOverlay(out)).toBe(out);
+  });
+});
+
 describe("slotPromptOverlay", () => {
   const { excerpt, legacy } = slots.slotPromptOverlay;
   const gate = '__claudeSkin.show("prompt.overlay")&&';

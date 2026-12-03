@@ -97,6 +97,16 @@ describe("slotPlaceholder", () => {
   });
 });
 
+describe("slotPlaceholder in 2.1.335", () => {
+  const { excerpt } = JSON.parse(fs.readFileSync(new URL("../fixtures/slots/prompt.2.1.335.json", import.meta.url), "utf8")).slots.slotPlaceholder as Cut;
+
+  it("routes the example, whose index is Math.abs(hash)>>>8, through a value", () => {
+    const out = slotPlaceholder(excerpt) as string;
+    expect(out).toContain('return __claudeSkin.value("prompt.placeholder",`Try "${m[(Math.abs(e)>>>8)%m.length]}"`)}');
+    expect(slotPlaceholder(out)).toBe(out);
+  });
+});
+
 describe("every prompt slot", () => {
   it("returns null elsewhere and its own result unchanged", () => {
     const all = { ...slots, slotPromptRow: slots.slotPromptInput, slotPromptWrap: slots.slotPromptInput, slotModeIcon: slots.slotPromptInput };

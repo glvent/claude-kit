@@ -34,6 +34,22 @@ describe("slotAgentIcons", () => {
   });
 });
 
+describe("slotAgentIcons on 2.1.335", () => {
+  const { slots: next } = JSON.parse(fs.readFileSync(new URL("../fixtures/slots/agents.2.1.335.json", import.meta.url), "utf8")) as {
+    slots: Record<"slotAgentIcons", { module: string; excerpt: string }>;
+  };
+  const { excerpt } = next.slotAgentIcons;
+
+  it("routes both icons, which read the spinner frame through a helper, through a value", () => {
+    const out = slotAgentIcons(excerpt) as string;
+    expect(out).toContain(
+      'function Bb(){return __claudeSkin.value("agent.icon",M(THo(),4),{kind:"done"})}' +
+        'function Hb(){return __claudeSkin.value("agent.icon",M(THo(),1),{kind:"unread"})}',
+    );
+    expect(slotAgentIcons(out)).toBe(out);
+  });
+});
+
 describe("slotAgentSummary", () => {
   const { excerpt, legacy } = slots.slotAgentSummary;
   const head = '__claudeSkin.value("agent.summary",';

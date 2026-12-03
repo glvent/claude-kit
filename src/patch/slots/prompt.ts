@@ -130,8 +130,9 @@ export function slotModeIcon(src: string): string | null {
 
 /** `value` slot `prompt.placeholder`: the "Try …" example in an empty input. */
 export function slotPlaceholder(src: string): string | null {
+  // 2.1.335: the text moved into a built-in plugin, and the index is `Math.abs(hash)>>>8`.
   if (src.includes('__claudeSkin.value("prompt.placeholder",')) return src;
-  const m = one(src, re('return(`Try "\\$\\{ID\\[\\(ID>>>8\\)%ID\\.length\\]\\}"`)'), "placeholder");
+  const m = one(src, re('return(`Try "\\$\\{ID\\[\\((?:Math\\.abs\\(ID\\)|ID)>>>8\\)%ID\\.length\\]\\}"`)'), "placeholder");
   if (!m) return null;
   return splice(src, m, `return __claudeSkin.value("prompt.placeholder",${m[1]})`);
 }

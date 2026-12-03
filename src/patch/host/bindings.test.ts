@@ -58,6 +58,26 @@ describe("host binding finders on 2.1.332", () => {
   });
 });
 
+// The finders whose anchors 2.1.335 reshaped, cut from that build.
+const captured335 = JSON.parse(fs.readFileSync(new URL("../fixtures/host/2.1.335.json", import.meta.url), "utf8")) as {
+  bindings: Record<string, Captured>;
+};
+
+describe("host binding finders on 2.1.335", () => {
+  for (const [name, c] of Object.entries(captured335.bindings)) {
+    it(`${name} binds ${Object.keys(c.bound).join(", ")}`, () => {
+      const patched = patch(name)(c.excerpt) as string;
+      expect(boundBy(patched)).toEqual(c.bound);
+      expect(patched.replace(/\/\*claude-skin:[^*]+\*\/;.*\n(?=export\{x\};\n$)/, "")).toBe(c.excerpt);
+    });
+  }
+
+  it("binds the names this build is known to use", () => {
+    const all = Object.assign({}, ...Object.values(captured335.bindings).map((c) => c.bound)) as Record<string, string>;
+    expect(all).toEqual({ Text: "n", useStore: "Fe", useAppState: "Z", usePreInput: "Ra" });
+  });
+});
+
 describe("host binding finders when the host changes", () => {
   const react = (captured.bindings.hostReact as Captured).excerpt;
 

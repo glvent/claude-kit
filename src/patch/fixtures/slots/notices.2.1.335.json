@@ -1,0 +1,9 @@
+{
+  "version": "2.1.335",
+  "slots": {
+    "slotPromptOverlay": {
+      "module": "chunk-xr1sf4tv.js",
+      "excerpt": "if(Uo[705]!==Eu||Uo[706]!==Je||Uo[707]!==mg||Uo[708]!==wo||Uo[709]!==dI||Uo[710]!==Yt||Uo[711]!==Cr||Uo[712]!==go||Uo[713]!==Ju?.id||Uo[714]!==le||Uo[715]!==z||Uo[716]!==dn)jfe=Je?e(eee,{marginTop:mg===0?-2:-mg,height:!dI&&!Eu?Math.max(1,mg):0,children:e(lO,{apiKeyVerification:le.apiKeyVerification,hideLoginNotice:Yt,isAutoUpdating:Cr,verbose:dn,transcript:z,onChangeIsUpdating:rs,isInputWrapped:go,hasStash:wo,row1HintId:Ju?.id,toastRef:x3})}):null,Uo[705]=Eu,Uo[706]=Je,Uo[707]=mg,Uo[708]=wo,Uo[709]=dI,Uo[710]=Yt,Uo[711]=Cr,Uo[712]=go,Uo[713]=Ju?.id,Uo[714]=le,Uo[715]=z,Uo[716]=dn,Uo[717]=jfe;\n"
+    }
+  }
+}

@@ -37,3 +37,30 @@ describe("slotMarkdownToken", () => {
     for (const slot of features.flatMap((f) => f.slots ?? [])) expect(out).toContain(`("${slot}"`);
   });
 });
+
+describe("slotMarkdownToken on 2.1.335", () => {
+  const { slots: next } = JSON.parse(fs.readFileSync(new URL("../fixtures/slots/markdown.2.1.335.json", import.meta.url), "utf8")) as {
+    slots: Record<"markdown", Cut>;
+  };
+  const { excerpt } = next.markdown;
+  const out = slotMarkdownToken(excerpt) as string;
+
+  it("puts the slot after the cached-elements prelude, before the token is drawn", () => {
+    expect(out).toContain(
+      "D.current={count:oe,last:M(tt,oe-1),listLayout:Bt,surroundings:Kr,elements:Y.slice(),prose:X,previous:Q,blankLineBefore:te};" +
+        'Z=__claudeSkin.value("markdown.token",Z,{promptMode:u});' +
+        'if(Z.panel===true){et(__claudeSkin.fill("markdown.panel",{token:Z},(__t=Z)=>e(Fo,{dimColor:l,italic:p,monochrome:a,' +
+        'children:bh(I4(__t,S,{listDepth:0,orderedListNumber:null,parent:null,highlight:j,glueProse:!1,linkCap:F,screenReader:B,promptMode:u,windowed:H}),"\\n")})),"block");return}' +
+        'let Ce=Z.type==="code"?V?.(Z):void 0;',
+    );
+  });
+
+  it("is stock with the slots taken out", () => {
+    const slot = out.slice(out.indexOf('Z=__claudeSkin.value("markdown.token"'), out.indexOf("let Ce=Z.type"));
+    expect(out.replace(slot, "")).toBe(excerpt);
+  });
+
+  it("is idempotent", () => {
+    expect(slotMarkdownToken(out)).toBe(out);
+  });
+});

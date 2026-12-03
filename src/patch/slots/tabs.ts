@@ -22,9 +22,10 @@ export function slotTabsTarget(src: string): string | null {
   if (src.includes('__claudeSkin.value("tabs.target",')) return src;
   if (!src.includes('("fleet_view_open")}') || !src.includes(".seedJobs(await ")) return null;
   // Before the loop: the queued open, the jobs cache, its loader and the options.
+  // 2.1.335 declares the queued open first in a longer `let` list.
   const pre = one(
     src,
-    re(`let (ID);if\\((ID)!==void 0\\)\\{if\\((ID)\\.jobs===null\\)\\3\\.seedJobs\\(await (ID)\\(void 0,(ID)\\?\\.storageV5\\)\\);`),
+    re(`let (ID)(?:,[^;]*)?;if\\((ID)!==void 0\\)\\{if\\((ID)\\.jobs===null\\)\\3\\.seedJobs\\(await (ID)\\(void 0,(ID)\\?\\.storageV5\\)\\);`),
     "agents view jobs",
   );
   if (!pre) return null;
@@ -37,7 +38,8 @@ export function slotTabsTarget(src: string): string | null {
   );
   const [endAll, result, list, track] = end as unknown as [string, string, string, string];
   // The list redraw after an attach, which a queued open skips the way a native tab switch does.
-  const redraw = need(one(src, re(`\\(\\);(?=let ID=!1;if\\(ID&&!${lit(back as string)}&&ID\\(\\)\\)\\{if\\(ID=await )`), "agents view redraw"), "agents view redraw");
+  // 2.1.335 puts a team-open branch ahead of the tab switch.
+  const redraw = need(one(src, re(`\\(\\);(?=let ID=!1;(?:if\\(ID\\)ID=\\{type:"team"\\},ID=ID\\.job\\.id;else )?if\\(ID&&!${lit(back as string)}&&ID\\(\\)\\)\\{if\\(ID=await )`), "agents view redraw"), "agents view redraw");
   const [, restore] = need(one(src, re(`ID\\("\\[PERF:bg-remount-start\\]"\\),(ID)\\(\\)`), "agents view restore"), "agents view restore");
 
   const endAt = end.index as number;

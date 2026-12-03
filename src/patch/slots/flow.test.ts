@@ -81,3 +81,43 @@ describe("the flow patches", () => {
     for (const slot of features.flatMap((f) => f.slots ?? [])) expect(out).toContain(`("${slot}"`);
   });
 });
+
+describe("the flow patches on 2.1.335", () => {
+  const next = JSON.parse(fs.readFileSync(new URL("../fixtures/slots/flow.2.1.335.json", import.meta.url), "utf8")) as {
+    slots: Record<"markdown" | "hover", Pick<Cut, "module" | "excerpt">>;
+  };
+
+  it("hands the plain text to the slot before the formatter styles it", () => {
+    const out = slotMarkdownText(next.slots.markdown.excerpt) as string;
+    expect(out).toContain('{if(o)return e;let a=Ut(__claudeSkin.value("markdown.text",e),n,r);return l||');
+    expect(out.replace('__claudeSkin.value("markdown.text",e)', "e")).toBe(next.slots.markdown.excerpt);
+  });
+
+  it("gives the codespan slot the prompt flag and the parent link", () => {
+    const out = slotMarkdownCode(next.slots.markdown.excerpt) as string;
+    expect(out).toContain('return u?c:__claudeSkin.value("markdown.codespan",c,{text:e.text,inLink:o?.type==="link"})}case"em"');
+    expect(out.replace('return u?c:__claudeSkin.value("markdown.codespan",c,{text:e.text,inLink:o?.type==="link"})', "return c")).toBe(
+      next.slots.markdown.excerpt,
+    );
+  });
+
+  it("threads the hovered link through the draw pass into the pool's underline", () => {
+    const { excerpt } = next.slots.hover;
+    const out = slotLinkUnderline(excerpt) as string;
+    expect(out).toContain("function Jh(h,b,x,__csLink){");
+    expect(out).toContain("x.withUnderline(H.styleId,__csLink)");
+    expect(out).toContain("return Jh(h,F,P,A),F}");
+    expect(out).toContain('withUnderline(h,__csLink){if(__csLink!==void 0&&__claudeSkin.value("link.underline","single",{link:__csLink})==="curly")return this.withCurly(h);');
+    expect(out).toContain("let x=this.get(h).filter((P)=>P!==$g);");
+    expect(out).toContain("this.underlineCache.clear(),this.curlyCache.clear(),");
+    expect(slotLinkUnderline(out)).toBe(out);
+  });
+
+  it("is idempotent and returns null elsewhere", () => {
+    for (const cut of Object.values(next.slots)) {
+      const once = apply(cut.excerpt);
+      expect(once).not.toBe(cut.excerpt);
+      expect(apply(once)).toBe(once);
+    }
+  });
+});

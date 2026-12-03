@@ -1,0 +1,13 @@
+{
+  "version": "2.1.335",
+  "slots": {
+    "markdown": {
+      "module": "chunk-5b79n0t5.js",
+      "excerpt": "case\"codespan\":{let c=Qs(\"permission\",t)(e.text),p=u||o?.type===\"link\"||\"defanged\"in e&&e.defanged===!0||\"afterStyle\"in e&&e.afterStyle===!0;if(!p&&!m){let g=jt(e.text,t);if(g!==null)return g}if(!p&&Ce.test(e.text)&&URL.canParse(e.text)&&(T||!m&&mLo(e.text)))return sC(e.text,c,{themeName:t,supportsHyperlinks:!0});return c}case\"em\"\nfunction xe(e,t,n,r,{parent:i=null,promptMode:o,windowed:l}){if(o)return e;let a=Ut(e,n,r);return l||\"defanged\"in t&&t.defanged===!0?a:vt(a,i)}function vt(e,t){if(Y()&&t?.type!==\"link\")return e.replace(Ht,(n,r,i)=>{let o=Pe.exec(i);if(o?.[1]===void 0||De(o[1])||yPo(o[1]))return n;let l=ue(),a=ye(l,o[1]);if(!r1(a,l))return n;let f=MF(a);if(f===null||!Me(a,i))return n;let E=f+(o[2]?`#L${o[2]}`:\"\");return r+$e(E,i)});return e}"
+    },
+    "hover": {
+      "module": "chunk-dtykwfbm.js",
+      "excerpt": "function Jh(h,b,x){for(let A of b)for(let P=A.from;P<=A.to;P++){let H=hr(h,A.row*h.width+P);ku(h,P,A.row,x.withUnderline(H.styleId))}}\nfunction sv(h,b,x,A,P){if(A===void 0||Zi(h,b,x)!==A)return[];let H=Ju(h,b,x,A),F=[H],W=H;for(let q=x+1;q<h.height;q++){let Z=h.softWrap[q],Q=Do(Z);if(Z===0||W.to+1!==Z>>>16||Zi(h,Q,q)!==A)break;W=Ju(h,Q,q,A),F.push(W)}let Y=H;for(let q=x;q>0;q--){let Z=h.softWrap[q],Q=(Z>>>16)-1;if(Z===0||Y.from!==Do(Z)||Zi(h,Q,q-1)!==A)break;Y=Ju(h,Q,q-1,A),F.push(Y)}return Jh(h,F,P),F}\nunderlineCache=new Map;withUnderline(h){let b=this.underlineCache.get(h);if(b===void 0){let x=this.get(h).filter((P)=>P!==$g);b=x.some((P)=>P.endCode===$6o)?h:this.intern([...x,Ch]),this.underlineCache.set(h,b)}return b}\ncompact(){let h=this.styles;this.ids=new Map,this.styles=[],this.transitionCache.clear(),this.inverseCache.clear(),this.underlineCache.clear(),"
+    }
+  }
+}

@@ -93,6 +93,32 @@ describe("the picker slots", () => {
   });
 });
 
+// 2.1.335: the Pane has no color prop and the hint rows are not italic.
+describe("the picker slots in 2.1.335", () => {
+  const { slots: slots335 } = JSON.parse(fs.readFileSync(new URL("../fixtures/slots/resume.2.1.335.json", import.meta.url), "utf8")) as {
+    slots: Record<"picker", { module: string; excerpt: string }>;
+  };
+  const out = apply(slots335.picker.excerpt, picker);
+
+  it("patch the dialog's Pane", () => {
+    expect(out).toContain('I=r(hS,{...__claudeSkin.props("resume.dialog",{color:"permission"}),children:[h,u]}),m[3]=u,m[4]=h,');
+  });
+
+  it("patch the layout, the hints and the rows", () => {
+    for (const slot of features.flatMap((f) => f.slots ?? []).filter((s) => !["resume.italic", "list.stripe"].includes(s)))
+      expect(out).toContain(`("${slot}"`);
+    expect(out.split('__claudeSkin.props("resume.row",').length - 1).toBe(3);
+  });
+
+  it("leave the hints, which are not italic, as they are", () => {
+    expect(out).not.toContain("resume.italic");
+  });
+
+  it("are done once", () => {
+    expect(apply(out, picker)).toBe(out);
+  });
+});
+
 describe("logicSearchFill", () => {
   const { excerpt, legacy } = slots.search;
 

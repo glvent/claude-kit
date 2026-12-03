@@ -8,6 +8,19 @@ const { slots } = JSON.parse(fs.readFileSync(new URL("../fixtures/slots/tasks.js
 };
 const notice = slots.slotTaskNotice.excerpt;
 
+describe("slotTaskNotice in 2.1.335", () => {
+  const notice335 = JSON.parse(fs.readFileSync(new URL("../fixtures/slots/tasks.2.1.335.json", import.meta.url), "utf8")).slots.slotTaskNotice.excerpt as string;
+
+  it("takes the summary from the local that holds its truncation", () => {
+    const out = slotTaskNotice(notice335) as string;
+    const stock = "e(ea,{glyph:!1?Be.pointer:bu,color:H,children:le})";
+    const slot = `__claudeSkin.fill("task.notice",{summary:ur(PT(z)),color:H,duration:Number.isFinite(h)&&h>0?On(h):null,note:Y},()=>${stock})`;
+    expect(out).toContain(`ne=${slot},B[24]=H`);
+    expect(out.replace(slot, stock)).toBe(notice335);
+    expect(slotTaskNotice(out)).toBe(out);
+  });
+});
+
 describe("slotTaskNotice", () => {
   const stock = "e(Li,{glyph:!1?Me.pointer:Xc,color:B,children:ue})";
   const slot = `__claudeSkin.fill("task.notice",{summary:fr(aT(m)),color:B,duration:Number.isFinite(h)&&h>0?On(h):null,note:Z},()=>${stock})`;

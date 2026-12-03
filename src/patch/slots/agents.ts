@@ -13,7 +13,9 @@ const re = (source: string, flags = ""): RegExp => new RegExp(source.replaceAll(
  */
 export function slotAgentIcons(src: string): string | null {
   if (src.includes('__claudeSkin.value("agent.icon",')) return src;
-  const m = one(src, re(`function (ID)\\(\\)\\{return (ID\\(\\)\\[4\\])\\}function (ID)\\(\\)\\{return (ID\\(\\)\\[1\\])\\}`), "agent icons");
+  // 2.1.335 reads the frame through a helper, `M(THo(),4)`, not `oao()[4]`.
+  const frame = (n: number): string => `(ID\\(\\)\\[${n}\\]|ID\\(ID\\(\\),${n}\\))`;
+  const m = one(src, re(`function (ID)\\(\\)\\{return ${frame(4)}\\}function (ID)\\(\\)\\{return ${frame(1)}\\}`), "agent icons");
   if (!m) return null;
   const at = m.index as number;
   const [all, done, doneStock, unread, unreadStock] = m as unknown as [string, string, string, string, string];

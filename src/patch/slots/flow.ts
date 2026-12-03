@@ -29,8 +29,11 @@ const must = (src: string, r: RegExp, what: string): RegExpMatchArray => {
  */
 export function slotMarkdownText(src: string): string | null {
   if (src.includes('__claudeSkin.value("markdown.text",')) return src;
-  // "function ve(e,t,n,r,i){if(i)return e;return wn(Sn(e,t,n),"
-  const m = one(src, re(`(function ID\\((ID),(ID),(ID),ID,(ID)\\)\\{if\\(\\5\\)return \\2;return ID\\(ID\\()\\2(,\\3,\\4\\),)`), "markdown text");
+  // 2.1.332: "function ve(e,t,n,r,i){if(i)return e;return wn(Sn(e,t,n),"
+  // 2.1.335: "function xe(e,t,n,r,{parent:i=null,promptMode:o,windowed:l}){if(o)return e;let a=Ut(e,n,r);"
+  const m =
+    one(src, re(`(function ID\\((ID),(ID),(ID),ID,(ID)\\)\\{if\\(\\5\\)return \\2;return ID\\(ID\\()\\2(,\\3,\\4\\),)`), "markdown text") ??
+    one(src, re(`(function ID\\((ID),ID,(ID),(ID),\\{parent:ID=null,promptMode:(ID),windowed:ID\\}\\)\\{if\\(\\5\\)return \\2;let ID=ID\\()\\2(,\\3,\\4\\);)`), "markdown text");
   if (!m) return null;
   return splice(src, m, `${m[1]}__claudeSkin.value("markdown.text",${m[2]})${m[6]}`);
 }
@@ -42,10 +45,11 @@ export function slotMarkdownText(src: string): string | null {
  */
 export function slotMarkdownCode(src: string): string | null {
   if (src.includes('__claudeSkin.value("markdown.codespan",')) return src;
-  // 'case"codespan":{let c=As("permission",t)(e.text);if(!(f||o?.type==="link"' ... 'return c}case"em"'
+  // 2.1.332: 'case"codespan":{let c=As("permission",t)(e.text);if(!(f||o?.type==="link"' ... 'return c}case"em"'
+  // 2.1.335: 'case"codespan":{let c=Qs("permission",t)(e.text),p=u||o?.type==="link"||' ... 'return c}case"em"'
   const m = one(
     src,
-    re(`(case"codespan":\\{let (ID)=ID\\("permission",ID\\)\\((ID)\\.text\\);if\\(!\\((ID)\\|\\|(ID)\\?\\.type==="link"[^]*?)return \\2\\}case"em"`),
+    re(`(case"codespan":\\{let (ID)=ID\\("permission",ID\\)\\((ID)\\.text\\)(?:;if\\(!\\(|,ID=)(ID)\\|\\|(ID)\\?\\.type==="link"[^]*?)return \\2\\}case"em"`),
     "markdown codespan",
   );
   if (!m) return null;
@@ -57,12 +61,19 @@ export function slotMarkdownCode(src: string): string | null {
   );
 }
 
-// The hover pass: "function aS(h,b,v,R,M){if(R===void 0||" ... "M.withUnderline(X.styleId))}return B}".
+// The hover pass, 2.1.332: "function aS(h,b,v,R,M){if(R===void 0||" ... "M.withUnderline(X.styleId))}return B}".
 // R is the hovered link and M the style pool.
 const HOVER = `function ID\\(ID,ID,ID,(ID),(ID)\\)\\{if\\(\\1===void 0\\|\\|[^]*?\\2\\.withUnderline\\((ID)\\.styleId\\)\\)\\}return ID\\}`;
-// The pool's "underlineCache=new Map;withUnderline(h){let b=this.underlineCache.get(h);if(b===void 0){let v=this.get(h);b=v.some((M)=>M.endCode===nwr)?h:this.intern([...v,Pg])",
-// where Pg is the "\x1b[4m" underline and nwr its "\x1b[24m" end.
-const POOL = `underlineCache=new Map;withUnderline\\((ID)\\)\\{let (ID)=this\\.underlineCache\\.get\\(\\1\\);if\\(\\2===void 0\\)\\{let (ID)=this\\.get\\(\\1\\);\\2=\\3\\.some\\(\\((ID)\\)=>\\4\\.endCode===(ID)\\)\\?\\1:this\\.intern\\(\\[\\.\\.\\.\\3,(ID)\\]\\)`;
+// 2.1.335 split it: "function sv(h,b,x,A,P){if(A===void 0||" ... "return Jh(h,F,P),F}" finds the spans and
+// "function Jh(h,b,x){for(let A of b)for(let P=A.from;P<=A.to;P++){let H=hr(h,A.row*h.width+P);ku(h,P,A.row,x.withUnderline(H.styleId))}}"
+// underlines them. A is the hovered link and P the pool, which Jh also gets for the search mark, with no link.
+const HOVER_FIND = `function ID\\(ID,ID,ID,(ID),ID\\)\\{if\\(\\1===void 0\\|\\|[^]*?return (ID)\\((ID),(ID),(ID)\\),ID\\}`;
+const hoverDraw = (draw: string): RegExp =>
+  re(`function ${draw.replaceAll("$", "\\$")}\\(((?:ID,){2}(ID))\\)\\{for\\(let (ID) of ID\\)for\\(let (ID)=\\3\\.from;\\4<=\\3\\.to;\\4\\+\\+\\)\\{let (ID)=ID\\(ID,\\3\\.row\\*ID\\.width\\+\\4\\);ID\\(ID,\\4,\\3\\.row,\\2\\.withUnderline\\(\\5\\.styleId\\)\\)\\}\\}`);
+// The pool's 2.1.332 "underlineCache=new Map;withUnderline(h){let b=this.underlineCache.get(h);if(b===void 0){let v=this.get(h);b=v.some((M)=>M.endCode===nwr)?h:this.intern([...v,Pg])",
+// where Pg is the "\x1b[4m" underline and nwr its "\x1b[24m" end. 2.1.335 drops a dotted underline first:
+// "let x=this.get(h).filter((P)=>P!==$g);b=x.some(...".
+const POOL = `underlineCache=new Map;withUnderline\\((ID)\\)\\{let (ID)=this\\.underlineCache\\.get\\(\\1\\);if\\(\\2===void 0\\)\\{let (ID)=this\\.get\\(\\1\\)(?:\\.filter\\(\\(ID\\)=>ID!==ID\\))?;\\2=\\3\\.some\\(\\((ID)\\)=>\\4\\.endCode===(ID)\\)\\?\\1:this\\.intern\\(\\[\\.\\.\\.\\3,(ID)\\]\\)`;
 const COMPACT = "this.underlineCache.clear(),";
 
 /**
@@ -73,10 +84,22 @@ const COMPACT = "this.underlineCache.clear(),";
  */
 export function slotLinkUnderline(src: string): string | null {
   if (src.includes('__claudeSkin.value("link.underline",')) return src;
+  let out: string;
   const hover = one(src, re(HOVER), "link hover");
-  if (!hover) return null;
-  const [all, link, pool, cell] = hover as unknown as [string, string, string, string];
-  let out = splice(src, hover, all.replace(`${pool}.withUnderline(${cell}.styleId)`, `${pool}.withUnderline(${cell}.styleId,${link})`));
+  if (hover) {
+    const [all, link, pool, cell] = hover as unknown as [string, string, string, string];
+    out = splice(src, hover, all.replace(`${pool}.withUnderline(${cell}.styleId)`, `${pool}.withUnderline(${cell}.styleId,${link})`));
+  } else {
+    const find = one(src, re(HOVER_FIND), "link hover");
+    if (!find) return null;
+    const [all, link, draw, a, b, pool] = find as unknown as [string, string, string, string, string, string];
+    const def = must(src, hoverDraw(draw), "link hover draw");
+    const [dall, params] = def as unknown as [string, string];
+    // The later match goes first, so the earlier one's index stays right.
+    const patchDef = (s: string): string => splice(s, def, dall.replace(`(${params})`, `(${params},__csLink)`).replace(`.styleId)`, `.styleId,__csLink)`));
+    const patchCall = (s: string): string => splice(s, find, all.replace(`return ${draw}(${a},${b},${pool})`, `return ${draw}(${a},${b},${pool},${link})`));
+    out = (def.index as number) > (find.index as number) ? patchCall(patchDef(src)) : patchDef(patchCall(src));
+  }
   const m = must(out, re(POOL), "link underline pool");
   const [stock, h, b, v, s, end, under] = m as unknown as [string, string, string, string, string, string, string];
   out = splice(

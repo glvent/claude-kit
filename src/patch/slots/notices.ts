@@ -111,7 +111,8 @@ export function logicCompactPercent(src: string): string | null {
  */
 export function slotPromptOverlay(src: string): string | null {
   if (src.includes('__claudeSkin.show("prompt.overlay")&&')) return src;
-  const m = one(src, re(`(ID=)(ID\\?ID\\(ID,\\{marginTop:ID\\?-2:-1,height:[^,]+,children:ID\\(ID,\\{apiKeyVerification:)`), "prompt overlay");
+  // 2.1.335: marginTop is `n===0?-2:-n` and height is `!a&&!b?Math.max(1,n):0`.
+  const m = one(src, re(`(ID=)(ID\\?ID\\(ID,\\{marginTop:(?:ID\\?-2:-1|ID===0\\?-2:-ID),height:(?:[^,]+|!ID&&!ID\\?Math\\.max\\(1,ID\\):0),children:ID\\(ID,\\{apiKeyVerification:)`), "prompt overlay");
   if (!m) return null;
   const at = m.index as number;
   return `${src.slice(0, at)}${m[1]}__claudeSkin.show("prompt.overlay")&&${m[2]}${src.slice(at + m[0].length)}`;

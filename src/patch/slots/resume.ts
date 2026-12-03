@@ -132,8 +132,13 @@ export function slotResumeLayout(src: string): string | null {
   swap(re(`(ID)=((ID)-2\\*ID),(ID)=(Math\\.max\\(30,\\1-4\\))`), "resume row width", (_, yt, list, cols, et, row) =>
     `${yt}=__claudeSkin.value("resume.width",${list},{columns:${cols}}),${et}=__claudeSkin.value("resume.rowWidth",${row},{width:${yt}})`,
   );
-  swap(re(`(ID\\(ID,\\{)color:"permission",(children:\\[ID,ID\\]\\}\\))`), "resume dialog", (_, head, tail) =>
-    `${head}...__claudeSkin.props("resume.dialog",{color:"permission"}),${tail}`,
+  // 2.1.332: the dialog is `L=r(N_,{color:"permission",children:[h,u]}),m[3]=u,m[4]=h,`.
+  // 2.1.335: the Pane has no color prop (its rule's color comes from context), so the same
+  // call is `I=r(hS,{children:[h,u]}),m[3]=u,m[4]=h,`.
+  swap(
+    re(`(ID\\(ID,\\{)(?:color:"permission",)?(children:\\[(ID),(ID)\\]\\}\\))(?=,ID\\[\\d+\\]=\\4,ID\\[\\d+\\]=\\3,)`),
+    "resume dialog",
+    (_, head, tail) => `${head}...__claudeSkin.props("resume.dialog",{color:"permission"}),${tail}`,
   );
   // `ge=ps(Ge())`, in the component's first `let`: the modal's size from the terminal's.
   const viewport = re(`(?<=\\}=ID\\(\\),)(ID)=(ID)\\((ID)\\(\\)\\),(ID=ID\\(\\),ID=ID\\(null\\),[^;]{0,100}?===void 0\\?)\\1\\.columns:`);
@@ -177,7 +182,8 @@ export function slotResumeHints(src: string): string | null {
     `__claudeSkin.value("resume.label",${all})`,
   );
   swap(/description:"close",format:/, 1, "resume close hint", () => 'description:"close",...__claudeSkin.props("resume.closeHint",{}),format:');
-  swap(/italic:!0,/, 4, "resume italic hints", () => 'italic:__claudeSkin.show("resume.italic"),');
+  // 2.1.335: the hints are no longer italic, so there is nothing to gate.
+  if (/italic:!0,/.test(out)) swap(/italic:!0,/, 4, "resume italic hints", () => 'italic:__claudeSkin.show("resume.italic"),');
   swap(re(`(!ID&&)("Type to search",)`), 1, "resume typing hint", (_, head, tail) => `${head}__claudeSkin.show("resume.typeHint")&&${tail}`);
   swap(re(`(>=60&&ID\\(ID,\\{chord:"enter",action:"resume")\\}`), 1, "resume enter hint", (_, head) => `${head},...__claudeSkin.props("resume.enterHint",{})}`);
   swap(re(`(marginTop:ID\\?1:0,)(children:ID\\.pending\\?)`), 1, "resume hint row", (_, head, tail) => `${head}...__claudeSkin.props("resume.hintRow",{}),${tail}`);

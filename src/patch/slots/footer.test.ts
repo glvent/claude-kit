@@ -121,6 +121,32 @@ describe("logicFooterRow", () => {
   });
 });
 
+describe("logicFooterRow on 2.1.335", () => {
+  const next = JSON.parse(fs.readFileSync(new URL("../fixtures/slots/footer.2.1.335.json", import.meta.url), "utf8")) as {
+    slots: Record<"logicFooterRow", Bare>;
+  };
+  const { excerpt } = next.slots.logicFooterRow;
+  const out = logicFooterRow(excerpt) as string;
+  const sep = '__claudeSkin.value("footer.separator"," \\u2022 ")';
+
+  it("puts the hint and status in one row when the column has no trailing false child", () => {
+    expect(out).toContain('ci=r(g,{flexDirection:"row",flexShrink:1,paddingBottom:Xr,children:[e(g,{flexShrink:0,marginLeft:-Kr');
+    expect(out).toContain("marginLeft:-Kr,marginRight:Kr,children:Ml}),Wr]})");
+  });
+
+  it("ends the hint's returns with the separator and drops its blank rows", () => {
+    expect(out).toContain(`return e(g,{height:1,overflow:"hidden",children:[Yl,e(n,{dimColor:!0,children:${sep}})]});let`);
+    expect(out).toContain(`,Hp,e(n,{dimColor:!0,children:${sep}})]})}let hl=Rn.map(`);
+    expect(out).toContain(`children:bl})}),e(n,{dimColor:!0,children:${sep}})]});return r(de,{children:[lp,`);
+    expect(out).not.toContain('return yo?e(n,{children:" "}):null');
+    expect(out).toContain("if(dm)return null;");
+  });
+
+  it("returns its own result unchanged", () => {
+    expect(logicFooterRow(out)).toBe(out);
+  });
+});
+
 describe("the footer features", () => {
   it("keep the legacy names, one module per patch", () => {
     expect(features.map((f) => [f.name, f.patches, f.unique])).toEqual([

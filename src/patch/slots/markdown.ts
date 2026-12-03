@@ -23,10 +23,12 @@ const re = (source: string): RegExp => new RegExp(source.replaceAll("ID", id));
  */
 export function slotMarkdownToken(src: string): string | null {
   if (src.includes('__claudeSkin.value("markdown.token",')) return src;
-  // "Q.forEach((Y,ee)=>{let ye=Y.type===\"code\"?N?.(Y):void 0;if(ye!==void 0)se(ye,\"code\")"
-  const head = one(src, re(`(ID)\\.forEach\\(\\((ID),(ID)\\)=>\\{let (ID)=\\2\\.type==="code"\\?ID\\?\\.\\(\\2\\):void 0;if\\(\\4!==void 0\\)(ID)\\(\\4,"code"\\)`), "markdown token loop");
+  // 2.1.332: "Q.forEach((Y,ee)=>{let ye=Y.type===\"code\"?N?.(Y):void 0;if(ye!==void 0)se(ye,\"code\")"
+  // 2.1.335: "G.forEach((Z,oe)=>{if(oe<Wt)return;if(oe===tt.length&&oe>Wt)D.current={...};let Ce=Z.type===\"code\"?V?.(Z):void 0;if(Ce!==void 0)et(Ce,\"code\")"
+  // The prelude resumes from cached elements; the slot goes after it, before the token's own work.
+  const head = one(src, re(`(ID)\\.forEach\\(\\((ID),(ID)\\)=>\\{(?:if\\(ID<ID\\)return;if\\(ID===ID\\.length&&ID>ID\\)ID\\.current=\\{[^{}]*\\};)?let (ID)=\\2\\.type==="code"\\?ID\\?\\.\\(\\2\\):void 0;if\\(\\4!==void 0\\)(ID)\\(\\4,"code"\\)`), "markdown token loop");
   if (!head) return null;
-  const [, , tok, , , block] = head as unknown as string[];
+  const [, , tok, , decl, block] = head as unknown as string[];
   const t = esc(tok as string);
   const loop = src.slice(head.index as number);
   // "let Ue=Oz(Y,_,{listDepth:0,...,promptMode:m,windowed:F});if(E!==void 0&&Y.type===\"code\"){"
@@ -43,7 +45,7 @@ export function slotMarkdownToken(src: string): string | null {
   const slot =
     `${tok}=__claudeSkin.value("markdown.token",${tok},{promptMode:${promptMode}});` +
     `if(${tok}.panel===true){${block}(__claudeSkin.fill("markdown.panel",{token:${tok}},(__t=${tok})=>${stock}),"block");return}`;
-  const at = (head.index as number) + head[0].indexOf("=>{") + 3;
+  const at = (head.index as number) + head[0].indexOf(`let ${decl}=${tok}.type`);
   return src.slice(0, at) + slot + src.slice(at);
 }
 

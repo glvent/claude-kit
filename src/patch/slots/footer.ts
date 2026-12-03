@@ -116,7 +116,10 @@ export function slotFooterPrLink(src: string): string | null {
  */
 export function logicFooterRow(src: string): string | null {
   if (src.includes('__claudeSkin.value("footer.separator",')) return src;
-  const column = re(`(ID\\((ID),\\{flexDirection:)"column"(,flexShrink:1,(?:paddingBottom:ID,)?children:\\[)(ID),(ID)(,!1\\]\\}\\))`);
+  // The column shape alone also matches other modules once `,!1` is optional.
+  if (!src.includes(".FooterHintLine,{exitMessage:")) return null;
+  // 2.1.335 drops the trailing `,!1` from the column's children.
+  const column = re(`(ID\\((ID),\\{flexDirection:)"column"(,flexShrink:1,(?:paddingBottom:ID,)?children:\\[)(ID),(ID)((?:,!1)?\\]\\}\\))`);
   const m = one(src, column, "footer row");
   if (!m) return null;
   const pick = (what: string, r: RegExp): RegExpMatchArray => {
