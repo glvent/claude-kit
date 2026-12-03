@@ -43,8 +43,11 @@ export function slotPromptBand(src: string): string | null {
   return splice(src, m, `return __claudeSkin.props("prompt.band",${m[1]})`);
 }
 
+// The viewport height that follows the wrap width: `,h=fullscreen()?Math.max(`. tweakcc 4.5.0's
+// fix-input-task-list-overflow wraps it in an arrow it calls at once: `,h=((v,t,b)=>fullscreen()?Math.max(`.
+const HEIGHT = `(?=,ID=(?:\\(\\([^)]*\\)=>)?ID\\(\\)\\?Math\\.max\\()`;
 // The input's wrap width: `fullscreen?Math.max(min,a-b):x-y`, just before the viewport height.
-const WRAP = `=(ID)\\?Math\\.max\\((ID),(ID)-(ID)\\):(ID)-(ID)(?=,ID=ID\\(\\)\\?Math\\.max\\()`;
+const WRAP = `=(ID)\\?Math\\.max\\((ID),(ID)-(ID)\\):(ID)-(ID)${HEIGHT}`;
 const inset = (fullscreen: boolean): string => `__claudeSkin.value("prompt.inset",0,{fullscreen:${fullscreen ? "!0" : "!1"}})`;
 // The same width once slotPromptWrap has run, in parentheses so the mode icon can take its width off.
 const WRAPPED = `=\\((ID)\\?Math\\.max\\(ID,ID-ID-${escape(inset(true))}\\):ID-ID-${escape(inset(false))}\\)`;
@@ -108,7 +111,7 @@ export function slotModeIcon(src: string): string | null {
   if (hook === undefined) throw new Error("mode icon: mode selector not found");
   const prefix = one(src, re(`=(ID)\\((ID,\\{mode:ID,isLoading:ID,viewingAgentName:ID,viewingAgentColor:ID\\}\\))(?=,)`), "mode prefix");
   if (!prefix) throw new Error("mode icon: prompt prefix not found");
-  const wrap = one(src, re(`${WRAPPED}(?=,ID=ID\\(\\)\\?Math\\.max\\()`), "mode wrap");
+  const wrap = one(src, re(`${WRAPPED}${HEIGHT}`), "mode wrap");
   if (!wrap) throw new Error("mode icon: wrap width not found; slotPromptWrap runs first");
   const box = boxName(src);
   if (box === undefined) throw new Error("mode icon: Box not found");

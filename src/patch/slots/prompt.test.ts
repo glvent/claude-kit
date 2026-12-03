@@ -77,6 +77,18 @@ describe("the prompt input slots", () => {
     expect(out).toBe(unmark(legacy.replace(helpers, ""), "/*prompt-wrap*/", "/*prompt-row*/"));
   });
 
+  it("finds the wrap width after tweakcc 4.5.0's task list fix wraps the viewport height in an arrow", () => {
+    const wrapped = excerpt.replace(
+      /(=[$\w]+\?Math\.max\([$\w]+,[$\w]+-[$\w]+\):[$\w]+-[$\w]+,[$\w]+=)([$\w]+\(\)\?Math\.max\()/,
+      "$1((tlv,tlh,tlb)=>$2",
+    );
+    expect(wrapped).not.toBe(excerpt);
+    const out = input(wrapped);
+    expect(out).toContain('__claudeSkin.value("prompt.inset",0,{fullscreen:!0})');
+    expect(out).toContain("e(__VnModeLead,{children:");
+    expect(out).toContain('__claudeSkin.props("prompt.row",');
+  });
+
   it("the mode icon needs slotPromptWrap's width", () => {
     expect(() => slotModeIcon(excerpt)).toThrow("wrap width not found");
   });
