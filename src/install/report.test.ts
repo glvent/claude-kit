@@ -10,10 +10,10 @@ afterEach(() => {
 });
 
 function tempPaths(): Paths {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), "veneer-test-"));
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "claude-skin-test-"));
   roots.push(root);
   const tweakcc = path.join(root, "tweakcc");
-  const home = path.join(tweakcc, "veneer");
+  const home = path.join(tweakcc, "claude-skin");
   fs.mkdirSync(home, { recursive: true });
   fs.mkdirSync(path.join(root, "repo/src/patch"), { recursive: true });
   fs.mkdirSync(path.join(root, "dist"), { recursive: true });
@@ -75,11 +75,11 @@ describe("report", () => {
   it("writePatchError: error, skipped list, and removal", () => {
     const p = tempPaths();
     writePatchError(p, report({ error: "boom" }));
-    expect(fs.readFileSync(p.patchError, "utf8")).toBe("veneer: boom\n");
+    expect(fs.readFileSync(p.patchError, "utf8")).toBe("claude-skin: boom\n");
 
     writePatchError(p, report({ features: skipped(5) }));
     expect(fs.readFileSync(p.patchError, "utf8").trimEnd().split("\n")).toEqual([
-      "veneer skipped 5 feature(s):",
+      "claude-skin skipped 5 feature(s):",
       "  s0: r0",
       "  s1: r1",
       "  s2: r2",
@@ -95,12 +95,12 @@ describe("report", () => {
     expect(summarize(report())).toEqual([
       "skipped f2: anchor gone",
       "careful",
-      "veneer: 1/2 features, 2 modules changed, installed in 2.5s",
+      "claude-skin: 1/2 features, 2 modules changed, installed in 2.5s",
     ]);
     expect(summarize(report({ out: "/o", warnings: [] })).at(-1)).toContain("wrote /o");
     const c = summarize(report({ command: "check", installed: false, warnings: [] })).at(-1)!;
     expect(c).toContain("checked");
     expect(c).not.toContain("installed");
-    expect(summarize(report({ error: "bad" })).at(-1)).toBe("veneer: failed: bad");
+    expect(summarize(report({ error: "bad" })).at(-1)).toBe("claude-skin: failed: bad");
   });
 });

@@ -11,7 +11,9 @@ type Fullscreen = { fullscreen: boolean };
  * The bar is three filled rows: a band above, the input row, a band below.
  * The bar has no margin of its own; the prompt column's stock marginTop:1 is
  * the one unfilled row above it, and a one-row overlay sits in it. Fullscreen
- * keeps its stock rules.
+ * keeps its stock rules. The bands are padding, so a mouse selection skips
+ * them, and a selection started in the input row stops at the row's padding,
+ * so it covers and copies only the input's text.
  */
 export const promptBar = (): BundleFeature => ({
   name: "promptBar",
@@ -23,9 +25,10 @@ export const promptBar = (): BundleFeature => ({
       backgroundColor: color.promptBackground,
       paddingX: space.promptPadX,
       minHeight: 1,
+      noSelect: true,
     }),
     "prompt.row": (stock, ctx) =>
-      (ctx as Fullscreen).fullscreen ? stock : { ...(stock as object), backgroundColor: color.promptBackground, paddingX: space.promptPadX },
+      (ctx as Fullscreen).fullscreen ? stock : { ...(stock as object), backgroundColor: color.promptBackground, paddingX: space.promptPadX, selectionScope: true },
   },
   // The wrap width loses the row's padding; otherwise unbroken text truncates
   // with an ellipsis. Fullscreen has no padding but keeps the one column the

@@ -1,10 +1,10 @@
 {
-  "name": "veneer",
+  "name": "claude-skin",
   "private": true,
   "version": "0.0.0",
   "type": "module",
   "bin": {
-    "veneer": "bin/veneer"
+    "claude-skin": "bin/claude-skin"
   },
   "devDependencies": {
     "@types/node": "^24.19.2",

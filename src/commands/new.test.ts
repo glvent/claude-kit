@@ -17,7 +17,7 @@ const run = (kind: "feature" | "component" | "slot", name: string, anchor: strin
   });
 
 beforeEach(() => {
-  repo = fs.mkdtempSync(path.join(os.tmpdir(), "veneer-new-"));
+  repo = fs.mkdtempSync(path.join(os.tmpdir(), "claude-skin-new-"));
   out = [];
 });
 
@@ -49,7 +49,7 @@ describe("scaffold", () => {
     expect(await run("feature", "promptRow")).toBe(0);
     expect(fs.readFileSync(path.join(repo, "src/features/promptRow.ts"), "utf8")).toContain('name: "promptRow"');
     expect(fs.existsSync(path.join(repo, "src/features/promptRow.test.ts"))).toBe(true);
-    expect(out.at(-1)).toMatch(/^register in veneer\.config\.ts/);
+    expect(out.at(-1)).toMatch(/^register in claude-skin\.config\.ts/);
   });
 
   it("writes a component with its test and preview", async () => {
@@ -74,6 +74,6 @@ describe("scaffold", () => {
     expect(fs.existsSync(path.join(repo, "src/features/promptRow.ts"))).toBe(false);
     expect(await run("feature", "PromptRow")).toBe(2);
     expect(await run("slot", "other", "nowhere")).toBe(1);
-    expect(out).toContain("veneer: --anchor is in no module of the stock binary");
+    expect(out).toContain("claude-skin: --anchor is in no module of the stock binary");
   });
 });

@@ -1,4 +1,4 @@
-// What `veneer preview CommandText` draws: a sent slash command row.
+// What `claude-skin preview CommandText` draws: a sent slash command row.
 import { Text } from "@host";
 import { color } from "../tokens/color.ts";
 import { CommandText } from "./CommandText.tsx";

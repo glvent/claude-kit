@@ -11,8 +11,8 @@ const { slots } = JSON.parse(fs.readFileSync(new URL("../fixtures/slots/suggesti
 
 describe("slotSuggestionRows", () => {
   const { excerpt, legacy } = slots.slotSuggestionRows;
-  const rows = '__veneer.value("suggestions.rows",Nt,{rows:h})';
-  const wrap = '__veneer.show("suggestions.wrap")&&';
+  const rows = '__claudeSkin.value("suggestions.rows",Nt,{rows:h})';
+  const wrap = '__claudeSkin.show("suggestions.wrap")&&';
 
   it("routes the fullscreen budget through a value and the wrap flag through a gate", () => {
     const out = slotSuggestionRows(excerpt) as string;
@@ -41,7 +41,7 @@ describe("slotSuggestionRows", () => {
 
 describe("slotSuggestionPath", () => {
   const { excerpt, legacy } = slots.slotSuggestionPath;
-  const slot = '__veneer.value("suggestion.path",C.includes("/"),{text:C})';
+  const slot = '__claudeSkin.value("suggestion.path",C.includes("/"),{text:C})';
 
   it("routes the '/' test through a value, with the row's text as ctx", () => {
     const out = slotSuggestionPath(excerpt) as string;

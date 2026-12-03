@@ -41,7 +41,7 @@ export async function snapCommand(paths: Paths, flags: SnapFlags, log: (line: st
     else log(output);
     return 0;
   } catch (e) {
-    log(`veneer snap: ${e instanceof Error ? e.message : String(e)}`);
+    log(`claude-skin snap: ${e instanceof Error ? e.message : String(e)}`);
     return 1;
   }
 }

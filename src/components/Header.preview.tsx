@@ -1,4 +1,4 @@
-// What `veneer preview Header` draws: an idle session with a title and a branch.
+// What `claude-skin preview Header` draws: an idle session with a title and a branch.
 import type { TurnState } from "@host";
 import { createStore, fake } from "../host/testing.tsx";
 import { Header } from "./Header.tsx";

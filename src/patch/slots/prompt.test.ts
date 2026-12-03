@@ -17,8 +17,8 @@ describe("slotPromptPointer", () => {
 
   it("gates the pointer and its space, and with the gate closed is the legacy patch", () => {
     const out = slotPromptPointer(excerpt) as string;
-    expect(out).toContain('r(ie,{children:__veneer.show("prompt.pointer")?[Me.pointer,"\\xA0"]:[]})');
-    expect(out.replace('__veneer.show("prompt.pointer")?[Me.pointer,"\\xA0"]:[]', "[]")).toBe(unmark(legacy, "/*no-pointer*/"));
+    expect(out).toContain('r(ie,{children:__claudeSkin.show("prompt.pointer")?[Me.pointer,"\\xA0"]:[]})');
+    expect(out.replace('__claudeSkin.show("prompt.pointer")?[Me.pointer,"\\xA0"]:[]', "[]")).toBe(unmark(legacy, "/*no-pointer*/"));
   });
 });
 
@@ -28,17 +28,17 @@ describe("slotPromptBand", () => {
   it("routes the band style through props, and with the bar's fill is the legacy patch", () => {
     const out = slotPromptBand(excerpt) as string;
     expect(out).toContain(
-      'return __veneer.props("prompt.band",{borderColor:o(e),borderStyle:undefined,borderLeft:!1,borderRight:!1,borderBottom:!0})}',
+      'return __claudeSkin.props("prompt.band",{borderColor:o(e),borderStyle:undefined,borderLeft:!1,borderRight:!1,borderBottom:!0})}',
     );
     const filled = out.replace(
-      /return __veneer\.props\("prompt\.band",\{(borderColor:o\(e\)),[^}]*\}\)/,
+      /return __claudeSkin\.props\("prompt\.band",\{(borderColor:o\(e\)),[^}]*\}\)/,
       'return{$1,backgroundColor:"userMessageBackground",paddingX:1,minHeight:1}',
     );
     expect(filled).toBe(unmark(legacy, "/*prompt-fill*/"));
   });
 
   it("leaves fullscreen's empty style alone", () => {
-    expect(slotPromptBand(excerpt)).toContain("if(r)return{};return __veneer.props(");
+    expect(slotPromptBand(excerpt)).toContain("if(r)return{};return __claudeSkin.props(");
   });
 });
 
@@ -48,30 +48,30 @@ describe("the prompt input slots", () => {
   it("take the inset off both wrap widths, and the mode icon's width off the result", () => {
     const out = input(excerpt);
     expect(out).toContain(
-      'Ch=(LI?Math.max(Dte,pr-WI-__veneer.value("prompt.inset",0,{fullscreen:!0})):pr-WU-__veneer.value("prompt.inset",0,{fullscreen:!1}))-__vnModeWidth(),Jf=',
+      'Ch=(LI?Math.max(Dte,pr-WI-__claudeSkin.value("prompt.inset",0,{fullscreen:!0})):pr-WU-__claudeSkin.value("prompt.inset",0,{fullscreen:!1}))-__csModeWidth(),Jf=',
     );
   });
 
   it("give the input row the slot's props, keyed by the wrap width's fullscreen flag", () => {
-    expect(input(excerpt)).toContain('jme=r(g,{...__veneer.props("prompt.row",{},{fullscreen:LI}),flexDirection:"row",width:"100%",children:[mm,Rp]})');
+    expect(input(excerpt)).toContain('jme=r(g,{...__claudeSkin.props("prompt.row",{},{fullscreen:LI}),flexDirection:"row",width:"100%",children:[mm,Rp]})');
   });
 
   it("put the prefix inside the mode lead, and the helpers before the label component", () => {
     const out = input(excerpt);
     expect(out).toContain("EX=e(__VnModeLead,{children:e(COn,{mode:Qt,isLoading:Co,viewingAgentName:Ml,viewingAgentColor:Sc})})");
-    expect(out).toContain('function __vnModeIcon(m){return __veneer.value("mode.icon","",{mode:m,symbol:Fyt(m)})}');
-    expect(out).toContain("function __VnModeLead(p){let m=Y(__vnModeSel),");
-    expect(out).toContain('r(g,{flexShrink:0,children:[r(n,{"aria-hidden":!0,color:UV(m),children:[s," "]}),p.children]})');
+    expect(out).toContain('function __csModeIcon(m){return __claudeSkin.value("mode.icon","",{mode:m,symbol:Fyt(m)})}');
+    expect(out).toContain("function __VnModeLead(p){let m=Y(__csModeSel),");
+    expect(out).toContain('r(g,{flexShrink:0,alignSelf:"stretch",noSelect:"from-left-edge",children:[r(n,{"aria-hidden":!0,color:UV(m),children:[s," "]}),p.children]})');
     expect(out).toContain("return s?[...s].length+1:0}function yO(h){");
   });
 
   it("with the legacy choices filled in, is the legacy patches", () => {
     const out = input(excerpt)
-      .replace('__veneer.value("prompt.inset",0,{fullscreen:!0})', "1")
-      .replace('__veneer.value("prompt.inset",0,{fullscreen:!1})', "2")
-      .replace('__veneer.props("prompt.row",{},{fullscreen:LI})', '(LI?{}:{backgroundColor:"userMessageBackground",paddingX:1})')
-      .replace(/function __vnModeSel[\s\S]*?return s\?\[\.\.\.s\]\.length\+1:0\}/, "")
-      .replace("__vnModeWidth()", "__pmWidth()")
+      .replace('__claudeSkin.value("prompt.inset",0,{fullscreen:!0})', "1")
+      .replace('__claudeSkin.value("prompt.inset",0,{fullscreen:!1})', "2")
+      .replace('__claudeSkin.props("prompt.row",{},{fullscreen:LI})', '(LI?{}:{backgroundColor:"userMessageBackground",paddingX:1})')
+      .replace(/function __csModeSel[\s\S]*?return s\?\[\.\.\.s\]\.length\+1:0\}/, "")
+      .replace("__csModeWidth()", "__pmWidth()")
       .replace("e(__VnModeLead,{children:e(COn,{mode:Qt,isLoading:Co,viewingAgentName:Ml,viewingAgentColor:Sc})})", "r(g,{flexShrink:0,children:[e(__PmIcon,{}),e(COn,{mode:Qt,isLoading:Co,viewingAgentName:Ml,viewingAgentColor:Sc})]})");
     const helpers = /\/\*mode-icon\*\/function __pmSel[\s\S]*?function __pmWidth\(\)\{[^}]*\}/;
     expect(out).toBe(unmark(legacy.replace(helpers, ""), "/*prompt-wrap*/", "/*prompt-row*/"));
@@ -83,7 +83,7 @@ describe("the prompt input slots", () => {
 
   it("the row reads its flag from either form of the wrap width", () => {
     const after = slotPromptRow(slotPromptWrap(excerpt) as string) as string;
-    expect(after).toContain('__veneer.props("prompt.row",{},{fullscreen:LI})');
+    expect(after).toContain('__claudeSkin.props("prompt.row",{},{fullscreen:LI})');
   });
 });
 
@@ -92,8 +92,8 @@ describe("slotPlaceholder", () => {
 
   it("routes the example through a value, and with an empty one is the legacy patch", () => {
     const out = slotPlaceholder(excerpt) as string;
-    expect(out).toContain('return __veneer.value("prompt.placeholder",`Try "${h[(o>>>8)%h.length]}"`)}');
-    expect(out.replace(/return __veneer\.value\("prompt\.placeholder",`[^`]*`\)/, 'return""')).toBe(unmark(legacy, "/*slim-placeholder*/"));
+    expect(out).toContain('return __claudeSkin.value("prompt.placeholder",`Try "${h[(o>>>8)%h.length]}"`)}');
+    expect(out.replace(/return __claudeSkin\.value\("prompt\.placeholder",`[^`]*`\)/, 'return""')).toBe(unmark(legacy, "/*slim-placeholder*/"));
   });
 });
 

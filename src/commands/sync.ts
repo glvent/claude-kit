@@ -1,7 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
 import type { Paths } from "../paths.ts";
-import { renderCells, renderTokens } from "../sync/tidy.ts";
 import { renderShell } from "../sync/shell.ts";
 import { activeTheme } from "../sync/theme.ts";
 import { syncConfig } from "../sync/tweakcc.ts";
@@ -56,16 +55,6 @@ export async function sync(paths: Paths, opts: { dryRun: boolean; log: Log }): P
   };
   const theme = activeTheme(paths.claudeDir);
 
-  if (!fs.existsSync(paths.tidyHooks)) {
-    report(paths.tidyHooks, "skipped (no tidy mod)");
-  } else {
-    target(path.join(paths.tidyHooks, "tokens.gen.ts"), () => put(path.join(paths.tidyHooks, "tokens.gen.ts"), renderTokens({ color, glyph })));
-    target(path.join(paths.tidyHooks, "cells.ts"), () => {
-      const source = fs.readFileSync(path.join(paths.repo, "src/text/cells.ts"), "utf8");
-      put(path.join(paths.tidyHooks, "cells.ts"), renderCells(source));
-    });
-  }
-
   target(paths.tweakccConfig, () => {
     const text = read(paths.tweakccConfig);
     if (text === null) return report(paths.tweakccConfig, "skipped (no config.json)");
@@ -73,7 +62,7 @@ export async function sync(paths: Paths, opts: { dryRun: boolean; log: Log }): P
     if (result.changes.length > 0) {
       for (const c of result.changes) log(`  ${c.field}: ${c.before} -> ${c.after}`);
       if (!dryRun) {
-        fs.copyFileSync(paths.tweakccConfig, path.join(paths.tweakcc, `config.before-veneer-${stamp(new Date())}.json`));
+        fs.copyFileSync(paths.tweakccConfig, path.join(paths.tweakcc, `config.before-claude-skin-${stamp(new Date())}.json`));
         writeAtomic(paths.tweakccConfig, result.text);
       }
     }

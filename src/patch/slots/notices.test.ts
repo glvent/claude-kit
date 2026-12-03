@@ -33,7 +33,7 @@ const { slots } = JSON.parse(fs.readFileSync(new URL("../fixtures/slots/notices.
 
 describe("slotEffortHint", () => {
   const { excerpt, legacy } = slots.slotEffortHint;
-  const gate = '__veneer.show("notice.effort")&&';
+  const gate = '__claudeSkin.show("notice.effort")&&';
 
   it("gates both posts of the effort notification", () => {
     const out = slotEffortHint(excerpt) as string;
@@ -44,7 +44,7 @@ describe("slotEffortHint", () => {
 
   it("with the gate closed, does what the legacy patch did: no post, the old notification still cleared", () => {
     const out = slotEffortHint(excerpt) as string;
-    const closed = out.replace(/__veneer\.show\("notice\.effort"\)&&[$\w]+\(\{key:Tm,[^}]*\}\)/g, "void 0");
+    const closed = out.replace(/__claudeSkin\.show\("notice\.effort"\)&&[$\w]+\(\{key:Tm,[^}]*\}\)/g, "void 0");
     expect(closed).toBe(legacy);
   });
 
@@ -66,7 +66,7 @@ describe("slotEffortHint", () => {
 
 describe("slotPanelMarker", () => {
   const { excerpt, legacy } = slots.slotPanelMarker;
-  const gate = '__veneer.show("panel.marker")&&';
+  const gate = '__claudeSkin.show("panel.marker")&&';
 
   it("gates the collapsed panel's marker row, keeping the open panel as the other branch", () => {
     const out = slotPanelMarker(excerpt) as string;
@@ -92,7 +92,7 @@ describe("slotPanelMarker", () => {
 
 describe("slotImageRow", () => {
   const { excerpt, legacy } = slots.slotImageRow;
-  const gate = 'if(!__veneer.show("image.row",d))return null;';
+  const gate = 'if(!__claudeSkin.show("image.row",d))return null;';
 
   it("returns before the first hook when the gate is closed, passing the props as ctx", () => {
     const out = slotImageRow(excerpt) as string;
@@ -120,7 +120,7 @@ describe("slotImageRow", () => {
 
 describe("slotCompactNotice", () => {
   const { excerpt, legacy } = slots.slotCompactNotice;
-  const gate = '&&__veneer.show("notice.compact",{autoCompact:_m()})';
+  const gate = '&&__claudeSkin.show("notice.compact",{autoCompact:_m()})';
 
   it("adds the gate to the notice's condition, with the auto-compact setting as ctx", () => {
     const out = slotCompactNotice(excerpt) as string;
@@ -199,7 +199,7 @@ describe("logicCompactPercent", () => {
 
 describe("slotPromptOverlay", () => {
   const { excerpt, legacy } = slots.slotPromptOverlay;
-  const gate = '__veneer.show("prompt.overlay")&&';
+  const gate = '__claudeSkin.show("prompt.overlay")&&';
 
   it("gates the overlay's element where the prompt column assigns it", () => {
     const out = slotPromptOverlay(excerpt) as string;
@@ -225,7 +225,7 @@ describe("slotPromptOverlay", () => {
 
 describe("slotPasteHint", () => {
   const { excerpt, legacy } = slots.slotPasteHint;
-  const gate = '__veneer.show("paste.hint")&&';
+  const gate = '__claudeSkin.show("paste.hint")&&';
 
   it("gates the footer row and the notice picker", () => {
     const out = slotPasteHint(excerpt) as string;
@@ -255,7 +255,7 @@ describe("slotPasteHint", () => {
 
 describe("slotPasteHelp", () => {
   const { excerpt, legacy } = slots.slotPasteHelp;
-  const gate = '__veneer.show("paste.hint")&&';
+  const gate = '__claudeSkin.show("paste.hint")&&';
 
   it("gates the help row's hint, the last operand of its condition", () => {
     const out = slotPasteHelp(excerpt) as string;
@@ -278,7 +278,7 @@ describe("slotPasteHelp", () => {
 
 describe("slotSessionBanner", () => {
   const { excerpt, legacy } = slots.slotSessionBanner;
-  const gate = '!__veneer.show("session.banner")||';
+  const gate = '!__claudeSkin.show("session.banner")||';
 
   it("hides the session title unless the gate opens, keeping the caller's own choice", () => {
     const out = slotSessionBanner(excerpt) as string;

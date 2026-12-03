@@ -1,17 +1,22 @@
 // `@host` under Vitest: Box and Text on npm ink, and fakes the tests control.
 import { Box as InkBox, Text as InkText } from "ink";
-import { createContext, useContext, useSyncExternalStore } from "react";
-import type { BoxProps, Host, Store, TextProps } from "./types.ts";
+import { createContext, useContext, useEffect, useRef, useSyncExternalStore } from "react";
+import type { AppState, AttachRequests, BoxProps, ClickEvent, Host, InputKey, LiveSession, PrStatus, Store, TextProps } from "./types.ts";
 
-export type { BoxProps, Store, TextProps, TurnState } from "./types.ts";
+export type { AppState, AttachRequests, BoxProps, ClickEvent, ImageProps, InputKey, LiveSession, PrLinkProps, PrStatus, Store, TextProps, TurnState } from "./types.ts";
 
 export type Recorded = {
-  type: "Box" | "Text";
+  type: "Box" | "Text" | "Image";
   depth: number;
   props: Omit<BoxProps & TextProps, "children">;
   /** Set when the element's only child is a string. */
   text?: string;
 };
+
+/** The `onClick` of every Box rendered, in render order. Read it through `click`. */
+const clickable: ((event: ClickEvent) => void)[] = [];
+/** The `onMouseEnter` and `onMouseLeave` of every Box rendered, in render order. Read them through `hover`. */
+const hoverable: { enter?: () => void; leave?: () => void }[] = [];
 
 /** Every Box and Text render, in render order, with its nesting depth. */
 export const recorded: Recorded[] = [];
@@ -35,9 +40,14 @@ const record = (type: Recorded["type"], depth: number, { children, ...props }: B
 export const Box: Host["Box"] = (props) => {
   const depth = useContext(Depth);
   record("Box", depth, props);
+  // ink has no mouse; tests fire clicks with `click` and the pointer with `hover`.
+  // Theme keys are not colors ink accepts, so they stay out of ink's props.
+  const { onClick, onMouseEnter, onMouseLeave, borderColor: _bc, ...rest } = props;
+  if (onClick) clickable.push(onClick);
+  if (onMouseEnter || onMouseLeave) hoverable.push({ enter: onMouseEnter, leave: onMouseLeave });
   return (
     <Depth.Provider value={depth + 1}>
-      <InkBox {...props} />
+      <InkBox {...rest} />
     </Depth.Provider>
   );
 };
@@ -75,6 +85,17 @@ type Fakes = {
   title: string | undefined;
   branch: string | Error;
   listeners: Set<() => void>;
+  /** The app store's `prStatus`. Change it with `setPr`. */
+  pr: PrStatus | null;
+  appListeners: Set<() => void>;
+  /** Whether the session bindings exist, as `hasHost` reports them. */
+  sessions: boolean;
+  live: LiveSession[];
+  /** The messages `detach` got, in order. */
+  detached: string[];
+  preInput: Set<(input: string, key: InputKey) => boolean | void>;
+  /** The jobs `requestAttach` got, in order. Null: no gesture, as outside the REPL. */
+  attached: string[] | null;
 };
 
 const initial = (): Fakes => ({
@@ -84,6 +105,13 @@ const initial = (): Fakes => ({
   title: undefined,
   branch: "",
   listeners: new Set(),
+  pr: null,
+  appListeners: new Set(),
+  sessions: true,
+  live: [],
+  detached: [],
+  preInput: new Set(),
+  attached: [],
 });
 
 /** Set these before rendering, or between steps. */
@@ -92,6 +120,44 @@ export const fake: Fakes = initial();
 export const resetHost = () => {
   Object.assign(fake, initial());
   recorded.length = 0;
+  clickable.length = 0;
+  hoverable.length = 0;
+};
+
+/** Sends a key through the `usePreInput` handlers. True when one consumed it. */
+export const press = (input: string, key: InputKey = {}): boolean =>
+  [...fake.preInput].some((h) => h(input, key) === true);
+
+/**
+ * Clicks the box at `index` among the clickable boxes of the last render pass.
+ * Ink's own Box has no clicks, so the fake keeps the handlers.
+ */
+export const click = (index: number): void => {
+  const last = lastTree().filter((r) => r.type === "Box" && r.props.onClick !== undefined).length;
+  const handler = clickable.slice(clickable.length - last)[index];
+  if (!handler) throw new Error(`no clickable box ${index}`);
+  handler({ endClickChain() {} });
+};
+
+/** Moves the pointer into (or out of) the box at `index` among the hoverable boxes of the last render pass. */
+export const hover = (index: number, inside = true): void => {
+  const last = lastTree().filter((r) => r.type === "Box" && (r.props.onMouseEnter !== undefined || r.props.onMouseLeave !== undefined)).length;
+  const handlers = hoverable.slice(hoverable.length - last)[index];
+  if (!handlers) throw new Error(`no hoverable box ${index}`);
+  (inside ? handlers.enter : handlers.leave)?.();
+};
+
+/** The engine's image as its alt text, as in a terminal that draws no pixels. */
+export const Image: Host["Image"] = ({ alt, ...props }) => {
+  const depth = useContext(Depth);
+  recorded.push({ type: "Image", depth, props: props as Recorded["props"], text: alt });
+  return <InkText dimColor>{alt}</InkText>;
+};
+
+/** Sets the app store's `prStatus` and notifies its readers. */
+export const setPr = (pr: PrStatus | null) => {
+  fake.pr = pr;
+  fake.appListeners.forEach((l) => l());
 };
 
 /** Fires the listeners `onTitleChange` collected. */
@@ -116,3 +182,43 @@ export const useStore: Host["useStore"] = <S, T>(store: Store<S>, select: (state
     () => select(s.state),
   );
 };
+export const useAppState: Host["useAppState"] = <T,>(select: (state: AppState) => T): T =>
+  useSyncExternalStore(
+    (cb) => {
+      fake.appListeners.add(cb);
+      return () => fake.appListeners.delete(cb);
+    },
+    () => select({ prStatus: fake.pr }),
+  );
+/** The host's PR link without the hyperlink and review colors: "PR #123". */
+export const PrLink: Host["PrLink"] = ({ number, kind, hidePrefix }) => {
+  const mr = kind === "mr";
+  return <Text>{`${hidePrefix ? "" : mr ? "MR " : "PR "}${mr ? "!" : "#"}${number}`}</Text>;
+};
+export const detach: Host["detach"] = ({ message }) => {
+  fake.detached.push(message);
+};
+export const liveSessions: Host["liveSessions"] = () => Promise.resolve(fake.live);
+export const usePreInput: Host["usePreInput"] = (handler, options) => {
+  const active = options?.isActive ?? true;
+  const ref = useRef(handler);
+  ref.current = handler;
+  useEffect(() => {
+    if (!active) return;
+    const h = (input: string, key: InputKey) => ref.current(input, key);
+    fake.preInput.add(h);
+    return () => void fake.preInput.delete(h);
+  }, [active]);
+};
+export const useAttachRequests: Host["useAttachRequests"] = (): AttachRequests | null => {
+  const attached = fake.attached;
+  return attached === null
+    ? null
+    : {
+        requestAttach: (job) => {
+          attached.push(job);
+          return true;
+        },
+      };
+};
+export const hasHost = (..._names: (keyof Host)[]): boolean => fake.sessions;

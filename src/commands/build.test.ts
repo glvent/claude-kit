@@ -11,12 +11,12 @@ let tmp: string;
 let paths: Paths;
 
 beforeAll(() => {
-  tmp = fs.mkdtempSync(path.join(process.env.TMPDIR ?? os.tmpdir(), "veneer-build-"));
-  paths = resolvePaths({ ...process.env, VENEER_HOME: path.join(tmp, "home") });
+  tmp = fs.mkdtempSync(path.join(process.env.TMPDIR ?? os.tmpdir(), "claude-skin-build-"));
+  paths = resolvePaths({ ...process.env, CLAUDE_SKIN_HOME: path.join(tmp, "home") });
 });
 afterAll(() => fs.rmSync(tmp, { recursive: true, force: true }));
 afterEach(() => {
-  delete (globalThis as { __veneerHost?: unknown }).__veneerHost;
+  delete (globalThis as { __claudeSkinHost?: unknown }).__claudeSkinHost;
 });
 
 describe("build", () => {
@@ -24,7 +24,7 @@ describe("build", () => {
     const log = vi.fn();
     expect(await build(paths, { log })).toBe(0);
     const text = fs.readFileSync(paths.bundle, "utf8");
-    expect(text.split("\n")[0]).toBe(`// veneer bundle ${bundleFingerprint(paths)}`);
+    expect(text.split("\n")[0]).toBe(`// claude-skin bundle ${bundleFingerprint(paths)}`);
     expect(text).not.toContain("react.transitional.element");
     expect(log).toHaveBeenCalledTimes(1);
     expect(log.mock.calls[0]?.[0]).toContain(paths.bundle);
@@ -33,7 +33,7 @@ describe("build", () => {
 
   it("exports abi and register against a host", async () => {
     await build(paths, { log: () => {} });
-    (globalThis as { __veneerHost?: unknown }).__veneerHost = {};
+    (globalThis as { __claudeSkinHost?: unknown }).__claudeSkinHost = {};
     const mod = createRequire(import.meta.url)(paths.bundle) as { abi: number; register: unknown };
     expect(mod.abi).toBe(ABI);
     expect(typeof mod.register).toBe("function");

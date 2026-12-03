@@ -34,7 +34,7 @@ export async function check(
     if (fs.existsSync(paths.bundle)) {
       leftOut = bundleFit(paths.bundle, { slots: kept.flatMap((f) => f.slots ?? []), host: kept.flatMap((f) => f.host ?? []) }).leftOut;
       for (const line of leftOut) log(`bundle: ${line}`);
-    } else log(`no bundle at ${paths.bundle}, so its features were not checked; run \`veneer build\``);
+    } else log(`no bundle at ${paths.bundle}, so its features were not checked; run \`claude-skin build\``);
     if (result.contaminated.length > 0)
       log(`already patched: ${result.contaminated.join(", ")}; the input is not a pristine base`);
     const report: Report = {
@@ -57,7 +57,7 @@ export async function check(
     const clean = result.features.every((f) => f.status === "applied") && result.contaminated.length === 0 && leftOut.length === 0;
     return clean ? 0 : 1;
   } catch (e) {
-    log(`veneer: failed: ${e instanceof Error ? e.message : String(e)}`);
+    log(`claude-skin: failed: ${e instanceof Error ? e.message : String(e)}`);
     return 1;
   }
 }

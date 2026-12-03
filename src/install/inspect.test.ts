@@ -6,7 +6,7 @@ import { renderRuntime } from "../runtime/render.ts";
 import { ABI } from "../runtime/abi.ts";
 import { bundleFit, readRuntime } from "./inspect.ts";
 
-const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "veneer-inspect-"));
+const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "claude-skin-inspect-"));
 
 describe("readRuntime", () => {
   const runtime = renderRuntime({ slots: ["header", "prompt.bar"], host: ["Box", "Text"] });

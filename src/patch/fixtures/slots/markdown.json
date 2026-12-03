@@ -1,0 +1,9 @@
+{
+  "version": "2.1.332",
+  "slots": {
+    "markdown": {
+      "module": "/$bunfs/root/chunk-mx1b4q32.js",
+      "excerpt": "function se(Y,ee){re(),Z(fe(Y,xe(ee),ee),ee)}function yt(Y,ee){re(),Z(e(zt,{token:Y,blankLineBefore:xe(\"list\")>0,theme:_,highlight:v,dimColor:l,italic:p,linkCap:q,isWindowed:F,tailWrap:ee,maxProseWidth:E},M.length),\"list\")}let yr=Q.findLastIndex((Y)=>Y.type!==\"space\"),rn=!B&&!m&&oo(Q);if(Q.forEach((Y,ee)=>{let ye=Y.type===\"code\"?N?.(Y):void 0;if(ye!==void 0)se(ye,\"code\");else if(Y.type===\"table\")se(e($t,{token:Y,highlight:C,linkCap:q,isWindowed:F}),\"block\");else if(Y.type===\"list\"&&rn)yt(Y,ee===yr?T:void 0);else if(Y.type===\"blockquote\")se(e(Io,{token:Y,theme:_,highlight:v,dimColor:l,linkCap:q,isWindowed:F,isScreenReader:B,maxWidth:E}),\"block\");else{let Ue=Oz(Y,_,{listDepth:0,orderedListNumber:null,parent:null,highlight:v,glueProse:!1,linkCap:q,screenReader:B,promptMode:m,windowed:F});if(E!==void 0&&Y.type===\"code\"){let me=ee===yr,$e=me?T:void 0,Ce=me?ne():null,Ee=e(mo,{dimColor:l,italic:p,monochrome:a,wrap:$e,children:_h(Ue,`\n`)});se(s||Ce?r(n,{color:s,wrap:$e,children:[Ee,Ce]}):Ee,\"code\")}else K+=Ue}}),re(T,!0),m&&M.length===0&&P.trim())K=Q$t(P),re(T,!0);if(J&&!z)Z(fe(e(n,{dimColor:!0,children:J}),0,\"prose\"),\"prose\");return M},["
+    }
+  }
+}

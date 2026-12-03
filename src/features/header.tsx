@@ -1,8 +1,8 @@
-import { Header } from "../components/Header.tsx";
-import { space } from "../tokens/space.ts";
+import { Header, headerHeight } from "../components/Header.tsx";
 import type { BundleFeature } from "./feature.ts";
 
-export const header = (): BundleFeature => ({
+/** `tabs: false` turns off the session tabs' row above the header. */
+export const header = ({ tabs = true }: { tabs?: boolean } = {}): BundleFeature => ({
   name: "header",
   host: [
     "jsx",
@@ -17,8 +17,12 @@ export const header = (): BundleFeature => ({
     "onTitleChange",
     "gitBranch",
     "useStore",
+    "useAppState",
+    "PrLink",
   ],
-  fill: { header: Header },
+  fill: { header: tabs ? Header : (props: Parameters<typeof Header>[0]) => <Header {...props} tabs={false} /> },
   // The slot's height and the component's height read the same token.
-  value: { "header.rows": () => space.headerRows },
+  value: { "header.rows": () => headerHeight(tabs) },
+  // The header shows the PR next to the branch, so the footer's copies are off.
+  gate: { "footer.pr": () => false, "footer.prLink": () => false },
 });

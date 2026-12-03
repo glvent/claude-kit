@@ -10,7 +10,7 @@ const captured = JSON.parse(fs.readFileSync(new URL("../fixtures/host/2.1.332.js
 const patch = (name: string) => patches.find((p) => p.name === name) as (src: string) => string | null;
 const boundBy = (patched: string): Record<string, string> =>
   Object.fromEntries(
-    [...patched.matchAll(/Object\.defineProperty\(globalThis\.__veneerHost\?\?=\{\},"(\w+)",\{get:\(\)=>([$\w]+),/g)].map((m) => [m[1], m[2]]),
+    [...patched.matchAll(/Object\.defineProperty\(globalThis\.__claudeSkinHost\?\?=\{\},"(\w+)",\{get:\(\)=>([$\w]+),/g)].map((m) => [m[1], m[2]]),
   );
 
 describe("host binding finders on 2.1.332", () => {
@@ -24,7 +24,7 @@ describe("host binding finders on 2.1.332", () => {
       expect(boundBy(patched)).toEqual(c.bound);
       // Before the export list, which stays last, and nothing else in the module moves.
       expect(patched.endsWith("\nexport{x};\n")).toBe(true);
-      expect(patched.replace(/\/\*veneer:[^*]+\*\/;.*\n(?=export\{x\};\n$)/, "")).toBe(c.excerpt);
+      expect(patched.replace(/\/\*claude-skin:[^*]+\*\/;.*\n(?=export\{x\};\n$)/, "")).toBe(c.excerpt);
     });
 
     it(`${name} leaves other modules and its own result alone`, () => {
@@ -51,7 +51,7 @@ describe("host binding finders on 2.1.332", () => {
   it("offers every bound React name to components", async () => {
     const react = captured.bindings.hostReact as Captured;
     // src/host/react.ts reads the bindings as it loads, as it does inside the bundle.
-    (globalThis as { __veneerHost?: object }).__veneerHost ??= {};
+    (globalThis as { __claudeSkinHost?: object }).__claudeSkinHost ??= {};
     const offered = await import("../../host/react.ts");
     expect(Object.keys(offered).sort()).toEqual(Object.keys(react.bound).sort());
     for (const hook of REACT_HOOKS) expect(react.bound[hook], hook).toBeDefined();

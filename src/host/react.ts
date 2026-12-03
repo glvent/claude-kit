@@ -2,7 +2,7 @@
 // bundled. Add a name here together with its binding in src/patch/host/.
 import type * as React from "react";
 
-const H = (globalThis as unknown as { __veneerHost: typeof React }).__veneerHost;
+const H = (globalThis as unknown as { __claudeSkinHost: typeof React }).__claudeSkinHost;
 
 export const use = ((...a: Parameters<typeof React.use>) => H.use(...a)) as typeof React.use;
 export const useCallback = ((...a: Parameters<typeof React.useCallback>) => H.useCallback(...a)) as typeof React.useCallback;

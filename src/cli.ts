@@ -21,7 +21,7 @@ export type Commands = {
 
 export type Env = { paths: () => Paths; commands: Commands; out: Log; err: Log };
 
-const USAGE = `usage: veneer <command> [flags]
+const USAGE = `usage: claude-skin <command> [flags]
 
 commands:
   apply [--strict] [--out <path>]   patch the installed binary, or write a patched copy to <path>
@@ -29,7 +29,7 @@ commands:
   up                                build and apply only what is stale
   check [--binary <path>]           dry-run every anchor; writes nothing
   restore                           reinstall the unpatched base and hold it
-  sync [--dry-run]                  write the tokens to the tidy mod, tweakcc's config.json and tokens.sh
+  sync [--dry-run]                  write the tokens to tweakcc's config.json and tokens.sh
   snap [flags]                      capture a frame of the Claude Code screen
     --binary <path>  --cols <n>  --rows <n>  --keys <string> (repeatable)
     --until <text>  --wait <ms>  --settle <ms>  --settings <json>
@@ -170,14 +170,14 @@ export async function run(argv: string[], env: Env): Promise<number> {
     }
   } catch (e) {
     if (!(e instanceof UsageError)) throw e;
-    env.err(`veneer: ${e.message}`);
+    env.err(`claude-skin: ${e.message}`);
     env.err(USAGE);
     return 2;
   }
 }
 
 export async function main(argv: string[]): Promise<number> {
-  // Imports stay lazy: `veneer up` runs on every /reload and must not load the engine.
+  // Imports stay lazy: `claude-skin up` runs on every /reload and must not load the engine.
   const lazy = <F extends (...args: never[]) => Promise<number>>(
     load: () => Promise<Record<string, unknown>>,
     key: string,

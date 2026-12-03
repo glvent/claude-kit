@@ -10,10 +10,10 @@ afterEach(() => {
 });
 
 function tempPaths(): Paths {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), "veneer-test-"));
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "claude-skin-test-"));
   roots.push(root);
   const tweakcc = path.join(root, "tweakcc");
-  const home = path.join(tweakcc, "veneer");
+  const home = path.join(tweakcc, "claude-skin");
   fs.mkdirSync(home, { recursive: true });
   fs.mkdirSync(path.join(root, "repo/src/patch"), { recursive: true });
   fs.mkdirSync(path.join(root, "dist"), { recursive: true });

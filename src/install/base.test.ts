@@ -10,10 +10,10 @@ afterEach(() => {
 });
 
 function tempPaths(): Paths {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), "veneer-test-"));
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "claude-skin-test-"));
   roots.push(root);
   const tweakcc = path.join(root, "tweakcc");
-  const home = path.join(tweakcc, "veneer");
+  const home = path.join(tweakcc, "claude-skin");
   fs.mkdirSync(home, { recursive: true });
   fs.mkdirSync(path.join(root, "repo/src/patch"), { recursive: true });
   fs.mkdirSync(path.join(root, "dist"), { recursive: true });
@@ -50,7 +50,7 @@ describe("base", () => {
     expect(fs.readdirSync(p.home)).toEqual(["base.bin"]);
   });
 
-  it("uses the base only when the install is one veneer wrote", async () => {
+  it("uses the base only when the install is one claude-skin wrote", async () => {
     const p = tempPaths();
     fs.writeFileSync(p.binary, "patched");
     fs.writeFileSync(p.baseBin, "pristine");

@@ -8,4 +8,6 @@ export const motion = {
   glimmerCore: 1,
   glimmerBand: 3,
   headerRefreshMs: 5000,
+  /** How often the session tabs re-read the live sessions. */
+  tabsRefreshMs: 2000,
 };

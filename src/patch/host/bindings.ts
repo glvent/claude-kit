@@ -1,5 +1,5 @@
 // Finds each host internal by the shape of its definition, in the module that
-// defines it, and exposes it on `globalThis.__veneerHost`. Minified names
+// defines it, and exposes it on `globalThis.__claudeSkinHost`. Minified names
 // change with every Claude Code build; these shapes have to hold instead.
 // Every finder first checks for a literal, so 70 MB of source is not run
 // through each regex.
@@ -139,6 +139,87 @@ const hostStore = hostPatch("hostStore", "host:store", (src) => {
   return m && { useStore: m[1] as string };
 });
 
+// The engine's terminal image: `{ plugin, elementKey, source, columns, rows, alt }`.
+// It draws `alt` dim where the terminal shows no pixels.
+const hostImage = hostPatch("hostImage", "host:image", (src) => {
+  if (!src.includes('"ink-raw-ansi",{rawText:')) return null;
+  const m = one(
+    src,
+    re(`function (ID)\\(ID\\)\\{let\\{plugin:ID,elementKey:ID,columns:ID,rows:ID,alt:ID\\}=ID,ID=ID\\(ID\\),`),
+    "Image",
+  );
+  return m && { Image: m[1] as string };
+});
+
+// useAppState(select): the app store's getter, which throws outside its
+// provider, read through the store hook.
+const hostAppState = hostPatch("hostAppState", "host:appState", (src) => {
+  if (!src.includes('"useAppState/useSetAppState cannot be called outside')) return null;
+  const m = one(
+    src,
+    re(
+      `function (ID)\\(\\)\\{let e=ID\\(ID\\);if\\(!e\\)throw ReferenceError\\("useAppState/useSetAppState cannot be called outside of an <AppStateProvider />"\\);return e\\}function (ID)\\(e\\)\\{let t=\\1\\(\\);return ID\\(t,e\\)\\}`,
+    ),
+    "useAppState",
+  );
+  return m && { useAppState: m[2] as string };
+});
+
+// The PR link the footer draws: "PR #123", colored by review state and linked.
+const hostPrLink = hostPatch("hostPrLink", "host:prLink", (src) => {
+  if (!src.includes(",hidePrefix:")) return null;
+  const m = one(
+    src,
+    re(`function (ID)\\((ID)\\)\\{let ID=ID\\(\\d+\\),\\{number:ID,url:ID,reviewState:ID,[^}]*hidePrefix:ID[^}]*\\}=\\2,`),
+    "PrLink",
+  );
+  return m && { PrLink: m[1] as string };
+});
+
+// Detaches this background session's terminal with a message for the client
+// that attached it: `detach({ message })`. Only a daemon worker has a client.
+const hostDetach = hostPatch("hostDetach", "host:sessions", (src) => {
+  if (!src.includes('{type:"detach-request",msg:')) return null;
+  const m = one(
+    src,
+    re(`function (ID)\\((ID)\\)\\{if\\(!ID\\(\\)\\)return;let (ID)=\\2\\?\\.message\\?\\?ID\\(\\);if\\(ID\\(\\{type:"detach-request",msg:\\3,`),
+    "detach",
+  );
+  return m && { detach: m[1] as string };
+});
+
+// Lists the live session records under ~/.claude/sessions whose process is still running.
+const hostLiveSessions = hostPatch("hostLiveSessions", "host:sessions", (src) => {
+  if (!src.includes("rejectTornLiveRecord:n?.rejectUnreadable===!0")) return null;
+  const m = one(
+    src,
+    re(`async function (ID)\\((ID),(ID)\\)\\{let ID=await ID\\(\\{rejectUnreadable:\\3\\?\\.rejectUnreadable===!0,rejectTornLiveRecord:`),
+    "liveSessions",
+  );
+  return m && { liveSessions: m[1] as string };
+});
+
+// usePreInput(handler): sees each key before the keybindings do; `true` consumes it.
+const hostPreInput = hostPatch("hostPreInput", "host:sessions", (src) => {
+  if (!src.includes(".registerPreDispatch({handler:(")) return null;
+  const m = one(
+    src,
+    re(`function (ID)\\((ID),\\{isActive:ID=!0\\}=\\{\\}\\)\\{let ID=ID\\(\\),\\[ID\\]=ID\\(\\(\\)=>\\(\\{handler:\\2\\}\\)\\);`),
+    "usePreInput",
+  );
+  return m && { usePreInput: m[1] as string };
+});
+
+// useAttachRequests(): a plain session's background gesture, or null outside
+// the REPL. `requestAttach(job)` moves this session to the background, as
+// the left arrow does, and opens `job` in the agents view.
+const hostAttach = hostPatch("hostAttach", "host:attach", (src) => {
+  if (!src.includes("?.requestAttach(")) return null;
+  const m = one(src, re(`\\{fields:ID\\}=ID,(ID)=(ID)\\(\\),`), "useAttachRequests");
+  if (!m || !src.includes(`${m[1]}?.requestAttach(`)) return null;
+  return { useAttachRequests: m[2] as string };
+});
+
 export const patches = [
   hostReact,
   hostJsx,
@@ -150,6 +231,13 @@ export const patches = [
   hostTitleChange,
   hostGitBranch,
   hostStore,
+  hostAppState,
+  hostPrLink,
+  hostDetach,
+  hostLiveSessions,
+  hostPreInput,
+  hostAttach,
+  hostImage,
 ];
 
 // `unique`: a binding has one defining module. A second match would bind the wrong thing.
@@ -166,4 +254,14 @@ export const features: Feature[] = [
   },
   { name: "host:git", patches: ["hostGitBranch"], unique: true, host: ["gitBranch"] },
   { name: "host:store", patches: ["hostStore"], unique: true, host: ["useStore"] },
+  { name: "host:appState", patches: ["hostAppState"], unique: true, host: ["useAppState"] },
+  { name: "host:prLink", patches: ["hostPrLink"], unique: true, host: ["PrLink"] },
+  {
+    name: "host:sessions",
+    patches: ["hostDetach", "hostLiveSessions", "hostPreInput"],
+    unique: true,
+    host: ["detach", "liveSessions", "usePreInput"],
+  },
+  { name: "host:attach", patches: ["hostAttach"], unique: true, host: ["useAttachRequests"] },
+  { name: "host:image", patches: ["hostImage"], unique: true, host: ["Image"] },
 ];

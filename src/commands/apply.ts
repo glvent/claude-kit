@@ -50,7 +50,7 @@ export async function apply(paths: Paths, opts: ApplyOptions): Promise<number> {
     const choice = await chooseSource(paths, state);
     if (out === null && choice.fresh && !(await fromTweakcc(paths)))
       throw new Error(
-        `${paths.binary} is not the binary tweakcc patched (tweakcc may still be applying). Run \`tweakcc --apply -y\`, then \`veneer apply\`.`,
+        `${paths.binary} is not the binary tweakcc patched (tweakcc may still be applying). Run \`tweakcc --apply -y\`, then \`claude-skin apply\`.`,
       );
     const before = fs.statSync(paths.binary);
     report.base = choice.source;
@@ -68,7 +68,7 @@ export async function apply(paths: Paths, opts: ApplyOptions): Promise<number> {
     if (choice.fresh && result.contaminated.length > 0) {
       const names = result.contaminated.slice(0, 3).join(", ");
       throw new Error(
-        `${choice.source} already carries custom patches (${names}…), so it cannot be the base. Run \`tweakcc --apply -y\`, then \`veneer apply\`.`,
+        `${choice.source} already carries custom patches (${names}…), so it cannot be the base. Run \`tweakcc --apply -y\`, then \`claude-skin apply\`.`,
       );
     }
     if (result.changed.size === 0) throw new Error("no feature applied");
@@ -90,7 +90,7 @@ export async function apply(paths: Paths, opts: ApplyOptions): Promise<number> {
       // Something else, tweakcc most likely, replaced the binary while this ran. Its copy wins.
       const now = fs.statSync(paths.binary);
       if (now.size !== before.size || now.mtimeMs !== before.mtimeMs)
-        throw new Error(`${paths.binary} changed during the apply, so nothing was installed. Run \`veneer apply\` again.`);
+        throw new Error(`${paths.binary} changed during the apply, so nothing was installed. Run \`claude-skin apply\` again.`);
       swapIn(paths, paths.nextBin);
       report.installed = true;
       const stamp = await stampOf(paths.binary);

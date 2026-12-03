@@ -21,10 +21,10 @@ const splice = (src: string, m: RegExpMatchArray, text: string): string => {
  * The screen-reader "$" prompt stays.
  */
 export function slotPromptPointer(src: string): string | null {
-  if (src.includes('__veneer.show("prompt.pointer")')) return src;
+  if (src.includes('__claudeSkin.show("prompt.pointer")')) return src;
   const m = one(src, re(`(\\{children:"\\$\\\\xA0"\\}\\):ID\\(ID,\\{children:)(\\[ID\\.pointer,"\\\\xA0"\\])`), "prompt pointer");
   if (!m) return null;
-  return splice(src, m, `${m[1]}__veneer.show("prompt.pointer")?${m[2]}:[]`);
+  return splice(src, m, `${m[1]}__claudeSkin.show("prompt.pointer")?${m[2]}:[]`);
 }
 
 /**
@@ -33,19 +33,19 @@ export function slotPromptPointer(src: string): string | null {
  * an earlier `return{}` and has no slot.
  */
 export function slotPromptBand(src: string): string | null {
-  if (src.includes('__veneer.props("prompt.band",')) return src;
+  if (src.includes('__claudeSkin.props("prompt.band",')) return src;
   const m = one(
     src,
     re(`return(\\{borderColor:ID\\(ID\\),borderStyle:(?:undefined|"round"|"single"),borderLeft:!1,borderRight:!1,borderBottom:![01]\\})`),
     "prompt band",
   );
   if (!m) return null;
-  return splice(src, m, `return __veneer.props("prompt.band",${m[1]})`);
+  return splice(src, m, `return __claudeSkin.props("prompt.band",${m[1]})`);
 }
 
 // The input's wrap width: `fullscreen?Math.max(min,a-b):x-y`, just before the viewport height.
 const WRAP = `=(ID)\\?Math\\.max\\((ID),(ID)-(ID)\\):(ID)-(ID)(?=,ID=ID\\(\\)\\?Math\\.max\\()`;
-const inset = (fullscreen: boolean): string => `__veneer.value("prompt.inset",0,{fullscreen:${fullscreen ? "!0" : "!1"}})`;
+const inset = (fullscreen: boolean): string => `__claudeSkin.value("prompt.inset",0,{fullscreen:${fullscreen ? "!0" : "!1"}})`;
 // The same width once slotPromptWrap has run, in parentheses so the mode icon can take its width off.
 const WRAPPED = `=\\((ID)\\?Math\\.max\\(ID,ID-ID-${escape(inset(true))}\\):ID-ID-${escape(inset(false))}\\)`;
 
@@ -54,7 +54,7 @@ const WRAPPED = `=\\((ID)\\?Math\\.max\\(ID,ID-ID-${escape(inset(true))}\\):ID-I
  * input's wrap width, for the bar's padding. Stock is 0.
  */
 export function slotPromptWrap(src: string): string | null {
-  if (src.includes('__veneer.value("prompt.inset",')) return src;
+  if (src.includes('__claudeSkin.value("prompt.inset",')) return src;
   const m = one(src, re(WRAP), "prompt wrap");
   if (!m) return null;
   const [, flag, min, a, b, x, y] = m as unknown as [string, string, string, string, string, string, string];
@@ -67,7 +67,7 @@ export function slotPromptWrap(src: string): string | null {
  * the flag the wrap width tests, read from either form of it.
  */
 export function slotPromptRow(src: string): string | null {
-  if (src.includes('__veneer.props("prompt.row",')) return src;
+  if (src.includes('__claudeSkin.props("prompt.row",')) return src;
   const m = one(
     src,
     re(
@@ -78,7 +78,7 @@ export function slotPromptRow(src: string): string | null {
   if (!m) return null;
   const flag = (src.match(re(WRAP)) ?? src.match(re(WRAPPED)))?.[1];
   if (flag === undefined) throw new Error("prompt row: wrap width not found");
-  return splice(src, m, `${m[1]}...__veneer.props("prompt.row",{},{fullscreen:${flag}}),${m[2]}`);
+  return splice(src, m, `${m[1]}...__claudeSkin.props("prompt.row",{},{fullscreen:${flag}}),${m[2]}`);
 }
 
 /**
@@ -86,7 +86,9 @@ export function slotPromptRow(src: string): string | null {
  * at the left end of the bar, before the "!" of bash mode, in the mode's
  * color. `symbol` is the host's symbol for the mode. Stock is "", no icon,
  * and the prefix draws as stock. The wrap width loses the icon and its space,
- * counted in code points; needs slotPromptWrap's form of the width.
+ * counted in code points; needs slotPromptWrap's form of the width. The icon's
+ * column is unselectable from the left edge down the input's full height, as
+ * stock does for its pointer, so a mouse selection covers only the text.
  */
 export function slotModeIcon(src: string): string | null {
   if (src.includes("function __VnModeLead(")) return src;
@@ -111,27 +113,27 @@ export function slotModeIcon(src: string): string | null {
   const box = boxName(src);
   if (box === undefined) throw new Error("mode icon: Box not found");
   const helpers =
-    `function __vnModeSel(a){return a.toolPermissionContext.mode}` +
-    `function __vnModeIcon(m){return __veneer.value("mode.icon","",{mode:m,symbol:${symbol}(m)})}` +
-    `function __VnModeLead(p){let m=${hook}(__vnModeSel),s=__vnModeIcon(m);` +
-    `return s?${jsxs}(${box},{flexShrink:0,children:[${jsxs}(${text},{"aria-hidden":!0,color:${color}(m),children:[s," "]}),p.children]}):p.children}` +
-    `function __vnModeWidth(){let m=${hook}(__vnModeSel),s=__vnModeIcon(m);return s?[...s].length+1:0}`;
+    `function __csModeSel(a){return a.toolPermissionContext.mode}` +
+    `function __csModeIcon(m){return __claudeSkin.value("mode.icon","",{mode:m,symbol:${symbol}(m)})}` +
+    `function __VnModeLead(p){let m=${hook}(__csModeSel),s=__csModeIcon(m);` +
+    `return s?${jsxs}(${box},{flexShrink:0,alignSelf:"stretch",noSelect:"from-left-edge",children:[${jsxs}(${text},{"aria-hidden":!0,color:${color}(m),children:[s," "]}),p.children]}):p.children}` +
+    `function __csModeWidth(){let m=${hook}(__csModeSel),s=__csModeIcon(m);return s?[...s].length+1:0}`;
   const [, jsx, rest] = prefix as unknown as [string, string, string];
   // Back to front, so each match's index still holds.
   const edits = [
     { m: label, text: helpers + label[0] },
     { m: prefix, text: `=${jsx}(__VnModeLead,{children:${jsx}(${rest}})` },
-    { m: wrap, text: `${wrap[0]}-__vnModeWidth()` },
+    { m: wrap, text: `${wrap[0]}-__csModeWidth()` },
   ].sort((p, q) => (q.m.index as number) - (p.m.index as number));
   return edits.reduce((s, e) => splice(s, e.m, e.text), src);
 }
 
 /** `value` slot `prompt.placeholder`: the "Try …" example in an empty input. */
 export function slotPlaceholder(src: string): string | null {
-  if (src.includes('__veneer.value("prompt.placeholder",')) return src;
+  if (src.includes('__claudeSkin.value("prompt.placeholder",')) return src;
   const m = one(src, re('return(`Try "\\$\\{ID\\[\\(ID>>>8\\)%ID\\.length\\]\\}"`)'), "placeholder");
   if (!m) return null;
-  return splice(src, m, `return __veneer.value("prompt.placeholder",${m[1]})`);
+  return splice(src, m, `return __claudeSkin.value("prompt.placeholder",${m[1]})`);
 }
 
 // slotPromptWrap before slotModeIcon, whose wrap anchor is its output.

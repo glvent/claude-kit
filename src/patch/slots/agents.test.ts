@@ -15,15 +15,15 @@ describe("slotAgentIcons", () => {
   it("routes both icons through a value, keeping the spinner frames as stock", () => {
     const out = slotAgentIcons(excerpt) as string;
     expect(out).toContain(
-      'function Fb(){return __veneer.value("agent.icon",oao()[4],{kind:"done"})}' +
-        'function Lb(){return __veneer.value("agent.icon",oao()[1],{kind:"unread"})}',
+      'function Fb(){return __claudeSkin.value("agent.icon",oao()[4],{kind:"done"})}' +
+        'function Lb(){return __claudeSkin.value("agent.icon",oao()[1],{kind:"unread"})}',
     );
   });
 
   it("with the legacy glyphs as values, is the legacy patch", () => {
     const out = (slotAgentIcons(excerpt) as string)
-      .replace('return __veneer.value("agent.icon",oao()[4],{kind:"done"})', 'return"\\u273B"')
-      .replace('return __veneer.value("agent.icon",oao()[1],{kind:"unread"})', 'return"\\u2722"');
+      .replace('return __claudeSkin.value("agent.icon",oao()[4],{kind:"done"})', 'return"\\u273B"')
+      .replace('return __claudeSkin.value("agent.icon",oao()[1],{kind:"unread"})', 'return"\\u2722"');
     expect(out).toBe(legacy.replace("/*agent-icons*/", ""));
   });
 
@@ -36,7 +36,7 @@ describe("slotAgentIcons", () => {
 
 describe("slotAgentSummary", () => {
   const { excerpt, legacy } = slots.slotAgentSummary;
-  const head = '__veneer.value("agent.summary",';
+  const head = '__claudeSkin.value("agent.summary",';
 
   it("routes the tag-stripped text through a value before the whitespace collapse", () => {
     const out = slotAgentSummary(excerpt) as string;

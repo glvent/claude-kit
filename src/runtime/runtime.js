@@ -1,4 +1,4 @@
-// The part of veneer that lives inside the Claude Code binary. `veneer apply`
+// The part of claude-skin that lives inside the Claude Code binary. `claude-skin apply`
 // minifies this file and injects it into every module that has a slot; the
 // first copy to run wins. It holds no look: it loads the bundle from disk on
 // first slot use and hands each slot to it. Whatever goes wrong, the slot
@@ -7,12 +7,12 @@
 // render.ts fills in the three arguments at the bottom. Plain JavaScript with
 // no imports and no top-level names: it runs as part of a host module, where
 // any declaration could collide with a minified local.
-globalThis.__veneer ??= ((ABI, SLOTS, HOST) => {
-  const H = (globalThis.__veneerHost ??= {});
+globalThis.__claudeSkin ??= ((ABI, SLOTS, HOST) => {
+  const H = (globalThis.__claudeSkinHost ??= {});
   const builtin = (name) => process.getBuiltinModule(name);
   const fs = builtin("node:fs");
   const path = builtin("node:path");
-  const dir = process.env.VENEER_HOME || path.join(builtin("node:os").homedir(), ".tweakcc", "veneer");
+  const dir = process.env.CLAUDE_SKIN_HOME || path.join(builtin("node:os").homedir(), ".tweakcc", "claude-skin");
 
   const log = (message) => {
     try {
@@ -46,16 +46,16 @@ globalThis.__veneer ??= ((ABI, SLOTS, HOST) => {
     if (loaded) return;
     loaded = true;
     // The kill switch, for a bundle that breaks the prompt.
-    if (process.env.VENEER === "0") return;
+    if (process.env.CLAUDE_SKIN === "0") return;
     const file = path.join(dir, "bundle.cjs");
     try {
-      if (!fs.existsSync(file)) return log(`no bundle at ${file}: stock UI. Run \`veneer build\`.`);
+      if (!fs.existsSync(file)) return log(`no bundle at ${file}: stock UI. Run \`claude-skin build\`.`);
       // Not import.meta.require: in Bun's compiled binary, reading import.meta
       // from this closure after its module has run can segfault (seen in
       // 2.1.332 when the first slot call came from the agents view).
       const require = builtin("node:module").createRequire(file);
       const bundle = require(file);
-      if (bundle.abi !== ABI) return log(`bundle has ABI ${bundle.abi}, this binary has ${ABI}: stock UI. Run \`veneer up\`.`);
+      if (bundle.abi !== ABI) return log(`bundle has ABI ${bundle.abi}, this binary has ${ABI}: stock UI. Run \`claude-skin up\`.`);
       bundle.register({
         abi: ABI,
         slots: SLOTS,
@@ -98,6 +98,30 @@ globalThis.__veneer ??= ((ABI, SLOTS, HOST) => {
       }
     });
 
+  // A render slot's stock: the engine's own render hook, run as a component of
+  // its own so the hooks it calls never shift the caller's hook order.
+  const Stock = ({ input, draw, submittedBy, run }) => run(input, draw, submittedBy);
+  let RenderBoundary;
+  const renderBoundary = () =>
+    (RenderBoundary ??= class extends H.Component {
+      constructor(props) {
+        super(props);
+        this.state = { failed: false };
+      }
+      static getDerivedStateFromError() {
+        return { failed: true };
+      }
+      componentDidCatch(err) {
+        fail(this.props.entry, this.props.name, err);
+      }
+      render() {
+        const { entry, input, draw, submittedBy, run } = this.props;
+        const stock = (next) => H.jsx(Stock, { input: next ?? input, draw, submittedBy, run });
+        if (this.state.failed || dead.has(entry.feature)) return stock();
+        return H.jsx(entry.fn, { input, props: input.props, stock });
+      }
+    });
+
   const call = (kind, name, stock, ctx) => {
     const entry = find(kind, name);
     if (!entry) return stock;
@@ -123,9 +147,24 @@ globalThis.__veneer ??= ((ABI, SLOTS, HOST) => {
         return stock();
       }
     },
+    /**
+     * The engine's render hook for one component: `run(input, draw,
+     * submittedBy)` draws it. With a `fill` registered for
+     * `render.<component>`, the bundle's component draws instead, given
+     * `{ input, props, stock }`; `stock(nextInput?)` draws the engine's row.
+     * The choice is fixed once the bundle loads, and a feature that fails
+     * later keeps the same component, so the caller's hook order never changes.
+     */
+    render(input, draw, submittedBy, run) {
+      load();
+      const name = `render.${input.component}`;
+      const entry = registry.fill.get(name);
+      if (!entry) return run(input, draw, submittedBy);
+      return H.jsx(renderBoundary(), { entry, name, input, draw, submittedBy, run });
+    },
     props: (name, stock, ctx) => call("props", name, stock, ctx),
     value: (name, stock, ctx) => call("value", name, stock, ctx),
     /** A `gate` slot: whether the stock element shows. Stock is shown. */
     show: (name, ctx) => call("gate", name, true, ctx) !== false,
   };
-})(__VENEER_ABI__, __VENEER_SLOTS__, __VENEER_HOST__);
+})(__CLAUDE_SKIN_ABI__, __CLAUDE_SKIN_SLOTS__, __CLAUDE_SKIN_HOST__);

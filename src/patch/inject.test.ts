@@ -43,8 +43,8 @@ describe("bindings", () => {
   it("emits one defineProperty per pair", () => {
     const code = bindings({ A: "a", B: "b$" });
     expect(code).toBe(
-      'Object.defineProperty(globalThis.__veneerHost??={},"A",{get:()=>a,configurable:!0,enumerable:!0});' +
-        'Object.defineProperty(globalThis.__veneerHost??={},"B",{get:()=>b$,configurable:!0,enumerable:!0});',
+      'Object.defineProperty(globalThis.__claudeSkinHost??={},"A",{get:()=>a,configurable:!0,enumerable:!0});' +
+        'Object.defineProperty(globalThis.__claudeSkinHost??={},"B",{get:()=>b$,configurable:!0,enumerable:!0});',
     );
   });
 
@@ -53,9 +53,9 @@ describe("bindings", () => {
   });
 
   it("yields a live getter and declares nothing", () => {
-    const g = globalThis as { __veneerHost?: Record<string, unknown> };
-    const host = () => g.__veneerHost;
-    delete g.__veneerHost;
+    const g = globalThis as { __claudeSkinHost?: Record<string, unknown> };
+    const host = () => g.__claudeSkinHost;
+    delete g.__claudeSkinHost;
     try {
       const fn = new Function(`let local=1;${bindings({ T: "local" })};return (v)=>{local=v}`);
       const set = fn() as (v: number) => void;
@@ -66,7 +66,7 @@ describe("bindings", () => {
       // Declares nothing: no top-level declaration keywords.
       expect(bindings({ T: "local" })).not.toMatch(/\b(var|let|const|function|class)\b/);
     } finally {
-      delete g.__veneerHost;
+      delete g.__claudeSkinHost;
     }
   });
 });
@@ -80,7 +80,7 @@ describe("hostPatch", () => {
 
   it("inserts the marker and bindings before the export", () => {
     const out = hostPatch("p", "f", () => ({ A: "a" }))(src);
-    expect(out).toBe(`var a=1;\n/*veneer:f:p*/;${bindings({ A: "a" })}\nexport{a};\n`);
+    expect(out).toBe(`var a=1;\n/*claude-skin:f:p*/;${bindings({ A: "a" })}\nexport{a};\n`);
   });
 
   it("returns the identical string on patched source", () => {

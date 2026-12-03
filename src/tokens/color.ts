@@ -15,6 +15,13 @@ export const color = {
   directory: key("inactive"),
   branchDivider: key("subtle"),
   branch: key("text"),
+  // The session tabs above the header: this session's tab, the others, and a
+  // busy or waiting session's dot.
+  tabActive: key("text"),
+  tabActiveBackground: key("userMessageBackground"),
+  tabInactive: key("inactive"),
+  tabBusy: key("claude"),
+  tabWaiting: key("warning"),
   // The prompt's bar, drawn behind a sent message.
   promptBackground: key("userMessageBackground"),
   promptBackgroundHover: key("userMessageBackgroundHover"),
@@ -29,11 +36,26 @@ export const color = {
   fileMention: fixed("#7aa2f7"),
   url: fixed("#7dcfff"),
   // The dot that opens a reply.
-  replyBullet: key("success"),
+  replyBullet: key("inactive"),
   // The stripe on a /resume row.
   resumeStripe: key("composerSidebarBackground"),
+  // The panel behind a reply line that is only inline code, such as a
+  // `! command` to run: the background of a sent `!` bash row.
+  codePanel: key("bashMessageBackgroundColor"),
   // The terminal's own background, which no theme names; fades blend toward it.
   terminalBackground: fixed("#181818"),
+  // Fold lines and fold hints (tool runs, sent prompts, code blocks): a dim
+  // run at rest, a dim run under the pointer, and the hint's words.
+  foldDim: key("inactive"),
+  foldHot: key("text"),
+  foldHint: key("subtle"),
+  // A failed tool call, and an edit's added and removed line counts.
+  toolError: key("error"),
+  statAdded: key("success"),
+  statRemoved: key("error"),
+  // An image thumbnail's border, then under the pointer.
+  thumbBorder: key("subtle"),
+  thumbBorderHover: key("suggestion"),
   // The effort border and effort hints.
   effortLow: key("cyan_FOR_SUBAGENTS_ONLY"),
   effortMedium: key("blue_FOR_SUBAGENTS_ONLY"),

@@ -2,7 +2,7 @@
 // `jsx` and `jsxs`.
 type Jsx = (type: unknown, props: unknown, key?: unknown) => unknown;
 
-const H = (globalThis as unknown as { __veneerHost: { jsx: Jsx; jsxs: Jsx; Fragment: unknown } }).__veneerHost;
+const H = (globalThis as unknown as { __claudeSkinHost: { jsx: Jsx; jsxs: Jsx; Fragment: unknown } }).__claudeSkinHost;
 
 export const jsx: Jsx = (type, props, key) => H.jsx(type, props, key);
 export const jsxs: Jsx = (type, props, key) => H.jsxs(type, props, key);

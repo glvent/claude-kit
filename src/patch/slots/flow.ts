@@ -28,11 +28,11 @@ const must = (src: string, r: RegExp, what: string): RegExpMatchArray => {
  * renderer styles it. Prompt mode returns early and never reaches it.
  */
 export function slotMarkdownText(src: string): string | null {
-  if (src.includes('__veneer.value("markdown.text",')) return src;
+  if (src.includes('__claudeSkin.value("markdown.text",')) return src;
   // "function ve(e,t,n,r,i){if(i)return e;return wn(Sn(e,t,n),"
   const m = one(src, re(`(function ID\\((ID),(ID),(ID),ID,(ID)\\)\\{if\\(\\5\\)return \\2;return ID\\(ID\\()\\2(,\\3,\\4\\),)`), "markdown text");
   if (!m) return null;
-  return splice(src, m, `${m[1]}__veneer.value("markdown.text",${m[2]})${m[6]}`);
+  return splice(src, m, `${m[1]}__claudeSkin.value("markdown.text",${m[2]})${m[6]}`);
 }
 
 /**
@@ -41,7 +41,7 @@ export function slotMarkdownText(src: string): string | null {
  * text and `inLink` whether it sits inside a markdown link.
  */
 export function slotMarkdownCode(src: string): string | null {
-  if (src.includes('__veneer.value("markdown.codespan",')) return src;
+  if (src.includes('__claudeSkin.value("markdown.codespan",')) return src;
   // 'case"codespan":{let c=As("permission",t)(e.text);if(!(f||o?.type==="link"' ... 'return c}case"em"'
   const m = one(
     src,
@@ -53,7 +53,7 @@ export function slotMarkdownCode(src: string): string | null {
   return splice(
     src,
     m,
-    `${head}return ${prompt}?${c}:__veneer.value("markdown.codespan",${c},{text:${e}.text,inLink:${parent}?.type==="link"})}case"em"`,
+    `${head}return ${prompt}?${c}:__claudeSkin.value("markdown.codespan",${c},{text:${e}.text,inLink:${parent}?.type==="link"})}case"em"`,
   );
 }
 
@@ -72,7 +72,7 @@ const COMPACT = "this.underlineCache.clear(),";
  * underline pass no link and get the stock one.
  */
 export function slotLinkUnderline(src: string): string | null {
-  if (src.includes('__veneer.value("link.underline",')) return src;
+  if (src.includes('__claudeSkin.value("link.underline",')) return src;
   const hover = one(src, re(HOVER), "link hover");
   if (!hover) return null;
   const [all, link, pool, cell] = hover as unknown as [string, string, string, string];
@@ -84,7 +84,7 @@ export function slotLinkUnderline(src: string): string | null {
     m,
     `curlyCache=new Map;withCurly(${h}){let ${b}=this.curlyCache.get(${h});if(${b}===void 0){let ${v}=this.get(${h}).filter((${s})=>${s}.endCode!==${end});` +
       `${b}=this.intern([...${v},{...${under},code:"\\x1b[4:3m"}]),this.curlyCache.set(${h},${b})}return ${b}}` +
-      `underlineCache=new Map;withUnderline(${h},__vnLink){if(__vnLink!==void 0&&__veneer.value("link.underline","single",{link:__vnLink})==="curly")return this.withCurly(${h});` +
+      `underlineCache=new Map;withUnderline(${h},__csLink){if(__csLink!==void 0&&__claudeSkin.value("link.underline","single",{link:__csLink})==="curly")return this.withCurly(${h});` +
       stock.slice(stock.indexOf("{") + 1),
   );
   if (!out.includes(COMPACT)) throw new Error("link underline: pool compact not found");
@@ -99,7 +99,7 @@ export function slotLinkUnderline(src: string): string | null {
  * tweakcc's "File mentions" one, so a binary without it has no slot.
  */
 export function slotPromptMention(src: string): string | null {
-  if (src.includes('__veneer.props("prompt.mention",')) return src;
+  if (src.includes('__claudeSkin.props("prompt.mention",')) return src;
   // 'matchAll(new RegExp("(?<=^|\\s)@[\\w./~-]+", "g"))){vp.push({start:m.index,end:m.index+m[0].length,color:"#7aa2f7",style:(x)=>Re.rgb(122,162,247)(x),'
   const m = one(
     src,
@@ -110,7 +110,7 @@ export function slotPromptMention(src: string): string | null {
   );
   if (!m) return null;
   const [, head, match, x, chalk] = m as unknown as string[];
-  return splice(src, m, `${head}...__veneer.props("prompt.mention",{},{text:${match}[0],paint:(__c)=>(${x})=>${chalk}.hex(__c)(${x})}),`);
+  return splice(src, m, `${head}...__claudeSkin.props("prompt.mention",{},{text:${match}[0],paint:(__c)=>(${x})=>${chalk}.hex(__c)(${x})}),`);
 }
 
 export const patches = [slotMarkdownText, slotMarkdownCode, slotLinkUnderline, slotPromptMention];

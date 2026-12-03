@@ -1,4 +1,4 @@
-// What `apply` and `check` run: veneer's own patches, then the legacy patches
+// What `apply` and `check` run: claude-skin's own patches, then the legacy patches
 // that no native feature has replaced yet, then the runtime for the slots.
 import { pathToFileURL } from "node:url";
 import type { Paths } from "../paths.ts";
@@ -21,7 +21,7 @@ export const injectRuntime: Finish = (changed, applied) => {
   const runtime = renderRuntime({ slots, host: applied.flatMap((f) => f.host ?? []) });
   const out = new Map(changed);
   for (const [name, src] of changed)
-    if (src.includes("__veneer.") && !hasRuntime(src)) out.set(name, beforeExport(src, runtime));
+    if (src.includes("__claudeSkin.") && !hasRuntime(src)) out.set(name, beforeExport(src, runtime));
   return out;
 };
 

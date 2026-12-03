@@ -1,4 +1,4 @@
-// `@host` under `veneer preview`: the test host, except that Text draws theme
+// `@host` under `claude-skin preview`: the test host, except that Text draws theme
 // keys in the active theme's colors. A key the theme does not set draws in
 // the terminal's default color. The host's Box takes no colors.
 import { Text as InkText } from "ink";
@@ -6,7 +6,7 @@ import type { Host } from "./types.ts";
 
 export * from "./testing.tsx";
 
-/** Theme key to color; `veneer preview` sets it before the first render. */
+/** Theme key to color; `claude-skin preview` sets it before the first render. */
 export const theme: Record<string, string> = {};
 
 /** A theme key's color, or a color ink already takes, or undefined. */

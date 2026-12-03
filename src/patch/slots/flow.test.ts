@@ -24,8 +24,8 @@ describe("slotMarkdownText and slotMarkdownCode", () => {
   it("with the legacy choices are the legacy patch", () => {
     const out = apply(excerpt, [slotMarkdownText, slotMarkdownCode]);
     const asLegacy = out
-      .replace('__veneer.value("markdown.text",e)', "/*flow-icons*/__flowText(e)")
-      .replace('return f?c:__veneer.value("markdown.codespan",c,{text:e.text,inLink:o?.type==="link"})}', 'return(f?null:__flowCode(e.text,o?.type==="link"))??c}');
+      .replace('__claudeSkin.value("markdown.text",e)', "/*flow-icons*/__flowText(e)")
+      .replace('return f?c:__claudeSkin.value("markdown.codespan",c,{text:e.text,inLink:o?.type==="link"})}', 'return(f?null:__flowCode(e.text,o?.type==="link"))??c}');
     expect(asLegacy).toBe(bare(legacy));
   });
 });
@@ -37,7 +37,7 @@ describe("slotLinkUnderline", () => {
     const out = slotLinkUnderline(excerpt) as string;
     const asLegacy = out
       .replace(
-        'withUnderline(h,__vnLink){if(__vnLink!==void 0&&__veneer.value("link.underline","single",{link:__vnLink})==="curly")',
+        'withUnderline(h,__csLink){if(__csLink!==void 0&&__claudeSkin.value("link.underline","single",{link:__csLink})==="curly")',
         'withUnderline(h,__flowLink){/*flow-hover*/if(typeof __flowLink==="string"&&__flowLink.startsWith("file:"))',
       );
     expect(asLegacy).toBe(legacy);
@@ -50,7 +50,7 @@ describe("slotPromptMention", () => {
   it("sits where the legacy patch's color was", () => {
     const out = slotPromptMention(excerpt) as string;
     const asLegacy = out.replace(
-      'color:"#7aa2f7",style:(x)=>Re.rgb(122,162,247)(x),...__veneer.props("prompt.mention",{},{text:m[0],paint:(__c)=>(x)=>Re.hex(__c)(x)}),',
+      'color:"#7aa2f7",style:(x)=>Re.rgb(122,162,247)(x),...__claudeSkin.props("prompt.mention",{},{text:m[0],paint:(__c)=>(x)=>Re.hex(__c)(x)}),',
       '/*flow-mentions*/...((c)=>({color:c,style:(x)=>Re.hex(c)(x)}))(((h)=>h?__flowHex(h):"#7aa2f7")(__flowIcon(m[0].slice(1),!0)?.[1])),',
     );
     expect(asLegacy).toBe(bare(legacy));

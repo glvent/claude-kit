@@ -93,6 +93,6 @@ describe("resume", () => {
   it("shortens forks, artifacts and the project path", () => {
     expect(f.value?.["resume.forks"]?.(" (+2 other sessions)", { count: 2 })).toBe(" +2");
     expect(f.value?.["resume.artifacts"]?.("  @ 3", { icon: "@", count: 3 })).toBe(" @3");
-    expect(f.value?.["resume.project"]?.("/a/b/veneer", undefined)).toBe("veneer");
+    expect(f.value?.["resume.project"]?.("/a/b/claude-skin", undefined)).toBe("claude-skin");
   });
 });

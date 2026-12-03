@@ -1,4 +1,4 @@
-// `veneer new`: a feature, component or slot group with its test, ready to
+// `claude-skin new`: a feature, component or slot group with its test, ready to
 // fill in. It writes new files only, and prints the lines that register them,
 // since where a feature sits in the config's order is the author's choice.
 import fs from "node:fs";
@@ -60,7 +60,7 @@ describe("${name}", () => {
 `,
       },
     ],
-    register: [`veneer.config.ts: import { ${name} } from "./src/features/${name}.ts"; and add ${name}() to features`],
+    register: [`claude-skin.config.ts: import { ${name} } from "./src/features/${name}.ts"; and add ${name}() to features`],
   };
 }
 
@@ -105,7 +105,7 @@ describe("${name}", () => {
       },
       {
         path: `src/components/${name}.preview.tsx`,
-        text: `// What \`veneer preview ${name}\` draws.
+        text: `// What \`claude-skin preview ${name}\` draws.
 import { Text } from "@host";
 import { ${name} } from "./${name}.tsx";
 
@@ -131,12 +131,12 @@ import { one } from "../inject.ts";
 
 /** TODO: \`value\` slot \`${slot}\`, and what its ctx holds. */
 export function ${fn}(src: string): string | null {
-  if (src.includes('__veneer.value("${slot}",')) return src;
+  if (src.includes('__claudeSkin.value("${slot}",')) return src;
   // TODO: an anchor that names minified identifiers with ID, not their letters.
   const m = one(src, new RegExp(${JSON.stringify(escape(anchor))}), "${group}");
   if (!m) return null;
   const at = m.index as number;
-  return \`\${src.slice(0, at)}__veneer.value("${slot}",\${m[0]})\${src.slice(at + m[0].length)}\`;
+  return \`\${src.slice(0, at)}__claudeSkin.value("${slot}",\${m[0]})\${src.slice(at + m[0].length)}\`;
 }
 
 export const patches = [${fn}];
@@ -160,7 +160,7 @@ describe("${fn}", () => {
   const { excerpt } = slots.${group};
 
   it("hands the bundle the stock value", () => {
-    expect(${fn}(excerpt)).toContain('__veneer.value("${slot}",');
+    expect(${fn}(excerpt)).toContain('__claudeSkin.value("${slot}",');
   });
 
   it("returns null elsewhere and its own result unchanged", () => {
@@ -201,7 +201,7 @@ export async function scaffold(
   const { kind, name, anchor, log } = opts;
   const bad = badName(kind, name);
   if (bad) {
-    log(`veneer: ${bad}`);
+    log(`claude-skin: ${bad}`);
     return 2;
   }
   let plan: Plan;
@@ -213,12 +213,12 @@ export async function scaffold(
       plan = slotFiles(name, anchor as string, cutFixture(set, anchor as string), version);
     }
   } catch (e) {
-    log(`veneer: ${e instanceof Error ? e.message : String(e)}`);
+    log(`claude-skin: ${e instanceof Error ? e.message : String(e)}`);
     return 1;
   }
   const taken = plan.files.filter((f) => fs.existsSync(path.join(paths.repo, f.path)));
   if (taken.length > 0) {
-    log(`veneer: ${taken.map((f) => f.path).join(", ")} already exists; nothing written`);
+    log(`claude-skin: ${taken.map((f) => f.path).join(", ")} already exists; nothing written`);
     return 1;
   }
   for (const f of plan.files) {

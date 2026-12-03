@@ -1,7 +1,7 @@
 import { render } from "ink-testing-library";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Store, TurnState } from "@host";
-import { createStore, fake, fireTitleChange, lastTree, resetHost } from "../host/testing.tsx";
+import { createStore, fake, fireTitleChange, lastTree, resetHost, setPr } from "../host/testing.tsx";
 import { Header } from "./Header.tsx";
 
 const stock = () => null;
@@ -18,6 +18,8 @@ const rows = (frame: string | undefined) => (frame ?? "").split("\n");
 
 beforeEach(() => {
   resetHost();
+  // The tabs row has its own tests, in Tabs.test.tsx.
+  fake.sessions = false;
   vi.spyOn(process, "cwd").mockReturnValue("/work/project");
   vi.stubEnv("HOME", "/home/me");
   vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
@@ -39,6 +41,22 @@ describe("Header", () => {
     expect(r).toHaveLength(2);
     expect(r[0]?.trimEnd()).toBe(" project › Fix login │ main");
     expect(r[1]?.trim()).toBe("");
+    app.unmount();
+  });
+
+  it("shows the open PR after the branch, and follows it as it changes", async () => {
+    fake.title = "Fix login";
+    fake.branch = "main";
+    setPr({ number: 42, url: "https://github.com/o/r/pull/42", reviewState: "pending" });
+    const app = mount(idle().store);
+    await tick(0);
+    expect(rows(app.lastFrame())[0]?.trimEnd()).toBe(" project › Fix login │ main · PR #42");
+    setPr(null);
+    await tick(0);
+    expect(rows(app.lastFrame())[0]?.trimEnd()).toBe(" project › Fix login │ main");
+    setPr({ number: 7, url: "https://gitlab.com/o/r/-/merge_requests/7", kind: "mr" });
+    await tick(0);
+    expect(rows(app.lastFrame())[0]?.trimEnd()).toBe(" project › Fix login │ main · MR !7");
     app.unmount();
   });
 

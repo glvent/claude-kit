@@ -25,6 +25,10 @@ export const features: Feature[] = [
   { name: "modeLabel", patches: ["slimModeLabel", "slimCycleHint", "hideModeLabel"] },
   { name: "suggestions", patches: ["moreSuggestions"] },
   { name: "slashName", patches: ["slashNameEnd"] },
+  // The bleed drops the overlay's side padding that the shade moves into each row.
+  { name: "suggestionShade", patches: ["suggestionShade", "suggestionBleed"] },
+  // The "$" menu fills "$name", which only the submit patch turns into a run.
+  { name: "dollarSkills", patches: ["dollarSkillsMenu", "dollarSkillsSubmit"] },
   { name: "agentsHint", patches: ["hideAgentsHint"] },
   { name: "header", patches: ["stickyHeader", "headerRows"] },
   { name: "agentIcons", patches: ["agentIcons"] },

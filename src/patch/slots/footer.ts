@@ -19,12 +19,12 @@ const once = (src: string, r: RegExp, what: string): void => {
  * ("bypass permissions"). `value` slot `mode.suffix`: the " on" after it.
  */
 export function slotModeLabel(src: string): string | null {
-  if (src.includes('__veneer.value("mode.label",')) return src;
+  if (src.includes('__claudeSkin.value("mode.label",')) return src;
   const m = one(src, re(`=(ID\\((ID)\\))(,ID\\[6\\]=ID,ID\\[7\\]=ID;else ID=ID\\[7\\];const ID=)(ID\\?"":" on")`), "mode label");
   if (!m) return null;
   const at = m.index as number;
   const [all, label, mode, mid, suffix] = m;
-  return `${src.slice(0, at)}=__veneer.value("mode.label",${label},{mode:${mode}})${mid}__veneer.value("mode.suffix",${suffix})${src.slice(at + all.length)}`;
+  return `${src.slice(0, at)}=__claudeSkin.value("mode.label",${label},{mode:${mode}})${mid}__claudeSkin.value("mode.suffix",${suffix})${src.slice(at + all.length)}`;
 }
 
 const CYCLE = `ID\\(\\{chord:ID,action:"cycle",parens:!0,format:\\{keyCase:"lower"\\}\\}\\)`;
@@ -34,41 +34,41 @@ const CYCLE = `ID\\(\\{chord:ID,action:"cycle",parens:!0,format:\\{keyCase:"lowe
  * narrow layout's hint string and after the mode in the narrow mode box.
  */
 export function slotCycleHint(src: string): string | null {
-  if (src.includes('__veneer.show("mode.cycleHint")')) return src;
+  if (src.includes('__claudeSkin.show("mode.cycleHint")')) return src;
   const narrow = re(`((?:let |,)ID=ID==="cycle"&&!ID\\?)(${CYCLE})`);
   if (!narrow.test(src)) return null;
   const row = re(`children:((?:ID&&){2,}ID\\(ID,\\{dimColor:!0,children:\\[" ",ID\\(ID,${CYCLE.replace("ID\\(", "")}\\]\\}\\))`);
   once(src, narrow, "cycle hint: narrow hint");
   once(src, row, "cycle hint: mode row");
   return src
-    .replace(narrow, (_, head, hint) => `${head}(__veneer.show("mode.cycleHint")?${hint}:"")`)
-    .replace(row, (_, hint) => `children:__veneer.show("mode.cycleHint")&&${hint}`);
+    .replace(narrow, (_, head, hint) => `${head}(__claudeSkin.show("mode.cycleHint")?${hint}:"")`)
+    .replace(row, (_, hint) => `children:__claudeSkin.show("mode.cycleHint")&&${hint}`);
 }
 
 /** `gate` slot `footer.mode`: the mode box, in both footer layouts. */
 export function slotFooterMode(src: string): string | null {
-  if (src.includes('__veneer.show("footer.mode")&&')) return src;
+  if (src.includes('__claudeSkin.show("footer.mode")&&')) return src;
   const wide = re(`(ID=)(ID&&ID\\?ID\\(ID,\\{flexShrink:0,children:\\[ID\\(ID,\\{mode:ID\\}\\),ID\\]\\},"mode"\\):null)`);
   if (!wide.test(src)) return null;
   const narrow = re(`(ID=)(ID&&ID\\?ID\\(ID,\\{flexShrink:0,children:ID\\(ID,\\{mode:ID,children:)`);
   once(src, wide, "footer mode: wide footer");
   once(src, narrow, "footer mode: narrow footer");
-  const gate = (_: string, head: string, box: string): string => `${head}__veneer.show("footer.mode")&&${box}`;
+  const gate = (_: string, head: string, box: string): string => `${head}__claudeSkin.show("footer.mode")&&${box}`;
   return src.replace(wide, gate).replace(narrow, gate);
 }
 
 /** `gate` slot `footer.agents`: the idle agents pill's "↓ for agents". */
 export function slotAgentsHint(src: string): string | null {
-  if (src.includes('||!__veneer.show("footer.agents")?')) return src;
+  if (src.includes('||!__claudeSkin.show("footer.agents")?')) return src;
   const m = one(src, re(`(ID=ID)(\\?null:ID\\(ID,\\{dimColor:!0,children:\\[ID," for agents"\\]\\}\\))`), "agents hint");
   if (!m) return null;
   const at = m.index as number;
-  return `${src.slice(0, at)}${m[1]}||!__veneer.show("footer.agents")${m[2]}${src.slice(at + m[0].length)}`;
+  return `${src.slice(0, at)}${m[1]}||!__claudeSkin.show("footer.agents")${m[2]}${src.slice(at + m[0].length)}`;
 }
 
 /** `gate` slot `footer.interrupt`: "esc to interrupt". Esc still interrupts. */
 export function slotInterruptHint(src: string): string | null {
-  if (src.includes('&&__veneer.show("footer.interrupt")?')) return src;
+  if (src.includes('&&__claudeSkin.show("footer.interrupt")?')) return src;
   const m = one(
     src,
     re(`(ID)(\\?\\[(ID)\\(ID,\\{dimColor:!0,children:\\3\\(ID,\\{chord:ID,action:"interrupt",format:\\{keyCase:"lower"\\}\\}\\)\\},"esc"\\)\\]:\\[\\])`),
@@ -76,7 +76,33 @@ export function slotInterruptHint(src: string): string | null {
   );
   if (!m) return null;
   const at = m.index as number;
-  return `${src.slice(0, at)}${m[1]}&&__veneer.show("footer.interrupt")${m[2]}${src.slice(at + m[0].length)}`;
+  return `${src.slice(0, at)}${m[1]}&&__claudeSkin.show("footer.interrupt")${m[2]}${src.slice(at + m[0].length)}`;
+}
+
+/**
+ * `gate` slot `footer.pr`: the PR link, or the "gh auth login for PR status"
+ * hint, in the footer's status row. The poller that finds the PR still runs.
+ */
+export function slotFooterPr(src: string): string | null {
+  if (src.includes('=__claudeSkin.show("footer.pr")&&')) return src;
+  if (!src.includes("!==null||")) return null;
+  const m = one(src, re(`(ID=ID\\(ID\\),(ID)=ID\\(ID\\),(ID)=ID\\(ID\\),ID=)(ID&&\\(\\2!==null\\|\\|\\3\\);)`), "footer pr");
+  if (!m) return null;
+  const at = m.index as number;
+  return `${src.slice(0, at)}${m[1]}__claudeSkin.show("footer.pr")&&${m[4]}${src.slice(at + m[0].length)}`;
+}
+
+/**
+ * `gate` slot `footer.prLink`: the PR's entry in the footer's link list, which
+ * draws when the status row does not. Gated off, the entry is removed.
+ */
+export function slotFooterPrLink(src: string): string | null {
+  if (src.includes('||!__claudeSkin.show("footer.prLink"))return null;')) return src;
+  if (!src.includes('="current-pr";function ')) return null;
+  const m = one(src, re(`(="current-pr";function ID\\((ID),(ID)\\)\\{if\\(!\\2\\|\\|!\\3)(\\)return null;)`), "footer pr link");
+  if (!m) return null;
+  const at = m.index as number;
+  return `${src.slice(0, at)}${m[1]}||!__claudeSkin.show("footer.prLink")${m[4]}${src.slice(at + m[0].length)}`;
 }
 
 /**
@@ -89,7 +115,7 @@ export function slotInterruptHint(src: string): string | null {
  * empty hint leaves none, and the hint's blank placeholder rows go.
  */
 export function logicFooterRow(src: string): string | null {
-  if (src.includes('__veneer.value("footer.separator",')) return src;
+  if (src.includes('__claudeSkin.value("footer.separator",')) return src;
   const column = re(`(ID\\((ID),\\{flexDirection:)"column"(,flexShrink:1,(?:paddingBottom:ID,)?children:\\[)(ID),(ID)(,!1\\]\\}\\))`);
   const m = one(src, column, "footer row");
   if (!m) return null;
@@ -102,7 +128,7 @@ export function logicFooterRow(src: string): string | null {
   const gutter = pick("gutter", re(`paddingX:(ID),columnGap:`))[1];
   const blank = re(`return ID\\?(ID)\\((ID),\\{children:" "\\}\\):null`, "g");
   const [, e, text] = pick("blank row", new RegExp(blank.source));
-  const sep = `${e}(${text},{dimColor:!0,children:__veneer.value("footer.separator"," \\u2022 ")})`;
+  const sep = `${e}(${text},{dimColor:!0,children:__claudeSkin.value("footer.separator"," \\u2022 ")})`;
   // The row with only the mode in it, and the two ends of the hint's row.
   // 2.1.332 ends the row with a fragment variable instead of the ref'd box,
   // and keeps the plain row in a variable it returns beside an overlay.
@@ -127,7 +153,16 @@ export function logicFooterRow(src: string): string | null {
 
 // slotFooterMode first: its narrow anchor is the stock mode box, before
 // slotCycleHint gates the hint inside it.
-export const patches = [slotModeLabel, slotFooterMode, slotCycleHint, slotAgentsHint, slotInterruptHint, logicFooterRow];
+export const patches = [
+  slotModeLabel,
+  slotFooterMode,
+  slotCycleHint,
+  slotAgentsHint,
+  slotInterruptHint,
+  slotFooterPr,
+  slotFooterPrLink,
+  logicFooterRow,
+];
 
 export const features: Feature[] = [
   {
@@ -138,5 +173,6 @@ export const features: Feature[] = [
   },
   { name: "agentsHint", patches: ["slotAgentsHint"], unique: true, slots: ["footer.agents"] },
   { name: "interruptHint", patches: ["slotInterruptHint"], unique: true, slots: ["footer.interrupt"] },
+  { name: "footerPr", patches: ["slotFooterPr", "slotFooterPrLink"], unique: true, slots: ["footer.pr", "footer.prLink"] },
   { name: "footerRow", patches: ["logicFooterRow"], unique: true, slots: ["footer.separator"] },
 ];

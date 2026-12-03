@@ -6,7 +6,7 @@ import { activeTheme } from "./theme.ts";
 
 let dir: string;
 beforeEach(() => {
-  dir = fs.mkdtempSync(path.join(process.env.TMPDIR ?? os.tmpdir(), "veneer-theme-"));
+  dir = fs.mkdtempSync(path.join(process.env.TMPDIR ?? os.tmpdir(), "claude-skin-theme-"));
 });
 afterEach(() => fs.rmSync(dir, { recursive: true, force: true }));
 

@@ -20,7 +20,7 @@ describe("prepare", () => {
     const p = prep({}, "9.9.9");
     for (const d of ["cfg", "cwd", "xdg/data", "xdg/state", "xdg/cache"])
       expect(fs.statSync(path.join(p.root, d)).isDirectory()).toBe(true);
-    expect(path.basename(p.root)).toMatch(/^veneer-snap-/);
+    expect(path.basename(p.root)).toMatch(/^claude-skin-snap-/);
     expect(p.cwd).toBe(path.join(p.root, "cwd"));
     expect(json(path.join(p.root, "cfg/settings.json"))).toEqual({
       tui: "fullscreen", theme: "dark", spinnerTipsEnabled: false,
@@ -41,8 +41,8 @@ describe("prepare", () => {
   });
 
   it("copies the seed over cfg and honours cwd", () => {
-    const seed = fs.mkdtempSync(path.join(os.tmpdir(), "veneer-seed-"));
-    const cwd = fs.mkdtempSync(path.join(os.tmpdir(), "veneer-cwd-"));
+    const seed = fs.mkdtempSync(path.join(os.tmpdir(), "claude-skin-seed-"));
+    const cwd = fs.mkdtempSync(path.join(os.tmpdir(), "claude-skin-cwd-"));
     roots.push(seed, cwd);
     fs.mkdirSync(path.join(seed, "sub"));
     fs.writeFileSync(path.join(seed, "sub/a.txt"), "hi");

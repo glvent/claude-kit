@@ -7,7 +7,7 @@ export async function up(paths: Paths, opts: { log: (line: string) => void }): P
   const { log } = opts;
   const state = readState(paths);
   if (state.held) {
-    log("veneer: held by `veneer restore`; run `veneer apply` to patch again");
+    log("claude-skin: held by `claude-skin restore`; run `claude-skin apply` to patch again");
     return 0;
   }
   // A failed build must not stop the apply check; it only makes `up` fail at the end.
@@ -22,7 +22,7 @@ export async function up(paths: Paths, opts: { log: (line: string) => void }): P
     (await matchesStamp(paths.binary, state.installed, { quick: true }))
   )
     return buildFailed ? 1 : 0;
-  log("\x1b[2mRe-applying veneer patches (about 20s)...\x1b[0m");
+  log("\x1b[2mRe-applying claude-skin patches (about 20s)...\x1b[0m");
   const { apply } = await import("./apply.ts");
   const code = await apply(paths, { strict: false, out: null, log });
   return code === 0 && buildFailed ? 1 : code;

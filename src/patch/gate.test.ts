@@ -6,7 +6,7 @@ import { createGate } from "./gate.ts";
 
 const dirs: string[] = [];
 function tmp(): string {
-  const d = fs.mkdtempSync(path.join(os.tmpdir(), "veneer-gate-test-"));
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), "claude-skin-gate-test-"));
   dirs.push(d);
   return d;
 }

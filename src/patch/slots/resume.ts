@@ -43,16 +43,16 @@ const each = (src: string, r: RegExp, n: number, what: string, fn: (...m: string
  */
 export function slotResumeLabels(src: string): string | null {
   if (!isPicker(src)) return null;
-  if (src.includes('__veneer.value("resume.meta",')) return src;
+  if (src.includes('__claudeSkin.value("resume.meta",')) return src;
   let out = src;
   const swap = (r: RegExp, what: string, fn: (...m: string[]) => string): void => {
     out = each(out, r, 1, what, fn);
   };
   swap(re('` \\(\\+\\$\\{(ID)\\} other \\$\\{\\1===1\\?"session":"sessions"\\}\\)`'), "resume forks", (all, n) =>
-    `__veneer.value("resume.forks",${all},{count:${n}})`,
+    `__claudeSkin.value("resume.forks",${all},{count:${n}})`,
   );
   swap(re("`  \\$\\{(ID)\\} \\$\\{(ID)\\.artifactCount\\}`"), "resume artifacts", (all, icon, log) =>
-    `__veneer.value("resume.artifacts",${all},{icon:${icon},count:${log}.artifactCount})`,
+    `__claudeSkin.value("resume.artifacts",${all},{icon:${icon},count:${log}.artifactCount})`,
   );
   // The description helper: `L=rjo({...a,isArchived:m}),v=u&&a.projectPath?` · ${a.projectPath}`:""`.
   swap(
@@ -62,7 +62,7 @@ export function slotResumeLabels(src: string): string | null {
     ),
     "resume metadata",
     (_, head, _l, _p, _a, meta, log, mid, path) =>
-      `${head}((l)=>__veneer.value("resume.meta",${meta}(l),{log:l}))(${log})${mid}__veneer.value("resume.project",${path})}`,
+      `${head}((l)=>__claudeSkin.value("resume.meta",${meta}(l),{log:l}))(${log})${mid}__claudeSkin.value("resume.project",${path})}`,
   );
   return out;
 }
@@ -80,7 +80,7 @@ export function slotResumeLabels(src: string): string | null {
  */
 export function slotResumeRows(src: string): string | null {
   if (!isPicker(src)) return null;
-  if (src.includes('__veneer.props("resume.row",')) return src;
+  if (src.includes('__claudeSkin.props("resume.row",')) return src;
   const label = must(src, re(`function (ID)\\(ID,ID,ID\\)\\{let\\{isGroupHeader:`), "resume label helper")[1] as string;
   const title = must(src, re(`;return\`\\$\\{ID\\((ID)\\(ID\\),ID\\)\\}\\$\\{ID\\}\\$\\{ID\\}\\$\\{ID\\}\`\\}`), "resume title")[1] as string;
   const width = must(src, re(`,ID=ID-ID-ID\\.length-ID\\.length-(ID)\\(ID\\);return\``), "resume width helper")[1] as string;
@@ -91,17 +91,17 @@ export function slotResumeRows(src: string): string | null {
   // The previous group's newest session, and a child's previous sibling.
   let out = src;
   const map = re(`(Array\\.from\\(ID\\.entries\\(\\)\\)\\.map\\(\\(\\[ID,(ID)\\])\\)=>\\{let (ID)=\\2\\[0\\]`);
-  out = each(out, map, 1, "resume row map", (_, head, w, x) => `${head},__vnI,__vnA)=>{let __vnP=__vnI>0?__vnA[__vnI-1][1][0]:null,${x}=${w}[0]`);
+  out = each(out, map, 1, "resume row map", (_, head, w, x) => `${head},__csI,__csA)=>{let __csP=__csI>0?__csA[__csI-1][1][0]:null,${x}=${w}[0]`);
   const kids = must(out, re(`(ID)\\.slice\\(1\\)\\.map\\(\\((ID),(ID)\\)=>\\{let ID=ID\\.get\\(\\2\\)`), "resume child rows");
   const [, group, , index] = kids as unknown as [string, string, string, string];
 
   const pair = re(`label:${escape(label)}\\((ID),(ID)(,\\{[^}]*\\})?\\),description:(ID)\\?\`\\$\\{(ID)\\}\\n +\\$\\{\\4\\}\`:\\5,dimDescription:!0`);
   return each(out, pair, 3, "resume row builders", (all, log, w, opts, snippet, meta) => {
-    const prev = opts?.includes("isChild") ? `${group}[${index}]` : "__vnP";
+    const prev = opts?.includes("isChild") ? `${group}[${index}]` : "__csP";
     const ctx =
       `{title:(__n)=>${label}(${log},${w}-__n${opts ?? ""}),meta:${meta},snippet:${snippet},width:${w},kind:${opts ? opts.slice(1) : "void 0"},` +
       `repeat:!!${prev}&&${title}(${prev})===${title}(${log}),text:${text}}`;
-    return `...__veneer.props("resume.row",{${all}},${ctx})`;
+    return `...__claudeSkin.props("resume.row",{${all}},${ctx})`;
   });
 }
 
@@ -122,29 +122,29 @@ export function slotResumeRows(src: string): string | null {
  */
 export function slotResumeLayout(src: string): string | null {
   if (!isPicker(src)) return null;
-  if (src.includes('__veneer.value("resume.layout",')) return src;
+  if (src.includes('__claudeSkin.value("resume.layout",')) return src;
   let out = src;
   const swap = (r: RegExp, what: string, fn: (...m: string[]) => string): void => {
     out = each(out, r, 1, what, fn);
   };
-  swap(re(`(ID)=(ID\\.size>0\\?4:3),`), "resume row height", (_, n, h) => `${n}=__veneer.value("resume.rowHeight",${h}),`);
-  swap(/layout:"expanded",overflowHint:/, "resume list layout", () => 'layout:__veneer.value("resume.layout","expanded"),overflowHint:');
+  swap(re(`(ID)=(ID\\.size>0\\?4:3),`), "resume row height", (_, n, h) => `${n}=__claudeSkin.value("resume.rowHeight",${h}),`);
+  swap(/layout:"expanded",overflowHint:/, "resume list layout", () => 'layout:__claudeSkin.value("resume.layout","expanded"),overflowHint:');
   swap(re(`(ID)=((ID)-2\\*ID),(ID)=(Math\\.max\\(30,\\1-4\\))`), "resume row width", (_, yt, list, cols, et, row) =>
-    `${yt}=__veneer.value("resume.width",${list},{columns:${cols}}),${et}=__veneer.value("resume.rowWidth",${row},{width:${yt}})`,
+    `${yt}=__claudeSkin.value("resume.width",${list},{columns:${cols}}),${et}=__claudeSkin.value("resume.rowWidth",${row},{width:${yt}})`,
   );
   swap(re(`(ID\\(ID,\\{)color:"permission",(children:\\[ID,ID\\]\\}\\))`), "resume dialog", (_, head, tail) =>
-    `${head}...__veneer.props("resume.dialog",{color:"permission"}),${tail}`,
+    `${head}...__claudeSkin.props("resume.dialog",{color:"permission"}),${tail}`,
   );
   // `ge=ps(Ge())`, in the component's first `let`: the modal's size from the terminal's.
   const viewport = re(`(?<=\\}=ID\\(\\),)(ID)=(ID)\\((ID)\\(\\)\\),(ID=ID\\(\\),ID=ID\\(null\\),[^;]{0,100}?===void 0\\?)\\1\\.columns:`);
   const size = must(out, viewport, "resume viewport")[1] as string;
   swap(viewport, "resume viewport", (_, modal, sized, terminal, mid) =>
-    `__vnRsTerm=${terminal}(),${modal}=${sized}(__vnRsTerm),${mid}__veneer.value("resume.columns",${modal}.columns,{terminal:__vnRsTerm.columns}):`,
+    `__csRsTerm=${terminal}(),${modal}=${sized}(__csRsTerm),${mid}__claudeSkin.value("resume.columns",${modal}.columns,{terminal:__csRsTerm.columns}):`,
   );
   swap(re(`(flexDirection:"column",maxHeight:ID-1,)(onKeyDownCapture:)`), "resume frame", (_, head, tail) =>
-    `${head}...__veneer.props("resume.frame",{},{columns:${size}.columns,terminal:__vnRsTerm.columns}),${tail}`,
+    `${head}...__claudeSkin.props("resume.frame",{},{columns:${size}.columns,terminal:__csRsTerm.columns}),${tail}`,
   );
-  swap(re(`(cursorOffset:ID,isSearchLineUnpadded:!0)\\}`), "resume search box", (_, head) => `${head},filled:__veneer.value("resume.search",void 0)}`);
+  swap(re(`(cursorOffset:ID,isSearchLineUnpadded:!0)\\}`), "resume search box", (_, head) => `${head},filled:__claudeSkin.value("resume.search",void 0)}`);
   return out;
 }
 
@@ -164,24 +164,24 @@ export function slotResumeLayout(src: string): string | null {
  */
 export function slotResumeHints(src: string): string | null {
   if (!isPicker(src)) return null;
-  if (src.includes('__veneer.value("resume.label",')) return src;
+  if (src.includes('__claudeSkin.value("resume.label",')) return src;
   const ctrl = must(src, re(`var (ID)=\\{format:\\{modCase:"title",charCase:"upper"\\}\\}`), "resume ctrl format")[1] as string;
   let out = src;
   const swap = (r: RegExp, n: number, what: string, fn: (...m: string[]) => string): void => {
     out = each(out, r, n, what, fn);
   };
   swap(re(`,(ID)=(ID\\(!1\\)),(ID)=${escape(ctrl)},`), 1, "resume hint formats", (_, key, stock, c) =>
-    `,${key}=__veneer.value("resume.keyFormat",${stock}),${c}=__veneer.value("resume.ctrlFormat",${ctrl}),`,
+    `,${key}=__claudeSkin.value("resume.keyFormat",${stock}),${c}=__claudeSkin.value("resume.ctrlFormat",${ctrl}),`,
   );
   swap(re(`ID\\?"only show current (?:repo|branch|worktree)":"show all (?:projects|branches|worktrees)"`), 4, "resume toggle hints", (all) =>
-    `__veneer.value("resume.label",${all})`,
+    `__claudeSkin.value("resume.label",${all})`,
   );
-  swap(/description:"close",format:/, 1, "resume close hint", () => 'description:"close",...__veneer.props("resume.closeHint",{}),format:');
-  swap(/italic:!0,/, 4, "resume italic hints", () => 'italic:__veneer.show("resume.italic"),');
-  swap(re(`(!ID&&)("Type to search",)`), 1, "resume typing hint", (_, head, tail) => `${head}__veneer.show("resume.typeHint")&&${tail}`);
-  swap(re(`(>=60&&ID\\(ID,\\{chord:"enter",action:"resume")\\}`), 1, "resume enter hint", (_, head) => `${head},...__veneer.props("resume.enterHint",{})}`);
-  swap(re(`(marginTop:ID\\?1:0,)(children:ID\\.pending\\?)`), 1, "resume hint row", (_, head, tail) => `${head}...__veneer.props("resume.hintRow",{}),${tail}`);
-  swap(re(`(ID)=(Math\\.max\\(ID\\?3:2,ID\\)\\+\\(ID\\?1:0\\)),`), 1, "resume hint rows", (_, n, rows) => `${n}=__veneer.value("resume.hintRows",${rows}),`);
+  swap(/description:"close",format:/, 1, "resume close hint", () => 'description:"close",...__claudeSkin.props("resume.closeHint",{}),format:');
+  swap(/italic:!0,/, 4, "resume italic hints", () => 'italic:__claudeSkin.show("resume.italic"),');
+  swap(re(`(!ID&&)("Type to search",)`), 1, "resume typing hint", (_, head, tail) => `${head}__claudeSkin.show("resume.typeHint")&&${tail}`);
+  swap(re(`(>=60&&ID\\(ID,\\{chord:"enter",action:"resume")\\}`), 1, "resume enter hint", (_, head) => `${head},...__claudeSkin.props("resume.enterHint",{})}`);
+  swap(re(`(marginTop:ID\\?1:0,)(children:ID\\.pending\\?)`), 1, "resume hint row", (_, head, tail) => `${head}...__claudeSkin.props("resume.hintRow",{}),${tail}`);
+  swap(re(`(ID)=(Math\\.max\\(ID\\?3:2,ID\\)\\+\\(ID\\?1:0\\)),`), 1, "resume hint rows", (_, n, rows) => `${n}=__claudeSkin.value("resume.hintRows",${rows}),`);
   return out;
 }
 
@@ -201,20 +201,20 @@ export function logicTreeStripes(src: string): string | null {
  * Unset, the box is stock.
  */
 export function logicSearchFill(src: string): string | null {
-  if (src.includes("filled:__vnF,")) return src;
+  if (src.includes("filled:__csF,")) return src;
   const props = one(src, re(`borderless:(ID),isSearchLineUnpadded:`), "search box props");
   if (!props || !src.includes('"Search\\u2026"')) return null;
   const borderless = props[1] as string;
-  let out = each(src, re(`borderless:(ID),isSearchLineUnpadded:`), 1, "search box props", (_, b) => `borderless:${b},filled:__vnF,isSearchLineUnpadded:`);
+  let out = each(src, re(`borderless:(ID),isSearchLineUnpadded:`), 1, "search box props", (_, b) => `borderless:${b},filled:__csF,isSearchLineUnpadded:`);
   out = each(out, re(`(ID)=${escape(borderless)}===void 0\\?!1:${escape(borderless)},`), 1, "search box borderless", (all, flag) =>
-    `${flag}=!!__vnF||(${all.slice(flag.length + 1, -1)}),`,
+    `${flag}=!!__csF||(${all.slice(flag.length + 1, -1)}),`,
   );
   const offsets = re(`,(ID)=(ID)\\?2:0,(ID)=(ID&&!ID\\?1:0),(ID)=\\2\\?1:\\3,`);
   out = each(out, offsets, 1, "search box caret", (_, col, framed, pad, padExpr, line) =>
-    `,${col}=${framed}?2:__vnF?__vnF.paddingX??0:0,${pad}=${padExpr},${line}=${framed}?1:__vnF?__vnF.paddingY??0:${pad},`,
+    `,${col}=${framed}?2:__csF?__csF.paddingX??0:0,${pad}=${padExpr},${line}=${framed}?1:__csF?__csF.paddingY??0:${pad},`,
   );
   const pad = (src.match(offsets) as RegExpMatchArray)[3] as string;
-  return each(out, new RegExp(escape(`paddingY:${pad},width:`)), 2, "search boxes", () => `paddingY:${pad},...__vnF,width:`);
+  return each(out, new RegExp(escape(`paddingY:${pad},width:`)), 2, "search boxes", () => `paddingY:${pad},...__csF,width:`);
 }
 
 /**
@@ -224,7 +224,7 @@ export function logicSearchFill(src: string): string | null {
  * no fill; no stock option sets `stripe`.
  */
 export function slotListStripes(src: string): string | null {
-  if (src.includes('__veneer.value("list.stripe",')) return src;
+  if (src.includes('__claudeSkin.value("list.stripe",')) return src;
   const m = one(
     src,
     re(`(let (ID)=ID\\.visibleFromIndex\\+ID\\+1;let ID=[^;]*;let ID=[^;]*;let ID=(ID)\\.disabled===!0;return )((ID)\\(ID,\\{idle:[^]*?\\]\\},String\\(\\3\\.value\\)\\))\\}`),
@@ -236,7 +236,7 @@ export function slotListStripes(src: string): string | null {
   if (box === undefined) throw new Error("list option: Box not found");
   const at = m.index as number;
   const row =
-    `${head}((__el)=>${opt}.stripe?${jsxs}(${box},{width:"100%",backgroundColor:__veneer.value("list.stripe",void 0,{index:${index}}),children:[__el]},__el.key):__el)(${el})}`;
+    `${head}((__el)=>${opt}.stripe?${jsxs}(${box},{width:"100%",backgroundColor:__claudeSkin.value("list.stripe",void 0,{index:${index}}),children:[__el]},__el.key):__el)(${el})}`;
   return src.slice(0, at) + row + src.slice(at + all.length);
 }
 

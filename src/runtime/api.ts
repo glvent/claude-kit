@@ -7,7 +7,7 @@ export type RuntimeApi = {
   abi: number;
   /** Slot names the binary carries. */
   slots: readonly string[];
-  /** Host binding names the binary exposes on `globalThis.__veneerHost`. */
+  /** Host binding names the binary exposes on `globalThis.__claudeSkinHost`. */
   host: readonly string[];
   /** Appends a line to `runtime.log`. */
   log(message: string): void;

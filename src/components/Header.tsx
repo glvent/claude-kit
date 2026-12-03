@@ -1,24 +1,32 @@
 import { useEffect, useState } from "react";
-import { Box, Text, gitBranch, onTitleChange, sessionId, sessionTitle, useStore, useTerminalSize } from "@host";
-import type { Store, TurnState } from "@host";
+import { Box, PrLink, Text, gitBranch, onTitleChange, sessionId, sessionTitle, useAppState, useStore, useTerminalSize } from "@host";
+import type { AppState, Store, TurnState } from "@host";
 import type { FillProps } from "../features/feature.ts";
 import { color } from "../tokens/color.ts";
 import { glyph } from "../tokens/glyph.ts";
 import { motion } from "../tokens/motion.ts";
 import { space } from "../tokens/space.ts";
 import { glimmer, useGlimmerFrame } from "./primitives/Glimmer.tsx";
+import { Tabs, ownJob, tabsShown } from "./Tabs.tsx";
+
+/** The header's rows: the session tabs' row too when they are on and shown. The slot reserves the same. */
+export const headerHeight = (tabs = true): number => space.headerRows + (tabs && tabsShown() ? space.tabsRows : 0);
 
 // Module-level, so the store sees one selector across renders.
 const isBusy = (s: TurnState) => s.isLoading;
+// The footer's PR poller keeps this current; the footer's own PR link is gated off.
+const openPr = (s: AppState) => s.prStatus;
 
 const trailingSlash = /[\\/]+$/;
 const cut = (s: string, max: number) => (s.length > max ? s.slice(0, max - 1) + glyph.ellipsis : s);
 
-export function Header({ turn }: { turn: Store<TurnState> } & FillProps) {
+/** `tabs: false` leaves out the session tabs' row. */
+export function Header({ turn, tabs: tabsOn = true }: { turn: Store<TurnState>; tabs?: boolean } & FillProps) {
   const [title, setTitle] = useState(() => sessionTitle(sessionId()));
   const [branch, setBranch] = useState("");
   const { rows } = useTerminalSize();
   const busy = useStore(turn, isBusy);
+  const pr = useAppState(openPr);
   useEffect(() => {
     const refresh = () => {
       setTitle(sessionTitle(sessionId()));
@@ -33,6 +41,7 @@ export function Header({ turn }: { turn: Store<TurnState> } & FillProps) {
     };
   }, []);
   const frame = useGlimmerFrame(busy, motion.glimmerStepMs);
+  const tabs = tabsOn && tabsShown();
   if (rows < space.headerMinRows) return null;
 
   const cwd = process.cwd().replace(trailingSlash, "");
@@ -46,7 +55,8 @@ export function Header({ turn }: { turn: Store<TurnState> } & FillProps) {
   );
 
   return (
-    <Box flexDirection="column" width="100%" height={space.headerRows}>
+    <Box flexDirection="column" width="100%" height={headerHeight(tabsOn)}>
+      {tabs ? <Tabs job={ownJob()} /> : null}
       <Box flexDirection="row" paddingLeft={space.headerInset} width="100%" height={1}>
         <Text wrap="truncate-end">
           <Text color={color.directory}>{dir}</Text>
@@ -54,6 +64,8 @@ export function Header({ turn }: { turn: Store<TurnState> } & FillProps) {
           <Text>{titleEl}</Text>
           {branch ? <Text color={color.branchDivider}>{` ${glyph.branchDivider} `}</Text> : null}
           {branch ? <Text color={color.branch}>{branch}</Text> : null}
+          {pr ? <Text color={color.branchDivider}>{` ${glyph.prDivider} `}</Text> : null}
+          {pr ? <PrLink number={pr.number} url={pr.url} reviewState={pr.reviewState} kind={pr.kind} /> : null}
         </Text>
       </Box>
       <Box height={1} />

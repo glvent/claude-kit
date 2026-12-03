@@ -6,10 +6,17 @@ import { flow, flowMentions } from "./src/features/flow.ts";
 import { agentsHint, footerRow, interruptHint, modeLabel } from "./src/features/footer.ts";
 import { header } from "./src/features/header.tsx";
 import { insetMessages } from "./src/features/inset.ts";
+import { codePanel } from "./src/features/markdown.ts";
 import { compactNotice, effortHint, imageRow, panelMarker, pasteHint, promptOverlay, sessionBanner } from "./src/features/notices.ts";
 import { modeIcon, placeholder, promptBar } from "./src/features/prompt.ts";
 import { resume } from "./src/features/resume.ts";
 import { slashName, suggestions } from "./src/features/suggestions.ts";
+import { taskNotice } from "./src/features/tasks.ts";
+import { tidyCommands } from "./src/features/tidy/commands.ts";
+import { tidyImages } from "./src/features/tidy/images/index.tsx";
+import { tidyPrompts } from "./src/features/tidy/prompts.tsx";
+import { tidyTools } from "./src/features/tidy/tools/index.tsx";
+import { tidyDuration, tidySpinner } from "./src/features/tidy/turn.tsx";
 
 export default defineConfig({
   features: [
@@ -18,6 +25,7 @@ export default defineConfig({
     imageRow(),
     commandOutput(),
     commandGold(),
+    taskNotice(),
     compactNotice(),
     promptOverlay(),
     pasteHint(),
@@ -30,7 +38,8 @@ export default defineConfig({
     agentsHint(),
     interruptHint(),
     footerRow(),
-    header(),
+    // Session tabs are off for now. To turn them on, drop `tabs: false` and add `tabs()` from src/features/tabs.ts.
+    header({ tabs: false }),
     promptBar(),
     modeIcon(),
     placeholder(),
@@ -38,5 +47,15 @@ export default defineConfig({
     flow(),
     flowMentions(),
     insetMessages(),
+    codePanel(),
+    // Ported from the tidy mod: fold tool calls and long prompts, hide the
+    // spinner line, shorten the turn-end line, quiet state-only command rows,
+    // thumbnails for [Image #N].
+    tidyTools(),
+    tidyPrompts(),
+    tidyImages(),
+    tidySpinner(),
+    tidyDuration(),
+    tidyCommands(),
   ],
 });

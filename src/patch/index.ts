@@ -1,4 +1,4 @@
-// Veneer's own patches: host bindings and slots. They expose things and make
+// Claude-skin's own patches: host bindings and slots. They expose things and make
 // no look decisions; what a slot draws is in the bundle. The engine loads this
 // module in each worker thread.
 import type { Feature, Patch } from "../types.ts";
@@ -8,13 +8,17 @@ import * as commands from "./slots/commands.ts";
 import * as flow from "./slots/flow.ts";
 import * as header from "./slots/header.ts";
 import * as inset from "./slots/inset.ts";
+import * as markdown from "./slots/markdown.ts";
 import * as notices from "./slots/notices.ts";
 import * as prompt from "./slots/prompt.ts";
+import * as render from "./slots/render.ts";
 import * as resume from "./slots/resume.ts";
 import * as footer from "./slots/footer.ts";
 import * as suggestions from "./slots/suggestions.ts";
+import * as tabs from "./slots/tabs.ts";
+import * as tasks from "./slots/tasks.ts";
 
-const groups = [host, header, notices, commands, suggestions, agents, footer, prompt, resume, flow, inset];
+const groups = [host, header, notices, commands, suggestions, agents, footer, prompt, resume, flow, inset, markdown, tasks, tabs, render];
 
 export const patches: Patch[] = groups.flatMap((g) => g.patches);
 export const features: Feature[] = groups.flatMap((g) => g.features);

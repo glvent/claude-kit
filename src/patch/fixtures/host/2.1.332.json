@@ -86,6 +86,55 @@
       "bound": {
         "useStore": "Le"
       }
+    },
+    "hostAppState": {
+      "module": "chunk-xeymqg6n.js",
+      "excerpt": "function Ko(){let e=Se(q0);if(!e)throw ReferenceError(\"useAppState/useSetAppState cannot be called outside of an <AppStateProvider />\");return e}function Y(e){let t=Ko();return Le(t,e)}\nexport{x};\n",
+      "bound": {
+        "useAppState": "Y"
+      }
+    },
+    "hostPrLink": {
+      "module": "chunk-qd2cc2m0.js",
+      "excerpt": ",[o,i,l])}function de(ae){return ae.settings?.prUrlTemplate}function t0e(o){let m=k(39),{number:i,url:l,reviewState:g,bold:d,color:x,dimColor:T,underline:K,hidePrefix:U,kind:z}=o,F=K===void 0?!0:K,p=z===\"cr\"&&!1,u=z===\"mr\",R=u?\"!\":\"#\",O\nexport{x};\n",
+      "bound": {
+        "PrLink": "t0e"
+      }
+    },
+    "hostDetach": {
+      "module": "chunk-wxhkwsd7.js",
+      "excerpt": "function Obe(e){if(!XCe())return;let o=e?.message??e3a();if(x2e({type:\"detach-request\",msg:o,broadcast:e?.broadcast})){ydo();return}process.stdout.write(f$e(o)),ydo()}\nexport{x};\n",
+      "bound": {
+        "detach": "Obe"
+      }
+    },
+    "hostLiveSessions": {
+      "module": "chunk-r98ebgbw.js",
+      "excerpt": "async function Pie(e,n){let r=await O({rejectUnreadable:n?.rejectUnreadable===!0,rejectTornLiveRecord:n?.rejectUnreadable===!0}),i=n?.rejectUnreadable===!0?await tF():void 0,d=(l)=>i!==void 0&&se(l,i),f=r.map((l)=>d(l)||Zd(l.pid)),g=await Promise.all(r.map((l,E)=>f[E]&&(d(l)||hA(l.pid,l.procStartFt??l.procStart)))),m=await cDt(),c=m?await tF():\"\",o=[];for(let[l,{file:E,...k}]of r.entries())if(g[l])o.push(k);else if(m&&ujr(k,c)&&xh(k.pid))re(E,k.pid,c,e);return o}\nexport{x};\n",
+      "bound": {
+        "liveSessions": "Pie"
+      }
+    },
+    "hostPreInput": {
+      "module": "chunk-83w3pf64.js",
+      "excerpt": "function Na(e,{isActive:t=!0}={}){let n=qd(),[o]=y(()=>({handler:e}));Tt(()=>{o.handler=e}),H(()=>{if(!t||!n)return;return n.registerPreDispatch({handler:(i,r,s)=>o.handler(i,r,s)})},[t,n,o])}\nexport{x};\n",
+      "bound": {
+        "usePreInput": "Na"
+      }
+    },
+    "hostAttach": {
+      "module": "chunk-vmwajqy8.js",
+      "excerpt": "function Mt(s){let L=k(25),{fields:d}=s,m=Rt(),[b,_]=y(!1),{columns:h}=Ge(),E=d.id!==void 0&&!Yt()?d.id:void 0,C,v,T,x,R,I;if(L[0]!==m||L[1]!==h||L[2]!==d||L[3]!==b||L[4]!==E){let S=Tt(d,h-lYr,E!==void 0);let O;if(L[11]!==m||L[12]!==E)O=()=>{if(E!==void 0)m?.requestAttach(E)},L[11]=m,L[12]=E,L[13]=O;else O=L[13];v=O;let z=S.name??S.id;let Y=S.name!==void 0&&S.id!==void 0;C=n;T=r(n,{dimColor:!0,children:[S.state,(z!==void 0||Y||S.chips.length>0)&&\" \\xB7 \"]});x=z!==void 0&&e(n,{bold:!0,underline:E!==void 0&&b,children:e(Ut,{children:z})});R=Y&&e(n,{dimColor:!0,children:\" \\xB7 \"+S.id});I=S.chips.length>0&&e(n,{dimColor:!0,children:\" \\xB7 \"+S.chips.join(\" \\xB7 \")});L[0]=m,L[1]=h,L[2]=d,L[3]=b,L[4]=E,L[5]=C,L[6]=v,L[7]=T,L[8]=x,L[9]=R,L[10]=I}else C=L[5],v=L[6],T=L[7],x=L[8],R=L[9],I=L[10];let O;if(L[14]!==C||L[15]!==T||L[16]!==x||L[17]!==R||L[18]!==I)O=r(C,{children:[T,x,R,I]}),L[14]=C,L[15]=T,L[16]=x,L[17]=R,L[18]=I,L[19]=O;else O=L[19];let F=O,P;if(L[20]===A)P=e(n,{\"aria-label\":\"fork:\",dimColor:!0,children:Pt}),L[20]=P;else P=L[20];let de;if(L[21]!==v||L[22]!==F||L[23]!==E)de=r(g,{flexDirection:\"row\",children:[P,E?e(g,{onClick:v,onMouseEnter:()=>_(!0),onMouseLeave:()=>_(!1),children:F}):F]}),L[21]=v,L[22]=F,L[23]=E,L[24]=de;else de=L[24];return de}\nexport{x};\n",
+      "bound": {
+        "useAttachRequests": "Rt"
+      }
+    },
+    "hostImage": {
+      "module": "chunk-c6c7zfnr.js",
+      "excerpt": "function qio(e){let{plugin:r,elementKey:m,columns:o,rows:a,alt:u}=e,l=J(e),c=l?.id,d=l?.protocol,w=te(()=>c===void 0?\"\":d===\"iterm\"?I$a(c,o,a):G$a(c,o,a),[c,d,o,a]);if(c===void 0)return Ou(n,{dimColor:!0},u);return Ou(g,{flexShrink:0,width:o,height:a,overflow:\"hidden\",noSelect:!0,...m!==void 0&&{elementKey:m,elementPlugin:r}},Ou(\"ink-raw-ansi\",{rawText:w,rawWidth:o,rawHeight:a}))}function x(){}\nexport{x};\n",
+      "bound": {
+        "Image": "qio"
+      }
     }
   },
   "slots": {

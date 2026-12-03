@@ -10,6 +10,6 @@ describe("the agents bundle features", () => {
   });
 
   it("drop bold markers and backticks from a summary", () => {
-    expect(agentSummary().value?.["agent.summary"]?.("**Fixed** the `veneer` build", undefined)).toBe("Fixed the veneer build");
+    expect(agentSummary().value?.["agent.summary"]?.("**Fixed** the `claude-skin` build", undefined)).toBe("Fixed the claude-skin build");
   });
 });

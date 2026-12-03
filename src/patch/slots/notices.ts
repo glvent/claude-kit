@@ -17,12 +17,12 @@ const quote = (name: string): string => name.replace(/\$/g, "\\$");
  * model change and the one on `/effort`, go through the gate.
  */
 export function slotEffortHint(src: string): string | null {
-  if (src.includes('__veneer.show("notice.effort")&&')) return src;
+  if (src.includes('__claudeSkin.show("notice.effort")&&')) return src;
   const key = src.match(re(`(ID)="effort-level"`))?.[1];
   if (key === undefined) return null;
   const post = re(`ID\\(\\{key:${quote(key)},kind:"feedback",text:ID(?:\\?\\?ID)?,priority:"high",timeoutMs:1e4\\}\\)`, "g");
   let n = 0;
-  const out = src.replace(post, (call) => (n++, `__veneer.show("notice.effort")&&${call}`));
+  const out = src.replace(post, (call) => (n++, `__claudeSkin.show("notice.effort")&&${call}`));
   if (n === 0) throw new Error("effort hint: notification not found");
   return out;
 }
@@ -33,11 +33,11 @@ export function slotEffortHint(src: string): string | null {
  * reopens the panel.
  */
 export function slotPanelMarker(src: string): string | null {
-  if (src.includes('__veneer.show("panel.marker")&&')) return src;
+  if (src.includes('__claudeSkin.show("panel.marker")&&')) return src;
   const m = one(src, re(`(ID\\?)(ID\\(ID,\\{shortcut:ID,onExpand:\\(\\)=>ID\\(!1\\)\\}\\):)`), "panel marker");
   if (!m) return null;
   const at = m.index as number;
-  return `${src.slice(0, at)}${m[1]}__veneer.show("panel.marker")&&${m[2]}${src.slice(at + m[0].length)}`;
+  return `${src.slice(0, at)}${m[1]}__claudeSkin.show("panel.marker")&&${m[2]}${src.slice(at + m[0].length)}`;
 }
 
 /**
@@ -46,7 +46,7 @@ export function slotPanelMarker(src: string): string | null {
  * before the component's first hook, so a hidden row runs no hooks at all.
  */
 export function slotImageRow(src: string): string | null {
-  if (src.includes('if(!__veneer.show("image.row",')) return src;
+  if (src.includes('if(!__claudeSkin.show("image.row",')) return src;
   const m = one(
     src,
     re(`(function ID\\((ID)\\)\\{)(let ID=ID\\(\\d+\\),\\{imageId:ID,addMargin:ID,startsUserTurn:ID\\}=\\2,)`),
@@ -54,7 +54,7 @@ export function slotImageRow(src: string): string | null {
   );
   if (!m) return null;
   const at = m.index as number;
-  return `${src.slice(0, at)}${m[1]}if(!__veneer.show("image.row",${m[2]}))return null;${m[3]}${src.slice(at + m[0].length)}`;
+  return `${src.slice(0, at)}${m[1]}if(!__claudeSkin.show("image.row",${m[2]}))return null;${m[3]}${src.slice(at + m[0].length)}`;
 }
 
 /**
@@ -64,13 +64,13 @@ export function slotImageRow(src: string): string | null {
  * countdown from the red "Context low" warning.
  */
 export function slotCompactNotice(src: string): string | null {
-  if (src.includes('__veneer.show("notice.compact",')) return src;
+  if (src.includes('__claudeSkin.show("notice.compact",')) return src;
   const m = one(src, re(`if\\(([^()]*)\\)(ID\\(\\{key:"token-warning",)`), "compact notice");
   if (!m) return null;
   const on = src.match(re(`showAutoCompactWarning:ID\\?\\.enabled\\?\\?(ID)\\(\\)`))?.[1];
   if (on === undefined) throw new Error("compact notice: auto-compact check not found");
   const at = m.index as number;
-  const gate = `if(${m[1]}&&__veneer.show("notice.compact",{autoCompact:${on}()}))${m[2]}`;
+  const gate = `if(${m[1]}&&__claudeSkin.show("notice.compact",{autoCompact:${on}()}))${m[2]}`;
   return src.slice(0, at) + gate + src.slice(at + m[0].length);
 }
 
@@ -110,14 +110,14 @@ export function logicCompactPercent(src: string): string | null {
  * (login, auto-update, API key status). Hidden, the prompt column draws none.
  */
 export function slotPromptOverlay(src: string): string | null {
-  if (src.includes('__veneer.show("prompt.overlay")&&')) return src;
+  if (src.includes('__claudeSkin.show("prompt.overlay")&&')) return src;
   const m = one(src, re(`(ID=)(ID\\?ID\\(ID,\\{marginTop:ID\\?-2:-1,height:[^,]+,children:ID\\(ID,\\{apiKeyVerification:)`), "prompt overlay");
   if (!m) return null;
   const at = m.index as number;
-  return `${src.slice(0, at)}${m[1]}__veneer.show("prompt.overlay")&&${m[2]}${src.slice(at + m[0].length)}`;
+  return `${src.slice(0, at)}${m[1]}__claudeSkin.show("prompt.overlay")&&${m[2]}${src.slice(at + m[0].length)}`;
 }
 
-const PASTE = '__veneer.show("paste.hint")&&';
+const PASTE = '__claudeSkin.show("paste.hint")&&';
 
 /**
  * `gate` slot `paste.hint`: the dim "paste again to expand" hint after a
@@ -154,7 +154,7 @@ export function slotPasteHelp(src: string): string | null {
  * a subagent being viewed, as for a hidden session title.
  */
 export function slotSessionBanner(src: string): string | null {
-  if (src.includes('hideSessionTitle:!__veneer.show("session.banner")||')) return src;
+  if (src.includes('hideSessionTitle:!__claudeSkin.show("session.banner")||')) return src;
   const m = one(
     src,
     re(`(standaloneAgentContext:ID,remoteSessionName:ID,agent:ID,hideSessionTitle:)(ID\\?\\.hideSessionTitle)(?=\\}\\)\\))`),
@@ -162,7 +162,7 @@ export function slotSessionBanner(src: string): string | null {
   );
   if (!m) return null;
   const at = m.index as number;
-  return `${src.slice(0, at)}${m[1]}!__veneer.show("session.banner")||${m[2]}${src.slice(at + m[0].length)}`;
+  return `${src.slice(0, at)}${m[1]}!__claudeSkin.show("session.banner")||${m[2]}${src.slice(at + m[0].length)}`;
 }
 
 export const patches = [

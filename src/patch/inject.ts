@@ -21,10 +21,10 @@ export function one(src: string, re: RegExp, what: string): RegExpMatchArray | n
   return all[0] ?? null;
 }
 
-const marker = (feature: string): string => `/*veneer:${feature}*/`;
+const marker = (feature: string): string => `/*claude-skin:${feature}*/`;
 
 /**
- * Code that exposes module locals on `globalThis.__veneerHost`, each through a
+ * Code that exposes module locals on `globalThis.__claudeSkinHost`, each through a
  * getter, so a binding the module assigns late (in a lazy init wrapper) reads
  * right. It declares nothing, so it cannot shadow a local it reads.
  */
@@ -35,7 +35,7 @@ export function bindings(pairs: Record<string, string>): string {
   return entries
     .map(
       ([name, local]) =>
-        `Object.defineProperty(globalThis.__veneerHost??={},${JSON.stringify(name)},{get:()=>${local},configurable:!0,enumerable:!0});`,
+        `Object.defineProperty(globalThis.__claudeSkinHost??={},${JSON.stringify(name)},{get:()=>${local},configurable:!0,enumerable:!0});`,
     )
     .join("");
 }

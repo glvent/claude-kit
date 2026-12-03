@@ -3,7 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import type { SnapOptions } from "./snap.ts";
 
-const DUMMY_KEY = "sk-ant-api03-veneer-snap-dummy-key-0000000000000000";
+const DUMMY_KEY = "sk-ant-api03-claude-skin-snap-dummy-key-0000000000000000";
 
 export type Prepared = { root: string; cwd: string; env: Record<string, string> };
 
@@ -12,7 +12,7 @@ export type Prepared = { root: string; cwd: string; env: Record<string, string> 
  * not inherit the parent's CLAUDE_* variables: they point it at the real config.
  */
 export function prepare(opts: Pick<SnapOptions, "settings" | "seed" | "cwd">, version: string): Prepared {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), "veneer-snap-"));
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "claude-skin-snap-"));
   const cfg = path.join(root, "cfg");
   const xdg = path.join(root, "xdg");
   const defaultCwd = path.join(root, "cwd");
@@ -50,8 +50,8 @@ export function prepare(opts: Pick<SnapOptions, "settings" | "seed" | "cwd">, ve
   if (opts.seed) fs.cpSync(opts.seed, cfg, { recursive: true });
 
   const env: Record<string, string> = {};
-  // VENEER and VENEER_HOME are read by the runtime inside the binary: the kill switch and the bundle dir.
-  for (const k of ["PATH", "HOME", "USER", "LOGNAME", "SHELL", "TMPDIR", "VENEER", "VENEER_HOME"]) {
+  // CLAUDE_SKIN and CLAUDE_SKIN_HOME are read by the runtime inside the binary: the kill switch and the bundle dir.
+  for (const k of ["PATH", "HOME", "USER", "LOGNAME", "SHELL", "TMPDIR", "CLAUDE_SKIN", "CLAUDE_SKIN_HOME"]) {
     const v = process.env[k];
     if (v !== undefined) env[k] = v;
   }

@@ -58,7 +58,7 @@ export function swapIn(paths: Paths, next: string): void {
     fs.renameSync(next, paths.binary);
   } catch (e) {
     if ((e as NodeJS.ErrnoException).code !== "EXDEV") throw e;
-    const tmp = `${paths.binary}.veneer-tmp`;
+    const tmp = `${paths.binary}.claude-skin-tmp`;
     fs.copyFileSync(next, tmp);
     fs.chmodSync(tmp, 0o755);
     fs.renameSync(tmp, paths.binary);

@@ -17,7 +17,7 @@ const re = (source: string, flags = ""): RegExp => new RegExp(source.replaceAll(
  * takes one line.
  */
 export function slotSuggestionRows(src: string): string | null {
-  if (src.includes('__veneer.value("suggestions.rows",')) return src;
+  if (src.includes('__claudeSkin.value("suggestions.rows",')) return src;
   const budget = one(
     src,
     re(`(ID=ID\\?)(ID)(:Math\\.max\\(1,Math\\.min\\(Math\\.max\\(6,Math\\.floor\\((ID)/2\\)\\),\\4-3\\)\\))`),
@@ -31,9 +31,9 @@ export function slotSuggestionRows(src: string): string | null {
   if (n !== 1) throw new Error(`suggestion rows: ${n} matches for the wrap flag`);
   const at = budget.index as number;
   const [all, head, stock, rest, rows] = budget;
-  return (src.slice(0, at) + `${head}__veneer.value("suggestions.rows",${stock},{rows:${rows}})${rest}` + src.slice(at + all.length)).replace(
+  return (src.slice(0, at) + `${head}__claudeSkin.value("suggestions.rows",${stock},{rows:${rows}})${rest}` + src.slice(at + all.length)).replace(
     wrap,
-    (_, flag, cond) => `,${flag}=__veneer.show("suggestions.wrap")&&${cond},`,
+    (_, flag, cond) => `,${flag}=__claudeSkin.show("suggestions.wrap")&&${cond},`,
   );
 }
 
@@ -44,12 +44,12 @@ export function slotSuggestionRows(src: string): string | null {
  * outside the slot.
  */
 export function slotSuggestionPath(src: string): string | null {
-  if (src.includes('__veneer.value("suggestion.path",')) return src;
+  if (src.includes('__claudeSkin.value("suggestion.path",')) return src;
   const m = one(src, re(`(ID)\\.includes\\("/"\\)(\\|\\|\\1\\.includes\\("\\\\\\\\"\\)\\?ID\\(\\1,ID\\):ID\\(\\1,ID\\))`), "suggestion path");
   if (!m) return null;
   const at = m.index as number;
   const [all, text, rest] = m;
-  return `${src.slice(0, at)}__veneer.value("suggestion.path",${text}.includes("/"),{text:${text}})${rest}${src.slice(at + all.length)}`;
+  return `${src.slice(0, at)}__claudeSkin.value("suggestion.path",${text}.includes("/"),{text:${text}})${rest}${src.slice(at + all.length)}`;
 }
 
 export const patches = [slotSuggestionRows, slotSuggestionPath];

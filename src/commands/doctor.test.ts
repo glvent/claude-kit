@@ -4,6 +4,7 @@ import path from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Paths } from "../paths.ts";
 import type { Report, State } from "../types.ts";
+import { ABI } from "../runtime/abi.ts";
 import { renderRuntime } from "../runtime/render.ts";
 
 const matchesStamp = vi.fn(async () => true);
@@ -32,7 +33,7 @@ const bundle = (abi: number) =>
 
 beforeEach(() => {
   vi.clearAllMocks();
-  dir = fs.mkdtempSync(path.join(os.tmpdir(), "veneer-doctor-"));
+  dir = fs.mkdtempSync(path.join(os.tmpdir(), "claude-skin-doctor-"));
   paths = {
     repo,
     binary: path.join(dir, "claude"),
@@ -42,7 +43,7 @@ beforeEach(() => {
   } as Paths;
   readState.mockReturnValue(state({ binary: paths.binary }));
   fs.writeFileSync(paths.binary, `head ${renderRuntime({ slots: ["x"], host: [] })} tail`);
-  fs.writeFileSync(paths.bundle, bundle(1));
+  fs.writeFileSync(paths.bundle, bundle(ABI));
   fs.writeFileSync(paths.reportJson, JSON.stringify(report()));
 });
 
@@ -51,7 +52,7 @@ const lines = async () => (await diagnose(paths)).map((f) => `${f.level} ${f.wha
 describe("diagnose", () => {
   it("passes a binary and bundle that fit", async () => {
     const got = await lines();
-    expect(got).toContain("ok binary: runtime ABI 1, 1 slots, 0 host bindings");
+    expect(got).toContain(`ok binary: runtime ABI ${ABI}, 1 slots, 0 host bindings`);
     expect(got).toContain("ok bundle: 1 features register");
     expect(got.filter((l) => l.startsWith("fail") || l.startsWith("warn"))).toEqual([]);
   });
@@ -60,16 +61,16 @@ describe("diagnose", () => {
     fs.writeFileSync(paths.binary, "stock");
     fs.rmSync(paths.bundle);
     const got = await lines();
-    expect(got.some((l) => l.startsWith("fail binary:") && l.includes("no veneer runtime"))).toBe(true);
-    expect(got.some((l) => l.startsWith("fail bundle:") && l.includes("veneer build"))).toBe(true);
+    expect(got.some((l) => l.startsWith("fail binary:") && l.includes("no claude-skin runtime"))).toBe(true);
+    expect(got.some((l) => l.startsWith("fail bundle:") && l.includes("claude-skin build"))).toBe(true);
   });
 
   it("fails a bundle with another ABI, and warns of one older than its sources", async () => {
-    fs.writeFileSync(paths.bundle, bundle(2));
+    fs.writeFileSync(paths.bundle, bundle(ABI + 1));
     builtFingerprint.mockReturnValue("old");
     const got = await lines();
-    expect(got).toContain("warn bundle: older than its sources; run `veneer build`");
-    expect(got.some((l) => l.startsWith("fail bundle: ABI 2"))).toBe(true);
+    expect(got).toContain("warn bundle: older than its sources; run `claude-skin build`");
+    expect(got.some((l) => l.startsWith(`fail bundle: ABI ${ABI + 1}`))).toBe(true);
   });
 
   it("warns of features the bundle leaves out, skipped features, and a stale binary", async () => {
@@ -79,7 +80,7 @@ describe("diagnose", () => {
     const got = await lines();
     expect(got).toContain("warn bundle: feature one left out; missing slots: x");
     expect(got).toContain("warn last run: skipped a: p: gone");
-    expect(got.some((l) => l.startsWith("warn binary: changed since veneer installed it"))).toBe(true);
+    expect(got.some((l) => l.startsWith("warn binary: changed since claude-skin installed it"))).toBe(true);
   });
 
   it("shows runtime log entries since the install, but not left-out lines", async () => {

@@ -40,7 +40,7 @@ export function createGate(opts: GateOptions = {}): SyntaxGate {
   const concurrency = Math.max(1, opts.concurrency ?? os.availableParallelism());
   return async (modules) => {
     const failures = new Map<string, string>();
-    const dir = fs.mkdtempSync(path.join(opts.tmpDir ?? os.tmpdir(), "veneer-gate-"));
+    const dir = fs.mkdtempSync(path.join(opts.tmpDir ?? os.tmpdir(), "claude-skin-gate-"));
     try {
       const queue = [...modules];
       let n = 0;

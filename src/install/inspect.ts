@@ -8,7 +8,7 @@ import type { Bundle } from "../runtime/api.ts";
 /** What the runtime in a binary was built with. */
 export type Embedded = { abi: number; slots: string[]; host: string[] };
 
-const MARK = "/*veneer:runtime*/";
+const MARK = "/*claude-skin:runtime*/";
 // The runtime ends with its three arguments: `})(1,["header",...],["Box",...]);`.
 const ARGS = /\}\)\((\d+),(\[(?:"[^"\\]*",?)*\]),(\[(?:"[^"\\]*",?)*\])\);/;
 // The minified runtime is a few kilobytes; its arguments follow within this many characters.
@@ -44,11 +44,11 @@ export type Fit = {
 /**
  * Loads `bundle` as the runtime does and registers it against `slots` and
  * `host`, recording what it logs. The bundle reads host components when it
- * loads, so this runs under an empty `__veneerHost` when there is none.
+ * loads, so this runs under an empty `__claudeSkinHost` when there is none.
  */
 export function bundleFit(bundle: string, embedded: Pick<Embedded, "slots" | "host">): Fit {
-  const g = globalThis as { __veneerHost?: object };
-  g.__veneerHost ??= {};
+  const g = globalThis as { __claudeSkinHost?: object };
+  g.__claudeSkinHost ??= {};
   const require = createRequire(bundle);
   delete require.cache[bundle];
   const loaded = require(bundle) as Bundle;

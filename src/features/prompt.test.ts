@@ -9,18 +9,19 @@ describe("promptBar", () => {
     expect(f.gate?.["prompt.pointer"]?.(true, undefined)).toBe(false);
   });
 
-  it("fills each band, keeping only the stock border color", () => {
+  it("fills each band, keeping only the stock border color, and leaves it out of a selection", () => {
     const stock = { borderColor: "promptBorder", borderStyle: undefined, borderLeft: false, borderRight: false, borderBottom: true };
     expect(f.props?.["prompt.band"]?.(stock, undefined)).toEqual({
       borderColor: "promptBorder",
       backgroundColor: "userMessageBackground",
       paddingX: 1,
       minHeight: 1,
+      noSelect: true,
     });
   });
 
   it("fills the input row, except in fullscreen", () => {
-    expect(f.props?.["prompt.row"]?.({}, { fullscreen: false })).toEqual({ backgroundColor: "userMessageBackground", paddingX: 1 });
+    expect(f.props?.["prompt.row"]?.({}, { fullscreen: false })).toEqual({ backgroundColor: "userMessageBackground", paddingX: 1, selectionScope: true });
     expect(f.props?.["prompt.row"]?.({}, { fullscreen: true })).toEqual({});
   });
 

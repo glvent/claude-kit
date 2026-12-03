@@ -11,7 +11,7 @@ const out = () => renderRuntime({ slots: ["b", "a", "b"], host: ["Z", "Y", "Z"] 
 describe("renderRuntime", () => {
   it("starts with the marker and expression, and ends with `);\\n`", () => {
     const code = out();
-    expect(code.startsWith("/*veneer:runtime*/globalThis.__veneer??=(")).toBe(true);
+    expect(code.startsWith("/*claude-skin:runtime*/globalThis.__claudeSkin??=(")).toBe(true);
     expect(code.endsWith(");\n")).toBe(true);
   });
 
@@ -23,11 +23,11 @@ describe("renderRuntime", () => {
   });
 
   it("leaves no placeholder", () => {
-    expect(out()).not.toContain("__VENEER_");
+    expect(out()).not.toContain("__CLAUDE_SKIN_");
   });
 
   it("declares no top-level names: it passes node --check after a host's own vars", () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "veneer-render-"));
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "claude-skin-render-"));
     try {
       const file = path.join(dir, "m.mjs");
       fs.writeFileSync(file, `var m=1,R=2,p=3;\n${out()}`);

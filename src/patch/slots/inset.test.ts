@@ -17,11 +17,11 @@ describe("slotMessageInset", () => {
 
   it("with the legacy choices is the legacy patch", () => {
     const asLegacy = out
-      .replace('__veneer.value("message.inset",0,{message:h})', legacyTest)
-      .replace("Math.max(1,Et-__vnX*2)", "Math.max(1,Et-4)")
-      .replace("paddingX:__vnX", "paddingX:2")
-      .replaceAll("__vnRow", "row")
-      .replaceAll("__vnX", "inset");
+      .replace('__claudeSkin.value("message.inset",0,{message:h})', legacyTest)
+      .replace("Math.max(1,Et-__csX*2)", "Math.max(1,Et-4)")
+      .replace("paddingX:__csX", "paddingX:2")
+      .replaceAll("__csRow", "row")
+      .replaceAll("__csX", "inset");
     expect(asLegacy).toBe(legacy.replace("/*inset-messages*/", ""));
   });
 

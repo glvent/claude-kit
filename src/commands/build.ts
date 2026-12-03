@@ -3,8 +3,8 @@ import fs from "node:fs";
 import path from "node:path";
 import type { Paths } from "../paths.ts";
 
-const BANNER = "// veneer bundle ";
-const FIXED = ["veneer.config.ts", "src/bundle.ts", "src/config.ts"];
+const BANNER = "// claude-skin bundle ";
+const FIXED = ["claude-skin.config.ts", "src/bundle.ts", "src/config.ts"];
 const DIRS = ["src/host", "src/features", "src/components", "src/tokens", "src/text", "src/runtime"];
 
 const skipped = (rel: string) => /\.(?:test|preview)\.tsx?$/.test(rel) || rel === "src/host/testing.tsx" || rel === "src/host/preview.tsx";
@@ -61,7 +61,7 @@ export async function build(paths: Paths, opts: { log: (line: string) => void })
   const host = (f: string) => path.join(paths.repo, "src/host", f);
   const tmp = `${paths.bundle}.${process.pid}.tmp`;
   const started = Date.now();
-  // Imported here: `veneer up` checks the fingerprint on every /reload and must not load esbuild.
+  // Imported here: `claude-skin up` checks the fingerprint on every /reload and must not load esbuild.
   const esbuild = await import("esbuild");
   fs.mkdirSync(path.dirname(paths.bundle), { recursive: true });
   try {
@@ -86,7 +86,7 @@ export async function build(paths: Paths, opts: { log: (line: string) => void })
     fs.rmSync(tmp, { force: true });
     const errors = (e as { errors?: { text: string; location: { file: string; line: number; column: number } | null }[] }).errors;
     if (!errors?.length) {
-      log(`veneer: build failed: ${e instanceof Error ? e.message : String(e)}`);
+      log(`claude-skin: build failed: ${e instanceof Error ? e.message : String(e)}`);
       return 1;
     }
     for (const err of errors) {
@@ -98,6 +98,6 @@ export async function build(paths: Paths, opts: { log: (line: string) => void })
   // A running Claude Code may be reading the old file, so swap by rename.
   fs.renameSync(tmp, paths.bundle);
   const kb = (fs.statSync(paths.bundle).size / 1024).toFixed(1);
-  log(`veneer: built ${paths.bundle} (${kb} KB, ${Date.now() - started} ms)`);
+  log(`claude-skin: built ${paths.bundle} (${kb} KB, ${Date.now() - started} ms)`);
   return 0;
 }

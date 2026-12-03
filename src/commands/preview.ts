@@ -51,7 +51,7 @@ export const done = new Promise((resolve) => setTimeout(() => { app.unmount(); r
 export async function preview(paths: Paths, flags: PreviewFlags, log: (line: string) => void): Promise<number> {
   const found = findComponent(paths.repo, flags.name);
   if (!found) {
-    log(`veneer: no component ${flags.name} in src/components`);
+    log(`claude-skin: no component ${flags.name} in src/components`);
     return 1;
   }
   let props: unknown = {};
@@ -59,10 +59,10 @@ export async function preview(paths: Paths, flags: PreviewFlags, log: (line: str
     try {
       props = JSON.parse(flags.props);
     } catch (e) {
-      log(`veneer: --props is not JSON: ${e instanceof Error ? e.message : String(e)}`);
+      log(`claude-skin: --props is not JSON: ${e instanceof Error ? e.message : String(e)}`);
       return 2;
     }
-    if (found.preview) log(`veneer: ${path.relative(paths.repo, found.preview)} sets the props, so --props is ignored`);
+    if (found.preview) log(`claude-skin: ${path.relative(paths.repo, found.preview)} sets the props, so --props is ignored`);
   }
   const host = path.join(paths.repo, "src/host/preview.tsx");
   const entry = previewEntry({
@@ -76,7 +76,7 @@ export async function preview(paths: Paths, flags: PreviewFlags, log: (line: str
     host,
   });
   // Inside the repo, so ink and react resolve from its node_modules.
-  const out = path.join(paths.repo, "node_modules/.veneer", `preview-${process.pid}.mjs`);
+  const out = path.join(paths.repo, "node_modules/.claude-skin", `preview-${process.pid}.mjs`);
   const esbuild = await import("esbuild");
   try {
     await esbuild.build({

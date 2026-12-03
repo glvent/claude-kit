@@ -30,7 +30,7 @@ export function acquireLock(paths: Paths): () => void {
     } catch {
       held = { stale: true, pid: 0 };
     }
-    if (!held.stale) throw new LockedError(`another veneer run holds ${paths.lock} (pid ${held.pid})`);
+    if (!held.stale) throw new LockedError(`another claude-skin run holds ${paths.lock} (pid ${held.pid})`);
     fs.rmSync(paths.lock, { force: true });
     take();
   }

@@ -30,7 +30,7 @@ export type Feature = {
   unique?: boolean;
   /** Slot names its patches add to the binary. */
   slots?: string[];
-  /** Host binding names its patches expose on `globalThis.__veneerHost`. */
+  /** Host binding names its patches expose on `globalThis.__claudeSkinHost`. */
   host?: string[];
 };
 
@@ -103,12 +103,12 @@ export type FileStamp = {
   mtimeMs: number;
 };
 
-/** `~/.tweakcc/veneer/state.json`. */
+/** `~/.tweakcc/claude-skin/state.json`. */
 export type State = {
   version: 1;
   /** The install path this state describes. */
   binary: string | null;
-  /** The installed binary as veneer last wrote it. A different file there is fresh from tweakcc. */
+  /** The installed binary as claude-skin last wrote it. A different file there is fresh from tweakcc. */
   installed: FileStamp | null;
   /** `base.bin`: the tweakcc-only binary every apply starts from. */
   base: FileStamp | null;

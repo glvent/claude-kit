@@ -34,7 +34,7 @@ describe("up", () => {
     readState.mockReturnValue(state({ held: true }));
     const log = vi.fn();
     expect(await up(paths, { log })).toBe(0);
-    expect(log).toHaveBeenCalledWith("veneer: held by `veneer restore`; run `veneer apply` to patch again");
+    expect(log).toHaveBeenCalledWith("claude-skin: held by `claude-skin restore`; run `claude-skin apply` to patch again");
     expect(apply).not.toHaveBeenCalled();
   });
 
@@ -57,7 +57,7 @@ describe("up", () => {
     const log = vi.fn();
     apply.mockResolvedValueOnce(1);
     expect(await up(paths, { log })).toBe(1);
-    expect(log).toHaveBeenCalledWith("\x1b[2mRe-applying veneer patches (about 20s)...\x1b[0m");
+    expect(log).toHaveBeenCalledWith("\x1b[2mRe-applying claude-skin patches (about 20s)...\x1b[0m");
     expect(apply).toHaveBeenCalledWith(paths, { strict: false, out: null, log });
   });
 

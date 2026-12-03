@@ -15,7 +15,7 @@ const re = (source: string): RegExp => new RegExp(source.replaceAll("ID", "[$\\w
  * does. `message` is the row's message, as the message component gets it.
  */
 export function slotMessageInset(src: string): string | null {
-  if (src.includes('__veneer.value("message.inset",')) return src;
+  if (src.includes('__claudeSkin.value("message.inset",')) return src;
   // "Gt=e(Fre,{message:h,lookups:Pe,addMargin:yo,joinsTopNotices:lt,containerWidth:Et,tools:W," ... "hasLaterTurn:$e})"
   const m = one(
     src,
@@ -28,12 +28,12 @@ export function slotMessageInset(src: string): string | null {
   const [all, out, jsx, Message, msg, lookups, margin, joins, width, rest] = m as unknown as string[];
   const row =
     `${jsx}(${Message},{message:${msg},lookups:${lookups},addMargin:${margin},joinsTopNotices:${joins},` +
-    `containerWidth:__vnX&&typeof ${width}==="number"?Math.max(1,${width}-__vnX*2):${width},${rest}})`;
+    `containerWidth:__csX&&typeof ${width}==="number"?Math.max(1,${width}-__csX*2):${width},${rest}})`;
   const at = m.index as number;
   return (
     src.slice(0, at) +
-    `${out}=((__vnX)=>{let __vnRow=${row};return __vnX?${jsx}(${box},{flexDirection:"column",paddingX:__vnX,children:__vnRow}):__vnRow})` +
-    `(__veneer.value("message.inset",0,{message:${msg}}))` +
+    `${out}=((__csX)=>{let __csRow=${row};return __csX?${jsx}(${box},{flexDirection:"column",paddingX:__csX,children:__csRow}):__csRow})` +
+    `(__claudeSkin.value("message.inset",0,{message:${msg}}))` +
     src.slice(at + (all as string).length)
   );
 }

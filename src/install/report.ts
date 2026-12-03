@@ -12,9 +12,9 @@ export function writeReport(file: string, report: Report): void {
 export function writePatchError(paths: Paths, report: Report): void {
   const skipped = report.features.filter((f) => f.status === "skipped");
   let text: string | null = null;
-  if (report.error) text = `veneer: ${report.error}`;
+  if (report.error) text = `claude-skin: ${report.error}`;
   else if (skipped.length > 0) {
-    const lines = [`veneer skipped ${skipped.length} feature(s):`];
+    const lines = [`claude-skin skipped ${skipped.length} feature(s):`];
     for (const f of skipped.slice(0, 3)) lines.push(`  ${f.name}: ${f.reason ?? "skipped"}`);
     if (skipped.length > 3) lines.push(`  and ${skipped.length - 3} more`);
     text = lines.join("\n");
@@ -33,7 +33,7 @@ export function summarize(report: Report): string[] {
     if (f.status === "skipped") lines.push(`skipped ${f.name}: ${f.reason ?? "skipped"}`);
   for (const w of report.warnings) lines.push(w);
   if (report.error) {
-    lines.push(`veneer: failed: ${report.error}`);
+    lines.push(`claude-skin: failed: ${report.error}`);
     return lines;
   }
   const applied = report.features.filter((f) => f.status === "applied").length;
@@ -44,6 +44,6 @@ export function summarize(report: Report): string[] {
       : report.out
         ? `wrote ${report.out}`
         : `installed in ${secs}s`;
-  lines.push(`veneer: ${applied}/${report.features.length} features, ${report.changedModules.length} modules changed, ${tail}`);
+  lines.push(`claude-skin: ${applied}/${report.features.length} features, ${report.changedModules.length} modules changed, ${tail}`);
   return lines;
 }

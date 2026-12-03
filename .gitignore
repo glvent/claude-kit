@@ -15,3 +15,10 @@ mise.local.lock
 .env
 .env.*
 !.env.example
+
+# agents
+CLAUDE.local.md
+AGENTS.override.md
+.claude/settings.local.json
+.claude/worktrees/
+.claude/launch.json
