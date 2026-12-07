@@ -55,7 +55,7 @@ export function Header({ turn, tabs: tabsOn = true }: { turn: Store<TurnState>; 
   );
 
   return (
-    <Box flexDirection="column" width="100%" height={headerHeight(tabsOn)}>
+    <Box flexDirection="column" width="100%" height={headerHeight(tabsOn)} backgroundColor={color.terminalBackground} opaque>
       {tabs ? <Tabs job={ownJob()} /> : null}
       <Box flexDirection="row" paddingLeft={space.headerInset} width="100%" height={1}>
         <Text wrap="truncate-end">
