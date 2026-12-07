@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chunk, take, widthOf } from "./cells.ts";
+import { chunk, take, widthOf, wrappedRows } from "./cells.ts";
 
 describe("widthOf", () => {
   it("counts ASCII as one cell each", () => {
@@ -44,5 +44,19 @@ describe("chunk", () => {
   });
   it("gives one empty row for empty text", () => {
     expect(chunk("", 5)).toEqual([""]);
+  });
+});
+
+describe("wrappedRows", () => {
+  it("wraps at word breaks", () => {
+    expect(wrappedRows("aaa bbb ccc", 7)).toBe(2);
+    expect(wrappedRows("aaa bbb", 7)).toBe(1);
+  });
+  it("breaks a word wider than the row by cells", () => {
+    expect(wrappedRows("abcdefghij", 4)).toBe(3);
+  });
+  it("gives each line at least one row", () => {
+    expect(wrappedRows("", 10)).toBe(1);
+    expect(wrappedRows("a\n\nb", 10)).toBe(3);
   });
 });

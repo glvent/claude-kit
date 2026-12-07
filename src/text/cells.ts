@@ -39,3 +39,30 @@ export const chunk = (text: string, width: number): string[] => {
   }
   return rows.length > 0 ? rows : [""];
 };
+
+// How many rows `text` takes when wrapped at word breaks to `width` cells, as
+// the prompt input wraps it; a word wider than `width` breaks by cells. Each
+// line of `text` takes at least one row.
+export const wrappedRows = (text: string, width: number): number => {
+  const w = Math.max(1, width);
+  let rows = 0;
+  for (const line of text.split("\n")) {
+    let used = 0;
+    let n = 1;
+    for (const word of line.split(/(?<= )/)) {
+      const cells = widthOf(word);
+      const bare = widthOf(word.trimEnd());
+      if (used > 0 && used + bare > w) {
+        n += 1;
+        used = 0;
+      }
+      if (bare > w) {
+        const parts = chunk(word, w);
+        n += parts.length - 1;
+        used = widthOf(parts[parts.length - 1] as string);
+      } else used += cells;
+    }
+    rows += n;
+  }
+  return rows;
+};

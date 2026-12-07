@@ -13,7 +13,7 @@ import type { UserMessageProps } from "../props.ts";
 import { setStoreFile } from "../store.ts";
 import { resetFiles, setTmpRoots } from "./files.ts";
 import { RETRIES, RETRY_MS } from "./Thumbs.tsx";
-import { AboveThumbs, tidyImages } from "./index.tsx";
+import { AboveThumbs, draftThumbRows, tidyImages } from "./index.tsx";
 
 // 1920x1080 PNG header: signature, IHDR length and type, width, height.
 const PNG_HEAD = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAB4AAAAQ4", "base64");
@@ -158,7 +158,7 @@ describe("the prompt bar", () => {
 
   it("sizes thumbnails to the terminal", () => {
     paste(project(process.cwd()), 1);
-    fake.rows = 8;
+    fake.rows = 12;
     above("[Image #1]");
     expect(images()[0]?.props).toMatchObject({ rows: 4 });
   });
@@ -170,5 +170,16 @@ describe("the prompt bar", () => {
     expect(border()).toMatchObject({ borderColor: color.thumbBorder, borderDimColor: true });
     await act(async () => hover(0));
     expect(border()).toMatchObject({ borderColor: color.thumbBorderHover, borderDimColor: false });
+  });
+});
+
+describe("draftThumbRows", () => {
+  it("leaves the prompt bar the rows its draft wraps to", () => {
+    const four = "word ".repeat(40);
+    expect(draftThumbRows("hi", 60, 40)).toBe(8);
+    expect(draftThumbRows(four, 60, 17)).toBe(17 - 5 - 2 - 4);
+  });
+  it("draws no thumbnail when under two rows are left", () => {
+    expect(draftThumbRows("word ".repeat(40), 60, 12)).toBe(0);
   });
 });
