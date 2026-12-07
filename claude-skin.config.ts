@@ -9,7 +9,7 @@ import { header } from "./src/features/header.tsx";
 import { insetMessages } from "./src/features/inset.ts";
 import { commandLinks } from "./src/features/links.ts";
 import { codePanel } from "./src/features/markdown.ts";
-import { compactNotice, effortHint, imageRow, panelMarker, pasteHint, promptOverlay, sessionBanner } from "./src/features/notices.ts";
+import { compactNotice, effortHint, imageRow, panelMarker, pasteHint, pastingHint, promptOverlay, sessionBanner } from "./src/features/notices.ts";
 import { modeIcon, placeholder, promptBar } from "./src/features/prompt.ts";
 import { quietReload } from "./src/features/quietReload.ts";
 import { resume } from "./src/features/resume.ts";
@@ -35,6 +35,7 @@ export default defineConfig({
     compactNotice(),
     promptOverlay(),
     pasteHint(),
+    pastingHint(),
     sessionBanner(),
     suggestions(),
     slashName(),

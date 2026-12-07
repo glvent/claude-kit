@@ -48,6 +48,13 @@ export const pasteHint = (): BundleFeature => ({
   gate: { "paste.hint": () => false },
 });
 
+/** The dim "Pasting..." notice while a paste, such as an image, is read in. */
+export const pastingHint = (): BundleFeature => ({
+  name: "pastingHint",
+  host: [],
+  gate: { "paste.pending": () => false },
+});
+
 /**
  * The session name's banner over the prompt, which swaps the filled bar for
  * two rules. The header already shows the name. A banner for --agent, or for

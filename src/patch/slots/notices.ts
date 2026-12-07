@@ -1,7 +1,7 @@
 // Notices and rows that the look hides: the effort notification, the
 // collapsed plugin panel's marker row, the image row under a sent prompt, the
 // token warning while auto-compact is on, the notices overlaid on the prompt,
-// the "paste again to expand" hint, and the session name's banner. Each becomes a `gate` slot; the
+// the "paste again to expand" hint, the "Pasting..." notice, and the session name's banner. Each becomes a `gate` slot; the
 // bundle decides whether the stock element shows. The percentage the token
 // warning drops moves into the status line JSON, a `logic` rewrite.
 import type { Feature } from "../../types.ts";
@@ -158,6 +158,29 @@ export function slotPasteHelp(src: string): string | null {
   return `${src.slice(0, at)}&&${PASTE}${m[1]}${src.slice(at + m[0].length)}`;
 }
 
+const PASTING = '__claudeSkin.show("paste.pending")&&';
+
+/**
+ * `gate` slot `paste.pending`: the dim "Pasting..." notice while a paste, such
+ * as an image, is read in, in the footer row and the footer's notice picker.
+ * Hidden, the footer row shows nothing in its place while the paste lasts.
+ */
+export function slotPastingHint(src: string): string | null {
+  if (src.includes(`if(${PASTING}`)) return src;
+  const row = re(
+    `if\\((!ID&&ID)\\)(\\{let ID;if\\(ID\\[\\d+\\]===ID\\)ID=ID\\(ID,\\{dimColor:!0,children:"Pasting[^"]*"\\},"pasting-message"\\))`,
+  );
+  const picker = re(`if\\((ID\\.isPasting)\\)return(?=\\s*ID\\("pasting",)`);
+  if (!row.test(src) && !picker.test(src)) return null;
+  for (const [what, r] of [["footer row", row], ["picker", picker]] as const) {
+    const n = src.match(new RegExp(r.source, "g"))?.length ?? 0;
+    if (n !== 1) throw new Error(`pasting hint: ${n} matches for the ${what}`);
+  }
+  return src
+    .replace(row, (_, cond, body) => `if(${PASTING}${cond})${body}`)
+    .replace(picker, (_, cond) => `if(${PASTING}${cond})return`);
+}
+
 /**
  * `gate` slot `session.banner`: the session name's banner over the prompt.
  * With a banner the prompt takes another branch, a rule with the name above
@@ -185,6 +208,7 @@ export const patches = [
   slotPromptOverlay,
   slotPasteHint,
   slotPasteHelp,
+  slotPastingHint,
   slotSessionBanner,
 ];
 
@@ -202,5 +226,6 @@ export const features: Feature[] = [
   { name: "promptOverlay", patches: ["slotPromptOverlay"], unique: true, slots: ["prompt.overlay"] },
   // Both modules gate the one hint, so they land together.
   { name: "pasteHint", patches: ["slotPasteHint", "slotPasteHelp"], unique: true, slots: ["paste.hint"] },
+  { name: "pastingHint", patches: ["slotPastingHint"], unique: true, slots: ["paste.pending"] },
   { name: "sessionBanner", patches: ["slotSessionBanner"], unique: true, slots: ["session.banner"] },
 ];

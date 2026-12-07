@@ -9,6 +9,7 @@ import {
   slotPanelMarker,
   slotPasteHelp,
   slotPasteHint,
+  slotPastingHint,
   slotPromptOverlay,
   slotSessionBanner,
 } from "./notices.ts";
@@ -311,6 +312,33 @@ describe("slotSessionBanner", () => {
   });
 });
 
+describe("slotPastingHint", () => {
+  // Cut from Claude Code 2.1.34x: the notice picker, then the footer row.
+  const excerpt =
+    'if(h.isPasting)return OA("pasting","Pasting\\u2026");if(h.voice!==null)return OA("voice",Uio[h.voice]);\n' +
+    'if(!rs&&so){let Ar;if(cn[28]===R)Ar=e(o,{dimColor:!0,children:"Pasting\\u2026"},"pasting-message"),cn[28]=Ar;else Ar=cn[28];return Ar}\n';
+  const gate = '__claudeSkin.show("paste.pending")&&';
+
+  it("gates the footer row and the notice picker", () => {
+    const out = slotPastingHint(excerpt) as string;
+    expect(out).toContain(`if(${gate}h.isPasting)return OA("pasting",`);
+    expect(out).toContain(`if(${gate}!rs&&so){let Ar;`);
+    expect(out.replaceAll(gate, "")).toBe(excerpt);
+  });
+
+  it("returns null elsewhere and its own result unchanged", () => {
+    expect(slotPastingHint('var a={isPasting:!0};\nexport{a};\n')).toBeNull();
+    const out = slotPastingHint(excerpt) as string;
+    expect(slotPastingHint(out)).toBe(out);
+  });
+
+  it("fails when a site is there twice or missing", () => {
+    const picker = excerpt.slice(0, excerpt.indexOf("\n") + 1);
+    expect(() => slotPastingHint(picker)).toThrow("pasting hint: 0 matches for the footer row");
+    expect(() => slotPastingHint(excerpt + picker)).toThrow("pasting hint: 2 matches for the picker");
+  });
+});
+
 describe("the notices features", () => {
   it("keep the legacy names, one module per patch, and need no host binding", () => {
     expect(features).toEqual([
@@ -320,6 +348,7 @@ describe("the notices features", () => {
       { name: "compactNotice", patches: ["slotCompactNotice", "logicCompactPercent"], unique: true, slots: ["notice.compact"] },
       { name: "promptOverlay", patches: ["slotPromptOverlay"], unique: true, slots: ["prompt.overlay"] },
       { name: "pasteHint", patches: ["slotPasteHint", "slotPasteHelp"], unique: true, slots: ["paste.hint"] },
+      { name: "pastingHint", patches: ["slotPastingHint"], unique: true, slots: ["paste.pending"] },
       { name: "sessionBanner", patches: ["slotSessionBanner"], unique: true, slots: ["session.banner"] },
     ]);
   });
