@@ -47,7 +47,7 @@ export const color = {
   // `! command` to run: the background of a sent `!` bash row.
   codePanel: key("bashMessageBackgroundColor"),
   // The terminal's own background, which no theme names; fades blend toward it.
-  terminalBackground: fixed("#181818"),
+  terminalBackground: fixed("#161616"),
   // Fold lines and fold hints (tool runs, sent prompts, code blocks): a dim
   // run at rest, a dim run under the pointer, and the hint's words.
   foldDim: key("inactive"),
