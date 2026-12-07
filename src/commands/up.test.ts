@@ -36,7 +36,11 @@ describe("up", () => {
     readState.mockReturnValue(state({ held: true }));
     const log = vi.fn();
     expect(await up(paths, { log, style: plain })).toBe(0);
-    expect(log).toHaveBeenCalledWith("  ! claude-skin is held by `claude-skin restore` · run `claude-skin apply` to patch again");
+    expect(log.mock.calls.map(([l]) => l)).toEqual([
+      "",
+      "  ! patches   held by `claude-skin restore` · run `claude-skin apply` to patch again",
+      "",
+    ]);
     expect(apply).not.toHaveBeenCalled();
   });
 
@@ -59,7 +63,7 @@ describe("up", () => {
     const log = vi.fn();
     apply.mockResolvedValueOnce(1);
     expect(await up(paths, { log, style: plain })).toBe(1);
-    expect(log).toHaveBeenCalledWith("  … patching Claude Code · about 20s");
+    expect(log).toHaveBeenCalledWith("  … patches   applying · about 20s");
     expect(apply).toHaveBeenCalledWith(paths, { strict: false, out: null, log: expect.any(Function) });
   });
 
@@ -113,9 +117,11 @@ describe("up", () => {
     const lines: string[] = [];
     expect(await up(paths, { log: (l) => lines.push(l), style: { color: false, tty: true } })).toBe(3);
     expect(lines).toEqual([
-      "  … patching Claude Code · about 20s",
-      "\x1b[1A\x1b[2K  ✓ patched Claude Code · 57/58 features · 12 modules · 18.2s",
-      "  ! skipped tidyTools · anchor not found",
+      "",
+      "  … patches   applying · about 20s",
+      "\x1b[1A\x1b[2K  ✓ patches   applied · 18.2s",
+      "    ! tidyTools  anchor not found",
+      "",
     ]);
   });
 });
@@ -128,37 +134,37 @@ describe("styleApply", () => {
 
   it("reads summarize's own lines", () => {
     expect(styleApply(summarize(report({})), plain)).toEqual([
-      "  ✓ patched Claude Code · 1/2 features · 2 modules · 18.2s",
-      "  ! skipped b · anchor not found",
-      "  ! custom-patches differ",
+      "  ✓ patches   applied · 18.2s",
+      "    ! b  anchor not found",
+      "    ! custom-patches differ",
     ]);
     expect(styleApply(summarize(report({ error: "boom", warnings: [] })), plain)).toEqual([
-      "  ✗ patching failed · the UI is unpatched",
-      "    boom",
-      "  ! skipped b · anchor not found",
+      "  ✗ patches   failed · the UI is unpatched",
+      "              boom",
+      "    ! b  anchor not found",
     ]);
   });
 
   it("colors the mark and dims the details", () => {
     expect(styleApply(["claude-skin: 1/1 features, 1 module changed, installed in 2.0s"], { color: true, tty: true })).toEqual([
-      "  \x1b[32m✓\x1b[0m patched Claude Code\x1b[2m · 1/1 features · 1 modules · 2.0s\x1b[0m",
+      "  \x1b[32m✓\x1b[0m patches   applied\x1b[2m · 2.0s\x1b[0m",
     ]);
   });
 });
 
 describe("styleBuild", () => {
   it("reads build's lines", () => {
-    expect(styleBuild(["claude-skin: built /x/bundle.cjs (107.6 KB, 60 ms)"], 0, plain)).toEqual(["  ✓ bundle rebuilt · 107.6 KB · 60 ms"]);
-    expect(styleBuild(["src/a.ts:1:2: Expected"], 1, plain)).toEqual(["  ✗ bundle build failed", "    src/a.ts:1:2: Expected"]);
-    expect(styleBuild(["claude-skin: build failed: boom"], 1, plain)).toEqual(["  ✗ bundle build failed", "    boom"]);
+    expect(styleBuild(["claude-skin: built /x/bundle.cjs (107.6 KB, 60 ms)"], 0, plain)).toEqual(["  ✓ bundle    rebuilt · 60ms"]);
+    expect(styleBuild(["src/a.ts:1:2: Expected"], 1, plain)).toEqual(["  ✗ bundle    build failed", "              src/a.ts:1:2: Expected"]);
+    expect(styleBuild(["claude-skin: build failed: boom"], 1, plain)).toEqual(["  ✗ bundle    build failed", "              boom"]);
   });
 
   it("puts each sentence of an error on its own line, paths from ~", () => {
     const err = `${process.env.HOME}/bin/claude is not the binary tweakcc patched. Run \`tweakcc --apply -y\`, then \`claude-skin apply\`.`;
     expect(styleApply([`claude-skin: failed: ${err}`], plain)).toEqual([
-      "  ✗ patching failed · the UI is unpatched",
-      "    ~/bin/claude is not the binary tweakcc patched.",
-      "    Run `tweakcc --apply -y`, then `claude-skin apply`.",
+      "  ✗ patches   failed · the UI is unpatched",
+      "              ~/bin/claude is not the binary tweakcc patched.",
+      "              Run `tweakcc --apply -y`, then `claude-skin apply`.",
     ]);
   });
 });
