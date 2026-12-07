@@ -13,12 +13,18 @@ describe("tidyCommands", () => {
     expect(showCommandRow(true, { text: row("model", "opus") })).toBe(false);
     expect(showCommandRow(true, { text: row("reload-plugins") })).toBe(false);
     expect(showCommandRow(true, { text: row("compact") })).toBe(true);
-    expect(showCommandRow(true, { text: row("review") })).toBe(true);
+    expect(showCommandRow(true, { text: row("review", "123") })).toBe(true);
     expect(showCommandRow(true, { text: "plain text" })).toBe(true);
   });
 
+  it("hides the row of a command sent with no arguments", () => {
+    expect(showCommandRow(true, { text: row("route") })).toBe(false);
+    expect(showCommandRow(true, { text: row("effort", "  ") })).toBe(false);
+    expect(showCommandRow(true, { text: row("effort", "high") })).toBe(true);
+  });
+
   it("keeps a row stock already hides hidden", () => {
-    expect(showCommandRow(false, { text: row("review") })).toBe(false);
+    expect(showCommandRow(false, { text: row("review", "123") })).toBe(false);
   });
 
   it("gates command.row", () => {
