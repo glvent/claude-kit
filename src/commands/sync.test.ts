@@ -16,7 +16,7 @@ const config = (color: string) =>
       settings: {
         inputPatternHighlighters: [{ name: "URLs", foregroundColor: color }],
         inputBox: { chevronIdleThemeColor: "rgb(240,168,74)", cursorColor: "rgb(240,168,74)" },
-        userMessageDisplay: { format: " \\x1b[38;2;240;168;74m>\\x1b[39m {} " },
+        userMessageDisplay: { format: " \\x1b[38;2;240;168;74m􀄺\\x1b[39m {} " },
       },
     },
     null,

@@ -39,7 +39,8 @@ export function slotTaskNotice(src: string): string | null {
   let clean = direct?.[1];
   if (clean === undefined) {
     // 2.1.335: it cleans `shown`, the summary or its truncation by `verbose||expanded`, bound to a local.
-    const pick = body.match(re(`(ID)=ID\\|\\|ID\\?${sum}:ID\\(${sum}\\)`));
+    // 2.1.337 truncates a copy with the turn-limit suffix trimmed: `ne=U||N?m:mh(H)`.
+    const pick = body.match(re(`(ID)=ID\\|\\|ID\\?${sum}:ID\\(ID\\)`));
     const alias = pick && body.match(re(`(ID)=${quote(pick[1] as string)}(?=[,;])`))?.[1];
     const via = alias && body.match(re(`=(ID\\(ID\\()${quote(alias)}\\)\\)`));
     if (via) (clean = via[1]), (shown = alias as string);

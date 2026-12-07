@@ -17,6 +17,12 @@ export const MAX_RUN_ROWS = 12;
 /** Drawn dim before a run's line, folded or open. */
 export const RUN_ICON = `${glyph.toolRun} `;
 
+/** Drawn dim on a folded run's line, between its count and the call it is on. */
+export const RUN_SEPARATOR = ` ${glyph.runSeparator} `;
+
+/** Drawn dim on a folded run's line, between the call's tag and its label. */
+export const LABEL_SEPARATOR = ` ${glyph.runLabelSeparator} `;
+
 /** Cells an open row's icon takes with the space after it. */
 export const ICON_CELLS = 2;
 
@@ -29,11 +35,8 @@ export const PANEL_PAD = 1;
 /** Cells an edit's `+added -removed` or a running ellipsis is right-aligned in. */
 export const TAIL = 8;
 
-/** Drawn on a row's right while its call runs, and after a run's names while one of its calls does. */
+/** Drawn on a row's right while its call runs, and after the call a folded run's line names. */
 export const RUNNING = glyph.ellipsis;
-
-/** Drawn dim before the running call named under a folded run's line. */
-export const BRANCH = `${glyph.branch} `;
 
 /** Cells a row keeps free past its tail, for the transcript's own margin. */
 export const SLACK = 2;

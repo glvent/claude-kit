@@ -59,7 +59,7 @@ const hostJsx = hostPatch("hostJsx", "host:jsx", (src) => {
   if (!src.includes('Symbol.for("react.fragment");function ')) return null;
   const m = one(
     src,
-    re(`var ID=Symbol\\.for\\("react\\.transitional\\.element"\\),(ID)=Symbol\\.for\\("react\\.fragment"\\);function (ID)\\(o,t,s\\)`),
+    re(`var ID=Symbol\\.for\\("react\\.transitional\\.element"\\),(ID)=Symbol\\.for\\("react\\.fragment"\\);function (ID)\\(ID,ID,ID\\)\\{`),
     "jsx",
   );
   return m && { jsx: m[2] as string, jsxs: m[2] as string, Fragment: m[1] as string };
@@ -68,11 +68,11 @@ const hostJsx = hostPatch("hostJsx", "host:jsx", (src) => {
 // Ink's Text is the memo of the function that resolves theme colors: `var Text=memo(themedText);`.
 // The destructured locals are renamed between builds (2.1.335: x, A, P where 2.1.332 had v, R, M).
 const hostText = hostPatch("hostText", "host:ink", (src) => {
-  if (!src.includes('"use no memo";let{color:')) return null;
+  if (!src.includes("resolvedTheme") || !src.includes("let{color:")) return null;
   const m = one(
     src,
     re(
-      `function (ID)\\((ID)\\)\\{"use no memo";let\\{color:(ID),backgroundColor:(ID),dimColor:(ID)\\}=\\2;if\\(!\\3&&!\\4&&!\\5\\)return ID\\(\\2,void 0,void 0,void 0\\);let ID=ID\\(ID\\)\\.resolvedTheme[^}]*\\}var (ID)=ID\\(\\1\\);`,
+      `function (ID)\\((ID)\\)\\{(?:"use no memo";)?let\\{color:(ID),backgroundColor:(ID),dimColor:(ID)\\}=\\2;if\\(!\\3&&!\\4&&!\\5\\)return ID\\(\\2,void 0,void 0,void 0\\);let ID=ID\\(ID\\)\\.resolvedTheme[^}]*\\}var (ID)=ID\\(\\1\\);`,
     ),
     "Text",
   );
@@ -120,7 +120,7 @@ const hostGitBranch = hostPatch("hostGitBranch", "host:git", (src) => {
   const m = one(
     src,
     re(
-      `${START}(ID)=async\\(e,n\\)=>\\{if\\(e===void 0\\)return ID\\(\\);let\\{stdout:r,code:o\\}=await ID\\(ID\\(\\),\\[\\.\\.\\.ID,"rev-parse","--abbrev-ref","HEAD"\\]`,
+      `${START}(ID)=async\\((ID),ID\\)=>\\{if\\(\\2===void 0\\)return ID\\(\\);let\\{stdout:ID,code:ID\\}=await ID\\(ID\\(\\),\\[\\.\\.\\.ID,"rev-parse","--abbrev-ref","HEAD"\\]`,
     ),
     "gitBranch",
   );
@@ -173,7 +173,7 @@ const hostAppState = hostPatch("hostAppState", "host:appState", (src) => {
   const throws = `ReferenceError\\("useAppState/useSetAppState cannot be called outside of an <AppStateProvider />"\\)`;
   const m =
     one(src, re(`function (ID)\\(\\)\\{let e=ID\\(ID\\);if\\(!e\\)throw ${throws};return e\\}function (ID)\\(e\\)\\{let t=\\1\\(\\);return ID\\(t,e\\)\\}`), "useAppState") ??
-    one(src, re(`function (ID)\\(\\)\\{throw ${throws}\\}function (ID)\\((ID)\\)\\{return ID\\(ID,\\3,\\1\\)\\}`), "useAppState");
+    one(src, re(`function (ID)\\(\\)\\{throw ${throws}\\}function (ID)\\((ID)\\)\\{(?:let (ID)=)?(?:return )?ID\\(ID,\\3,\\1\\)(?:;return \\4)?\\}`), "useAppState");
   return m && { useAppState: m[2] as string };
 });
 

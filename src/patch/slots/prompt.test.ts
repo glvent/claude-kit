@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import fs from "node:fs";
+import { runInNewContext } from "node:vm";
 import { features, patches, slotModeIcon, slotPlaceholder, slotPromptBand, slotPromptBanner, slotPromptPointer, slotPromptRow, slotPromptWrap } from "./prompt.ts";
 
 // Text cut from around each anchor in Claude Code 2.1.332, with what the
@@ -59,10 +60,25 @@ describe("the prompt input slots", () => {
   it("put the prefix inside the mode lead, and the helpers before the label component", () => {
     const out = input(excerpt);
     expect(out).toContain("EX=e(__VnModeLead,{children:e(COn,{mode:Qt,isLoading:Co,viewingAgentName:Ml,viewingAgentColor:Sc})})");
-    expect(out).toContain('function __csModeIcon(m){return __claudeSkin.value("mode.icon","",{mode:m,symbol:Fyt(m)})}');
-    expect(out).toContain("function __VnModeLead(p){let m=Y(__csModeSel),");
-    expect(out).toContain('r(g,{flexShrink:0,alignSelf:"stretch",noSelect:"from-left-edge",children:[r(n,{"aria-hidden":!0,color:UV(m),children:[s," "]}),p.children]})');
-    expect(out).toContain("return s?[...s].length+1:0}function yO(h){");
+    expect(out).toContain('function __csModeIcon(__csMode){return __claudeSkin.value("mode.icon","",{mode:__csMode,symbol:Fyt(__csMode)})}');
+    expect(out).toContain("function __VnModeLead(__csProps){let __csMode=Y(__csModeSel),");
+    expect(out).toContain('r(g,{flexShrink:0,alignSelf:"stretch",noSelect:"from-left-edge",children:[r(n,{"aria-hidden":!0,color:UV(__csMode),children:[__csIcon," "]}),__csProps.children]})');
+    expect(out).toContain("return __csIcon?[...__csIcon].length+1:0}function yO(h){");
+  });
+
+  it("renders the icon when the host JSX factory is named s (2.1.337)", () => {
+    const out = input(excerpt.replace('r(n,{"aria-hidden"', 's(n,{"aria-hidden"'));
+    const helpers = out.slice(out.indexOf("function __csModeSel("), out.indexOf("function yO("));
+    const result = runInNewContext(helpers + '__VnModeLead({children:"prompt"})', {
+      Y: () => "default",
+      __claudeSkin: { value: () => "??" },
+      Fyt: () => "",
+      UV: () => "blue",
+      g: "Box",
+      n: "Text",
+      s: (_type: string, props: { children: unknown }) => props.children,
+    });
+    expect(result).toEqual([["??", " "], "prompt"]);
   });
 
   it("with the legacy choices filled in, is the legacy patches", () => {
@@ -70,7 +86,7 @@ describe("the prompt input slots", () => {
       .replace('__claudeSkin.value("prompt.inset",0,{fullscreen:!0})', "1")
       .replace('__claudeSkin.value("prompt.inset",0,{fullscreen:!1})', "2")
       .replace('__claudeSkin.props("prompt.row",{},{fullscreen:LI})', '(LI?{}:{backgroundColor:"userMessageBackground",paddingX:1})')
-      .replace(/function __csModeSel[\s\S]*?return s\?\[\.\.\.s\]\.length\+1:0\}/, "")
+      .replace(/function __csModeSel[\s\S]*?return __csIcon\?\[\.\.\.__csIcon\]\.length\+1:0\}/, "")
       .replace("__csModeWidth()", "__pmWidth()")
       .replace("e(__VnModeLead,{children:e(COn,{mode:Qt,isLoading:Co,viewingAgentName:Ml,viewingAgentColor:Sc})})", "r(g,{flexShrink:0,children:[e(__PmIcon,{}),e(COn,{mode:Qt,isLoading:Co,viewingAgentName:Ml,viewingAgentColor:Sc})]})");
     const helpers = /\/\*mode-icon\*\/function __pmSel[\s\S]*?function __pmWidth\(\)\{[^}]*\}/;

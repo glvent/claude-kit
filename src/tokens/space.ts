@@ -1,5 +1,5 @@
 export const space = {
-  headerRows: 2,
+  headerRows: 1,
   headerInset: 1,
   /** The layout only shows its header slot from this many terminal rows. */
   headerMinRows: 15,

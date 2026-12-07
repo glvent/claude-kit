@@ -1,5 +1,6 @@
 // Tool calls folded to one line each. A run of calls is one dim line naming how
-// many it held, a press target that unfolds it into one foldable row per call;
+// many it held and, while it runs, the call it is on: a press target that
+// unfolds it into one foldable row per call;
 // a call on its own is its row, open to the call's input and output. A run
 // longer than `MAX_RUN_ROWS` shows a window of its rows.
 import { Box, Text } from "@host";
@@ -10,7 +11,7 @@ import { glyph } from "../../../tokens/glyph.ts";
 import type { BundleFeature, RenderProps } from "../../feature.ts";
 import { RowBody } from "./body.tsx";
 import { fadeOf } from "./fade.ts";
-import { BRANCH, ICON_CELLS, INDENT, MAX_RUN_ROWS, RUN_ICON, RUNNING, SLACK, TAIL, clip, iconOf, keep, movedStart, tagWidthOf, windowOf } from "./layout.ts";
+import { ICON_CELLS, INDENT, LABEL_SEPARATOR, MAX_RUN_ROWS, RUNNING, RUN_ICON, RUN_SEPARATOR, SLACK, TAIL, clip, iconOf, keep, movedStart, tagWidthOf, windowOf } from "./layout.ts";
 import { FoldLine, type Seg } from "./row.tsx";
 import { isOpen, isRowOpen, runStart } from "./state.ts";
 import { plural, summarize, type Summary } from "./summary.ts";
@@ -107,36 +108,6 @@ function CallRow({ call, columns, indent, tagWidth, marginTop = 0, isLast = true
 
 const summaryOf = (c: Call) => summarize(c.tool, c.input, c.output, c.isErrored);
 
-/**
- * The call named under a folded run's line, branching from its count: a press
- * target that opens it to its body, the same body and open state its row has
- * in the unfolded run.
- */
-function DoingRow({ call, id, columns }: { call: Call; id: string; columns: number | undefined }) {
-  const open = isRowOpen.use(id);
-  const s = summaryOf(call);
-  const tail = `  ${RUNNING.padStart(TAIL)}`;
-  const lead = ICON_CELLS + widthOf(BRANCH);
-  const room = columns === undefined ? undefined : columns - lead - ICON_CELLS - widthOf(s.tag) - 2 - widthOf(tail) - SLACK;
-  return (
-    <Box flexDirection="column">
-      <FoldLine
-        left={[
-          { text: BRANCH, dim: true },
-          { text: iconOf(s.tag), dim: true },
-          { text: `${s.tag}  ` },
-          { text: s.label ? clip(s.label, room) : "", dim: true },
-        ]}
-        right={[{ text: tail, dim: true }]}
-        onToggle={() => isRowOpen.set(id, (v) => !v)}
-        indent={ICON_CELLS}
-      />
-      {/* The body sits under the call's tag, as an unfolded run's row's does. */}
-      {open ? <RowBody s={s} id={id} indent={lead} columns={columns} fade={fadeOf()} /> : null}
-    </Box>
-  );
-}
-
 function ToolGroup({ input, props, stock }: RenderProps<ToolGroupProps>): ReactNode {
   const open = isOpen.use(input.requestId);
   const stored = runStart.use(input.requestId);
@@ -171,35 +142,31 @@ function ToolGroup({ input, props, stock }: RenderProps<ToolGroupProps>): ReactN
   if (calls.length === 1 && isOwn)
     return <CallRow call={{ ...only, tool_use_id: idOf(only, 0) }} columns={columns} indent={0} tagWidth={tagWidthOf([summaryOf(only).tag])} marginTop={1} />;
 
-  // The run's line, all dim: how many calls it holds, then a chevron that
-  // points right while the run is folded and down while it is open. While a
-  // call runs, or the run is the live one, and the run is folded, a line under
-  // it, branching from the count, draws the latest running call, else the last
-  // call, as its row would, and opens to its body on a press. The live run
-  // keeps the line between calls, so a quick call does not blink it away.
+  // The run's line, all dim, a press target that folds and unfolds the run:
+  // the run icon, then how many calls it holds. While a call runs, or the run is the live one,
+  // and the run is folded, the same line goes on to name the latest running
+  // call, else the last call, by its tag and label, then an ellipsis. The live
+  // run keeps the name between calls, so a quick call does not blink it away.
   // Open, that call's own row shows it.
   const count = plural(calls.length, "tool call");
   const latest = open ? undefined : (calls.findLast((c) => c.isRunning) ?? (isActive ? calls.at(-1) : undefined));
-  const head = (
+  const doing = (call: Call): Seg[] => {
+    const s = summaryOf(call);
+    const room = columns === undefined ? undefined : columns - widthOf(RUN_ICON) - widthOf(count) - widthOf(RUN_SEPARATOR) - widthOf(s.tag) - widthOf(LABEL_SEPARATOR) - SLACK;
+    const label = s.label ? `${LABEL_SEPARATOR}${clip(s.label, room)}` : "";
+    return [
+      { text: RUN_SEPARATOR, dim: true },
+      { text: `${s.tag}${label}`, dim: true },
+    ];
+  };
+  const line = (
     <FoldLine
       pill
-      left={[
-        { text: RUN_ICON, dim: true },
-        { text: count, dim: true },
-        { text: ` ${open ? glyph.runOpen : glyph.runFolded}`, dim: true },
-      ]}
+      left={[{ text: RUN_ICON, dim: true }, { text: count, dim: true }, ...(latest ? doing(latest) : [])]}
       right={[]}
       onToggle={() => isOpen.set(input.requestId, (v) => !v)}
       marginTop={1}
     />
-  );
-  const line = latest ? (
-    <Box key="run" flexDirection="column">
-      {head}
-      <DoingRow key="doing" call={latest} id={idOf(latest, calls.indexOf(latest))} columns={columns} />
-    </Box>
-  ) : (
-    head
   );
 
   // Folded, the run's calls are no longer its rows, so a view that draws them

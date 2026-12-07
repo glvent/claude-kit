@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import fs from "node:fs";
-import { features, slotAgentIcons, slotAgentSummary } from "./agents.ts";
+import { features, slotAgentHover, slotAgentIcons, slotAgentRows, slotAgentSummary } from "./agents.ts";
 
 // Text cut from around each anchor in Claude Code 2.1.332, with what the
 // legacy patch made of the same text.
@@ -79,6 +79,34 @@ describe("the agents features", () => {
     expect(features).toEqual([
       { name: "agentIcons", patches: ["slotAgentIcons"], unique: true, slots: ["agent.icon"] },
       { name: "agentSummary", patches: ["slotAgentSummary"], unique: true, slots: ["agent.summary"] },
+      { name: "agentRowHover", patches: ["slotAgentHover", "slotAgentRows"], slots: ["agent.hover"] },
     ]);
+  });
+});
+
+describe("slotAgentHover and slotAgentRows on 2.1.335", () => {
+  const ch =
+    'function Ch(c){let k=E(47),{isFocused:t,isSelected:i,children:s,description:a,styled:l,onClick:w,hoverStyle:x,onHoverChange:H}=c,C=1;' +
+    'const le=d&&p==="tint"?BA:void 0,ie=M?w:void 0;Fe=r(g,{ref:te,flexDirection:"column",backgroundColor:le,onClick:ie,onMouseEnter:A,onMouseLeave:B,children:[V,j]})}';
+  const rows = 'r(n,{children:[De," main"]});Mt=e(Ch,{isFocused:je,styled:!1,onClick:_e,children:At});nn=e(Ch,{isFocused:Gn,styled:!1,onClick:Mt,children:Rn})';
+
+  it("routes the tint and the box props through slots, marking the agent rows", () => {
+    const out = slotAgentHover(ch) as string;
+    expect(out).toContain("hoverStyle:x,onHoverChange:H,agentRow:__skinRow}=c");
+    expect(out).toContain('?__claudeSkin.value("agent.hover",BA,{row:__skinRow===!0}):void 0');
+    expect(out).toContain('flexDirection:"column",backgroundColor:le,...__claudeSkin.props("agent.hover",{},{row:__skinRow===!0}),onClick:ie');
+  });
+
+  it("marks every row of the list and nothing in other modules", () => {
+    const out = slotAgentRows(rows) as string;
+    expect(out.match(/\{agentRow:!0,isFocused:/g)).toHaveLength(2);
+    expect(slotAgentRows(out)).toBe(out);
+    expect(slotAgentRows(rows.replace('," main"]', '," x"]'))).toBeNull();
+  });
+
+  it("returns null elsewhere and its own result unchanged", () => {
+    expect(slotAgentHover("function Ch(){}")).toBeNull();
+    const out = slotAgentHover(ch) as string;
+    expect(slotAgentHover(out)).toBe(out);
   });
 });

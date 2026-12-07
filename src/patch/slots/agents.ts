@@ -37,9 +37,43 @@ export function slotAgentSummary(src: string): string | null {
   return `${src.slice(0, at)}${head}__claudeSkin.value("agent.summary",${text})${src.slice(at + all.length)}`;
 }
 
-export const patches = [slotAgentIcons, slotAgentSummary];
+/**
+ * `value` slot `agent.hover`, ctx `{ row }`: the background of a hovered
+ * clickable row, stock the theme's tint. `row` is true for a row of the agents
+ * list, which marks itself with `agentRow`. `props` slot `agent.hover`, same
+ * ctx: extra props for the row's box, stock `{}`.
+ */
+export function slotAgentHover(src: string): string | null {
+  if (src.includes('__claudeSkin.value("agent.hover",')) return src;
+  const head = one(src, re(`(hoverStyle:ID,onHoverChange:ID)(\\}=ID,)`), "hover props");
+  const tint = one(src, re(`(ID=ID&&ID==="tint"\\?)(ID)(:void 0)`), "hover tint");
+  const box = one(src, re(`(\\{ref:ID,flexDirection:"column",backgroundColor:ID,)(onClick:ID,onMouseEnter:)`), "hover box");
+  if (!head || !tint || !box) return null;
+  const ctx = "{row:__skinRow===!0}";
+  const edits: [RegExpMatchArray, string][] = [
+    [head, `${head[1]},agentRow:__skinRow${head[2]}`],
+    [tint, `${tint[1]}__claudeSkin.value("agent.hover",${tint[2]},${ctx})${tint[3]}`],
+    [box, `${box[1]}...__claudeSkin.props("agent.hover",{},${ctx}),${box[2]}`],
+  ];
+  let out = src;
+  for (const [m, text] of edits.sort((a, b) => (b[0].index as number) - (a[0].index as number)))
+    out = out.slice(0, m.index) + text + out.slice((m.index as number) + m[0].length);
+  return out;
+}
+
+/** Marks the clickable rows of the agents list, in the module that draws the "main" row, for `agent.hover`. */
+export function slotAgentRows(src: string): string | null {
+  if (src.includes("{agentRow:!0,isFocused:")) return src;
+  if (!src.includes('," main"]')) return null;
+  const rows = new RegExp(re(`\\{isFocused:ID,styled:!1,onClick:ID,children:`).source, "g");
+  if (!rows.test(src)) return null;
+  return src.replace(rows, (m) => `{agentRow:!0,${m.slice(1)}`);
+}
+
+export const patches = [slotAgentIcons, slotAgentSummary, slotAgentHover, slotAgentRows];
 
 export const features: Feature[] = [
   { name: "agentIcons", patches: ["slotAgentIcons"], unique: true, slots: ["agent.icon"] },
   { name: "agentSummary", patches: ["slotAgentSummary"], unique: true, slots: ["agent.summary"] },
+  { name: "agentRowHover", patches: ["slotAgentHover", "slotAgentRows"], slots: ["agent.hover"] },
 ];

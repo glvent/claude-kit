@@ -1,38 +1,46 @@
 export const glyph = {
   crumb: "›",
-  branchDivider: "│",
+  // Before the header's branch: Phosphor fill from the Pi Icons font.
+  gitBranch: "\u{104278}", // git-branch
   // Between the header's branch and its PR link.
   prDivider: "·",
+  // Between the header's title and its branch.
+  titleDivider: "│",
   ellipsis: "…",
   // Before a session tab's title while the session works, or waits on you.
-  tabBusy: "●",
-  tabWaiting: "●",
+  tabBusy: "\u{100b44}", // circle-notch
+  tabWaiting: "\u{1005e8}", // bell-ringing
   // Between the parts of a /resume row's metadata.
   metaSeparator: "·",
   // Between footer hints, and between status line segments.
   footerSeparator: "•",
   statusSeparator: "⬥",
   // Before a reply's first line, in place of the engine's ⏺.
-  replyBullet: "⦁",
+  replyBullet: "\u{100cde}", // dot
   // Before a sent prompt.
-  sentPrompt: ">",
+  sentPrompt: "\u{10013a}", // caret-right
   // Before a finished agent, and before one with unread output.
-  agentDone: "✻",
-  agentUnread: "✢",
-  // The mode's icon at the left of the prompt bar: Phosphor fill glyphs from the Pi Icons font, the only filled ones.
+  agentDone: "\u{100184}", // check-circle
+  agentUnread: "\u{10016c}", // chat-circle-dots
+  // The mode's icon at the left of the prompt bar: Phosphor fill glyphs from the Pi Icons font.
   mode: {
-    default: "\u{1043e8}", // question
-    plan: "\u{10431a}", // map-trifold
-    acceptEdits: "\u{10434c}", // note-pencil
-    auto: "\u{1046a2}", // sparkle
-    bypassPermissions: "\u{1042de}", // lightning
-    dontAsk: "\u{1043de}", // prohibit
+    default: "\u{1043d0}", // play
+    plan: "\u{104398}", // paper-plane-tilt
+    acceptEdits: "\u{100182}", // check (regular, outline)
+    auto: "\u{1000aa}", // asterisk (regular, outline)
+    bypassPermissions: "\u{1046a6}", // fast-forward
+    dontAsk: "\u{104608}", // seal-question
   },
-  // Before a run's line, before a tool with no icon of its own, and before each tool: Phosphor regular (outlined) glyphs from the Pi Icons font.
-  toolRun: "\u{100466}", // stack
-  // After a run's line: folded, then unfolded.
-  runFolded: "›",
-  runOpen: "⌄",
+  // Before a run's line, folded or open: Phosphor fill from the Pi Icons font.
+  toolRun: "\u{10038c}", // nut
+  // On a folded run's line, between its count and the call it is on.
+  runSeparator: "|",
+  // On a folded run's line, between the call's tool and its label.
+  runLabelSeparator: "·",
+  // An open row's fold hint: folded, then unfolded. Phosphor fill glyphs from the Pi Icons font.
+  runFolded: "\u{10013a}", // caret-right
+  runOpen: "\u{100136}", // caret-down
+  // Before a tool with no icon of its own, and before each tool.
   toolOther: "\u{1005d4}", // wrench
   tool: {
     Bash: "\u{100550}", // currency-dollar
@@ -48,29 +56,30 @@ export const glyph = {
     Skill: "\u{1006b6}", // magic-wand
     Ask: "\u{100608}", // seal-question
   },
-  // Before a sent prompt's block, then its fold hint: folded, then unfolded. Phosphor regular (outlined).
+  // Before a sent prompt's block, then its fold hint: folded, then unfolded. Phosphor fill.
   prompt: "\u{10013a}", // caret-right
   promptFolded: "\u{10013a}", // caret-right
   promptOpen: "\u{100136}", // caret-down
   // A long code block's fold hint: folded, then unfolded.
-  codeFolded: "\u25b8",
-  codeOpen: "\u25be",
+  codeFolded: "\u{10013a}", // caret-right
+  codeOpen: "\u{100136}", // caret-down
   // Before the count of lines an edit removed, as in `+3 −1`.
   removed: "\u2212",
-  // Before "Thought for …": Phosphor regular (outlined).
+  // Before "Thought for …": Phosphor fill.
   thought: "\u{10074e}", // brain
-  // Inside an open tool row's body: the rule between its input and output, a running call's branch under a folded run, and the chips that page an open run's rows.
+  // Inside an open tool row's body: the rule between its input and output, and the chips that page an open run's rows.
   rule: "\u2500",
-  branch: "\u2514",
-  pageUp: "\u2191",
-  pageDown: "\u2193",
+  pageUp: "\u{10008e}", // arrow-up
+  pageDown: "\u{10003e}", // arrow-down
   // An asked question's options in an open Ask row: unpicked and picked, single choice then multiple.
-  radioOff: "\u25cb",
-  radioOn: "\u25cf",
-  checkOff: "\u2610",
-  checkOn: "\u2612",
+  radioOff: "\u{10018a}", // circle
+  radioOn: "\u{100b08}", // radio-button
+  checkOff: "\u{10045e}", // square
+  checkOn: "\u{100186}", // check-square
   // Before each item of an open Todos row: done, in progress, waiting.
-  todoDone: "\u2713",
-  todoActive: "\u25b8",
-  todoWaiting: "\u25cb",
+  todoDone: "\u{100184}", // check-circle
+  todoActive: "\u{10018c}", // circle-half
+  todoWaiting: "\u{10018a}", // circle
+  // The close mark at the top right of the open image's dialog.
+  viewerClose: "✕",
 };

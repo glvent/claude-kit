@@ -24,7 +24,7 @@ const config = () => ({
     ],
     inputBox: { removeBorder: true, chevronIdleThemeColor: "rgb(240,168,74)", cursorColor: "rgb(240,168,74)" },
     userMessageDisplay: {
-      format: " \\x1b[38;2;240;168;74m>\\x1b[39m {} ",
+      format: " \\x1b[38;2;240;168;74m􀄺\\x1b[39m {} ",
       foregroundColor: "rgb(255,255,255)",
       borderStyle: "none",
     },
@@ -59,7 +59,7 @@ describe("syncConfig", () => {
     expect(r.changes.map((c) => c.field)).toEqual(["inputBox.chevronIdleThemeColor", "inputBox.cursorColor", "userMessageDisplay.format"]);
     const c = JSON.parse(r.text).settings;
     expect(c.inputBox.cursorColor).toBe("rgb(0,0,2)");
-    expect(c.userMessageDisplay.format).toBe(" \\x1b[38;2;0;0;3m>\\x1b[39m {} ");
+    expect(c.userMessageDisplay.format).toBe(" \\x1b[38;2;0;0;3m􀄺\\x1b[39m {} ");
   });
 
   it("resolves a key token through the theme", () => {

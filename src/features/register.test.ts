@@ -53,4 +53,31 @@ describe("registerFeatures", () => {
     expect(t.log).toHaveBeenCalledTimes(1);
     expect(t.log.mock.calls[0]?.[0]).toMatch(/second.*fill a/);
   });
+
+  it("chains value slots: a later feature gets the earlier result as stock", () => {
+    const t = setup(["v"], []);
+    registerFeatures(t.api, [
+      feature("first", { value: { v: (s) => `${s}1` } }),
+      feature("second", { value: { v: (s) => `${s}2` } }),
+    ]);
+    expect(t.add).toHaveBeenCalledTimes(1);
+    const [name, kind, slot, fn] = t.add.mock.calls[0] as [string, string, string, (s: unknown, c: unknown) => unknown];
+    expect([name, kind, slot]).toEqual(["first", "value", "v"]);
+    expect(fn("s", {})).toBe("s12");
+    expect(t.log).not.toHaveBeenCalled();
+  });
+
+  it("turns off a later value callback that throws, passing its stock through", () => {
+    const t = setup(["v"], []);
+    const bad = vi.fn(() => {
+      throw new Error("boom");
+    });
+    registerFeatures(t.api, [feature("first", { value: { v: (s) => `${s}1` } }), feature("bad", { value: { v: bad } })]);
+    const fn = t.add.mock.calls[0]?.[3] as (s: unknown, c: unknown) => unknown;
+    expect(fn("s", {})).toBe("s1");
+    expect(fn("s", {})).toBe("s1");
+    expect(bad).toHaveBeenCalledTimes(1);
+    expect(t.log).toHaveBeenCalledTimes(1);
+    expect(t.log.mock.calls[0]?.[0]).toMatch(/bad is off.*slot v.*boom/s);
+  });
 });

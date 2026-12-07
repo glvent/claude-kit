@@ -17,18 +17,19 @@ const re = (source: string): RegExp => new RegExp(source.replaceAll("ID", "[$\\w
 export function slotMessageInset(src: string): string | null {
   if (src.includes('__claudeSkin.value("message.inset",')) return src;
   // "Gt=e(Fre,{message:h,lookups:Pe,addMargin:yo,joinsTopNotices:lt,containerWidth:Et,tools:W," ... "hasLaterTurn:$e})"
+  // 2.1.337 passes a key after the props: "to=e(Qle,{message:ue,...,hasLaterTurn:xe},yt)"
   const m = one(
     src,
-    re(`(ID)=(ID)\\((ID),\\{message:(ID),lookups:(ID),addMargin:(ID),joinsTopNotices:(ID),containerWidth:(ID),([^{}]*?hasLaterTurn:ID)\\}\\)`),
+    re(`(ID)=(ID)\\((ID),\\{message:(ID),lookups:(ID),addMargin:(ID),joinsTopNotices:(ID),containerWidth:(ID),([^{}]*?hasLaterTurn:ID)\\}(,ID)?\\)`),
     "message row",
   );
   if (!m) return null;
   const box = boxName(src);
   if (!box) throw new Error("message row: Box not found");
-  const [all, out, jsx, Message, msg, lookups, margin, joins, width, rest] = m as unknown as string[];
+  const [all, out, jsx, Message, msg, lookups, margin, joins, width, rest, key = ""] = m as unknown as string[];
   const row =
     `${jsx}(${Message},{message:${msg},lookups:${lookups},addMargin:${margin},joinsTopNotices:${joins},` +
-    `containerWidth:__csX&&typeof ${width}==="number"?Math.max(1,${width}-__csX*2):${width},${rest}})`;
+    `containerWidth:__csX&&typeof ${width}==="number"?Math.max(1,${width}-__csX*2):${width},${rest}}${key})`;
   const at = m.index as number;
   return (
     src.slice(0, at) +

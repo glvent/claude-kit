@@ -1,6 +1,6 @@
 // The look: which features are on, and their options.
 import { defineConfig } from "./src/config.ts";
-import { agentIcons, agentSummary } from "./src/features/agents.ts";
+import { agentIcons, agentRowHover, agentSummary } from "./src/features/agents.ts";
 import { commandGold, commandOutput } from "./src/features/commands.ts";
 import { flow, flowMentions } from "./src/features/flow.ts";
 import { agentsHint, footerRow, interruptHint, modeLabel } from "./src/features/footer.ts";
@@ -10,7 +10,9 @@ import { codePanel } from "./src/features/markdown.ts";
 import { compactNotice, effortHint, imageRow, panelMarker, pasteHint, promptOverlay, sessionBanner } from "./src/features/notices.ts";
 import { modeIcon, placeholder, promptBar } from "./src/features/prompt.ts";
 import { resume } from "./src/features/resume.ts";
+import { colorSwatch } from "./src/features/swatch.ts";
 import { slashName, suggestions } from "./src/features/suggestions.ts";
+import { stickyPrompt } from "./src/features/sticky.ts";
 import { taskNotice } from "./src/features/tasks.ts";
 import { tidyCommands } from "./src/features/tidy/commands.ts";
 import { tidyImages } from "./src/features/tidy/images/index.tsx";
@@ -34,18 +36,22 @@ export default defineConfig({
     slashName(),
     agentIcons(),
     agentSummary(),
+    agentRowHover(),
     modeLabel(),
     agentsHint(),
     interruptHint(),
     footerRow(),
     // Session tabs are off for now. To turn them on, drop `tabs: false` and add `tabs()` from src/features/tabs.ts.
     header({ tabs: false }),
+    stickyPrompt(),
     promptBar(),
     modeIcon(),
     placeholder(),
     resume(),
     flow(),
     flowMentions(),
+    // After flow: its value slots chain, so the swatch adds to what flow drew.
+    colorSwatch(),
     insetMessages(),
     codePanel(),
     // Ported from the tidy mod: fold tool calls and long prompts, hide the

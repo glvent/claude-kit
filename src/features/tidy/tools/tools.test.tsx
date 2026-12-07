@@ -12,7 +12,7 @@ import type { RenderInput, RenderProps } from "../../feature.ts";
 import type { UserMessageProps } from "../props.ts";
 import { forgetFade } from "./fade.ts";
 import { tidyTools, type ToolGroupProps, type ToolProgressProps, type ToolResultProps, type ToolUseProps } from "./index.tsx";
-import { MAX_RUN_ROWS, RUN_ICON, iconOf } from "./layout.ts";
+import { MAX_RUN_ROWS, RUN_ICON, RUN_SEPARATOR, iconOf } from "./layout.ts";
 import { NoticeRow, isNotice } from "./notice.tsx";
 import { isBodyOpen, isOpen, isRowOpen, runStart } from "./state.ts";
 
@@ -154,16 +154,15 @@ afterEach(() => {
 describe("ToolGroup", () => {
   it("draws a folded run as one dim line counting its calls", () => {
     const v = mount(groupEl([BASH_A, READ, BASH_B, READ, EDIT]));
-    expect(v.texts()).toEqual([RUN_ICON, "5 tool calls", ` ${glyph.runFolded}`]);
-    expect(v.text(RUN_ICON)?.props.color).toBe(color.foldDim);
+    expect(v.texts()).toEqual([RUN_ICON, "5 tool calls"]);
+    expect(v.text("5 tool calls")?.props.color).toBe(color.foldDim);
   });
 
   it("unfolds a run into one foldable row per call", () => {
     const v = mount(groupEl([BASH_A, READ, EDIT]));
     v.press("3 tool calls");
     const open = v.texts();
-    expect(open.filter((t) => t === RUN_ICON)).toHaveLength(1);
-    expect(open).toContain(` ${glyph.runOpen}`);
+    expect(open.slice(0, 2)).toEqual([RUN_ICON, "3 tool calls"]);
     expect(open).toContain(iconOf("Bash"));
     expect(open).toContain(iconOf("Read"));
     expect(open).toContain("Print theme colors");
@@ -187,7 +186,7 @@ describe("ToolGroup", () => {
     expect(v.texts()).toContain("$ cd ~/.tweakcc && node -e '");
     expect(v.texts()).toContain("five");
     expect(v.texts().some((t) => t.includes("Shell cwd"))).toBe(false);
-    expect(v.texts().filter((t) => t === RUN_ICON)).toHaveLength(1);
+    expect(v.texts().filter((t) => t === "3 tool calls")).toHaveLength(1);
   });
 
   it("opens an edit to its diff, added and removed lines tinted", () => {
@@ -220,46 +219,39 @@ describe("ToolGroup", () => {
     expect(v.texts()).toContain("patched");
   });
 
-  it("names the latest running call under a folded run", () => {
+  it("names the latest running call on a folded run's line", () => {
     const running = { ...BASH_B, isRunning: true, output: undefined };
     const described = { ...BASH_A, tool_use_id: "a2", isRunning: true, output: undefined };
     const v = mount(groupEl([READ, running, described]));
-    expect(v.texts()).toEqual([
-      RUN_ICON,
-      "3 tool calls",
-      ` ${glyph.runFolded}`,
-      `${glyph.branch} `,
-      iconOf("Bash"),
-      "Bash  ",
-      "Print theme colors",
-      `  ${glyph.ellipsis.padStart(8)}`,
-    ]);
-    expect(mount(groupEl([READ, BASH_A])).texts()).toEqual([RUN_ICON, "2 tool calls", ` ${glyph.runFolded}`]);
+    expect(v.texts()).toEqual([RUN_ICON, "3 tool calls", RUN_SEPARATOR, "Bash · Print theme colors", ` ${glyph.ellipsis}`]);
+    expect(v.text("Bash · Print theme colors")?.props.color).toBe(color.foldDim);
+    expect(mount(groupEl([READ, BASH_A])).texts()).toEqual([RUN_ICON, "2 tool calls"]);
     // The live run keeps naming its last call between calls.
-    expect(mount(groupEl([READ, BASH_A], { isActive: true })).texts()).toContain("Print theme colors");
+    expect(mount(groupEl([READ, BASH_A], { isActive: true })).texts()).toContain("Bash · Print theme colors");
   });
 
-  it("opens the call named under a folded run to its body, the same open state as its row", () => {
+  it("keeps the named call on the run's one line: a press on it unfolds the run, where the call has its row", () => {
     const running = { ...BASH_A, tool_use_id: "live", isRunning: true, output: undefined };
     const v = mount(groupEl([READ, running], {}, "g-live"));
+    expect(v.clickables()).toHaveLength(1);
+    v.press("Bash · Print theme colors");
+    expect(v.texts()).not.toContain(RUN_SEPARATOR);
+    expect(v.texts()).toContain("Print theme colors");
     expect(v.body()).toBeUndefined();
     v.press("Print theme colors");
-    // The body sits under the call's tag: its icon is 2 cells in, after the 2-cell branch.
-    expect(v.body()?.props).toMatchObject({ backgroundColor: color.promptBackground, marginLeft: 6, marginBottom: 0 });
-    expect(v.texts()).toContain("$ cd ~/.tweakcc && node -e '");
-    expect(v.texts().filter((t) => t === "2 tool calls")).toHaveLength(1);
-    // Unfolded, the call's row is already open; folded again, the line is too.
-    v.press("2 tool calls");
     expect(v.body()?.props.marginLeft).toBe(4);
-    v.press("2 tool calls");
-    expect(v.body()?.props.marginLeft).toBe(6);
-    v.press("Print theme colors");
-    expect(v.body()).toBeUndefined();
+  });
+
+  it("cuts the named call's label to the line's width", () => {
+    const running = { ...BASH_A, tool_use_id: "live", isRunning: true, output: undefined };
+    const props = { calls: [READ, running] as ToolGroupProps["calls"], isActive: false, isExpanded: false, isCallsOnly: true };
+    const v = mount(<ToolGroupFill input={inputOf("ToolGroup", props, "g-cut", 32)} props={props} stock={stock} />);
+    expect(v.texts()).toContain(`Bash · Print${glyph.ellipsis}`);
   });
 
   it("asks the engine for its own rows for a run it does not own", () => {
     const mixed = mount(groupEl([BASH_A], { isCallsOnly: false }));
-    expect(mixed.texts()).toEqual([RUN_ICON, "1 tool call", ` ${glyph.runFolded}`]);
+    expect(mixed.texts()).toEqual([RUN_ICON, "1 tool call"]);
     mixed.press("1 tool call");
     expect(mixed.texts().some((t) => t.startsWith("stock:"))).toBe(true);
     expect(lastTree().find((x) => x.type === "Box" && x.props.paddingLeft === 2)).toBeDefined();
@@ -278,11 +270,11 @@ describe("ToolGroup", () => {
 
   it("brightens a fold line's dim runs under the pointer", () => {
     const v = mount(groupEl([BASH_A, READ]));
-    expect(v.text(RUN_ICON)?.props.color).toBe(color.foldDim);
+    expect(v.text("2 tool calls")?.props.color).toBe(color.foldDim);
     act(() => hover(0));
-        expect(v.text(RUN_ICON)?.props.color).toBeUndefined();
+        expect(v.text("2 tool calls")?.props.color).toBeUndefined();
     act(() => hover(0, false));
-        expect(v.text(RUN_ICON)?.props.color).toBe(color.foldDim);
+        expect(v.text("2 tool calls")?.props.color).toBe(color.foldDim);
   });
 
   it("shows the latest 12 rows of a long run, with chips that page through the rest", () => {

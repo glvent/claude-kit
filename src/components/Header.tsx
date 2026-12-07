@@ -62,13 +62,12 @@ export function Header({ turn, tabs: tabsOn = true }: { turn: Store<TurnState>; 
           <Text color={color.directory}>{dir}</Text>
           <Text dimColor>{` ${glyph.crumb} `}</Text>
           <Text>{titleEl}</Text>
-          {branch ? <Text color={color.branchDivider}>{` ${glyph.branchDivider} `}</Text> : null}
+          {branch ? <Text color={color.branchDivider}>{` ${glyph.titleDivider} ${glyph.gitBranch} `}</Text> : null}
           {branch ? <Text color={color.branch}>{branch}</Text> : null}
           {pr ? <Text color={color.branchDivider}>{` ${glyph.prDivider} `}</Text> : null}
           {pr ? <PrLink number={pr.number} url={pr.url} reviewState={pr.reviewState} kind={pr.kind} /> : null}
         </Text>
       </Box>
-      <Box height={1} />
     </Box>
   );
 }

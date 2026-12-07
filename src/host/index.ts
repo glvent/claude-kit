@@ -10,7 +10,21 @@ const H = (globalThis as unknown as { __claudeSkinHost: Host }).__claudeSkinHost
 
 export const Box: Host["Box"] = H.Box;
 export const Text: Host["Text"] = H.Text;
-export const PrLink: Host["PrLink"] = H.PrLink;
+// The PR link's module runs late too, after the bundle registers. Unbound, it
+// draws the plain "PR #n" (or "MR !n") text.
+const boundPrLink = (): Host["PrLink"] | undefined => {
+  try {
+    return H.PrLink;
+  } catch {
+    return undefined;
+  }
+};
+export const PrLink: Host["PrLink"] = (props) => {
+  const Real = boundPrLink();
+  if (Real) return createElement(Real, props);
+  const mr = props.kind === "mr";
+  return createElement(H.Text, null, `${props.hidePrefix ? "" : mr ? "MR " : "PR "}${mr ? "!" : "#"}${props.number}`);
+};
 // The engine's image module runs late, after the bundle registers, so Image is
 // a stable component that looks the binding up each time it draws. Unbound, it
 // draws the alt text dim, as the engine does where the terminal shows no pixels.

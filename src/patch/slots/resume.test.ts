@@ -105,7 +105,7 @@ describe("the picker slots in 2.1.335", () => {
   });
 
   it("patch the layout, the hints and the rows", () => {
-    for (const slot of features.flatMap((f) => f.slots ?? []).filter((s) => !["resume.italic", "list.stripe"].includes(s)))
+    for (const slot of features.flatMap((f) => f.slots ?? []).filter((s) => !["resume.italic", "list.stripe", "modelPicker.options"].includes(s)))
       expect(out).toContain(`("${slot}"`);
     expect(out.split('__claudeSkin.props("resume.row",').length - 1).toBe(3);
   });
@@ -139,7 +139,7 @@ describe("slotListStripes", () => {
 
   it("with the stripe color on even rows is the legacy patch", () => {
     const out = slotListStripes(excerpt) as string;
-    const asLegacy = out.replace(/__claudeSkin\.value\("list\.stripe",void 0,\{index:(\w+)\}\)/, '$1%2===0?"composerSidebarBackground":void 0');
+    const asLegacy = out.replace(/__claudeSkin\.value\("list\.stripe",void 0,\{index:(\w+),modelPickerFocus:\w+\.__csModelPickerFocus\}\)/, '$1%2===0?"composerSidebarBackground":void 0');
     expect(asLegacy).toBe(unmark(legacy, "/*stripe-rows*/"));
   });
 });
@@ -165,6 +165,7 @@ describe("the resume patches", () => {
     const names = new Set(patches.map((p) => p.name));
     for (const f of features) for (const p of f.patches) expect(names.has(p)).toBe(true);
     const out = Object.values(all).map((s) => apply(s)).join("\n");
-    for (const slot of features.flatMap((f) => f.slots)) expect(out).toContain(`("${slot}"`);
+    // The model picker is in a module these excerpts do not cover.
+    for (const slot of features.flatMap((f) => f.slots).filter((s) => s !== "modelPicker.options")) expect(out).toContain(`("${slot}"`);
   });
 });

@@ -135,13 +135,18 @@ export function slotResumeLayout(src: string): string | null {
   // 2.1.332: the dialog is `L=r(N_,{color:"permission",children:[h,u]}),m[3]=u,m[4]=h,`.
   // 2.1.335: the Pane has no color prop (its rule's color comes from context), so the same
   // call is `I=r(hS,{children:[h,u]}),m[3]=u,m[4]=h,`.
-  swap(
-    re(`(ID\\(ID,\\{)(?:color:"permission",)?(children:\\[(ID),(ID)\\]\\}\\))(?=,ID\\[\\d+\\]=\\4,ID\\[\\d+\\]=\\3,)`),
-    "resume dialog",
-    (_, head, tail) => `${head}...__claudeSkin.props("resume.dialog",{color:"permission"}),${tail}`,
-  );
-  // `ge=ps(Ge())`, in the component's first `let`: the modal's size from the terminal's.
-  const viewport = re(`(?<=\\}=ID\\(\\),)(ID)=(ID)\\((ID)\\(\\)\\),(ID=ID\\(\\),ID=ID\\(null\\),[^;]{0,100}?===void 0\\?)\\1\\.columns:`);
+  // 2.1.337: the picker draws the shared Dialog, `e(Ve,{onCancel:()=>v?.(),exitOnCtrlCD:…`, with no color.
+  const dialog337 = re(`(ID\\(ID,\\{)(onCancel:\\(\\)=>ID\\?\\.\\(\\),exitOnCtrlCD:)`);
+  if (dialog337.test(out))
+    swap(dialog337, "resume dialog", (_, head, tail) => `${head}...__claudeSkin.props("resume.dialog",{}),${tail}`);
+  else
+    swap(
+      re(`(ID\\(ID,\\{)(?:color:"permission",)?(children:\\[(ID),(ID)\\]\\}\\))(?=,ID\\[\\d+\\]=\\4,ID\\[\\d+\\]=\\3,)`),
+      "resume dialog",
+      (_, head, tail) => `${head}...__claudeSkin.props("resume.dialog",{color:"permission"}),${tail}`,
+    );
+  // `ge=ps(Ge())`, in the component's first `let`. 2.1.337: `Te=Gs(ze()),xe=Al(),Ie=_e(dy),…,lt=x===void 0?Te.columns:x`.: the modal's size from the terminal's.
+  const viewport = re(`(?<=\\}=ID\\(\\),)(ID)=(ID)\\((ID)\\(\\)\\),(ID=ID\\(\\),ID=ID\\((?:null|ID)\\),[^;]{0,200}?===void 0\\?)\\1\\.columns:`);
   const size = must(out, viewport, "resume viewport")[1] as string;
   swap(viewport, "resume viewport", (_, modal, sized, terminal, mid) =>
     `__csRsTerm=${terminal}(),${modal}=${sized}(__csRsTerm),${mid}__claudeSkin.value("resume.columns",${modal}.columns,{terminal:__csRsTerm.columns}):`,
@@ -170,6 +175,18 @@ export function slotResumeLayout(src: string): string | null {
 export function slotResumeHints(src: string): string | null {
   if (!isPicker(src)) return null;
   if (src.includes('__claudeSkin.value("resume.label",')) return src;
+  // 2.1.337: the picker lists its hints as `{on,hint}` items for a shared
+  // hint row, which takes no formats, italics or row props. Only the toggle
+  // labels and the close hint are left to expose.
+  if (src.includes(',hint:"close"}]}),')) {
+    let out = each(src, re(`ID\\?"only show current (?:repo|branch|worktree)":"show all (?:projects|branches|worktrees)"`), 3, "resume toggle hints", (all) =>
+      `__claudeSkin.value("resume.label",${all})`,
+    );
+    out = each(out, re(`(\\{on:ID,hint:"close")\\}\\]\\}\\),`), 1, "resume close hint", (_, head) =>
+      `${head},...__claudeSkin.props("resume.closeHint",{})}]}),`,
+    );
+    return out;
+  }
   const ctrl = must(src, re(`var (ID)=\\{format:\\{modCase:"title",charCase:"upper"\\}\\}`), "resume ctrl format")[1] as string;
   let out = src;
   const swap = (r: RegExp, n: number, what: string, fn: (...m: string[]) => string): void => {
@@ -216,6 +233,19 @@ export function logicSearchFill(src: string): string | null {
     `${flag}=!!__csF||(${all.slice(flag.length + 1, -1)}),`,
   );
   const offsets = re(`,(ID)=(ID)\\?2:0,(ID)=(ID&&!ID\\?1:0),(ID)=\\2\\?1:\\3,`);
+  // 2.1.337: no column offset; the caret line is `top+pos.line`, and the
+  // boxes pad top and bottom apart, so the filled bar sets both.
+  if (!offsets.test(out)) {
+    out = each(out, re(`(const ID=)(ID)(\\+(ID)\\.line,)`), 1, "search box caret line", (_, head, top, tail) =>
+      `${head}(__csF?__csF.paddingY??0:${top})${tail}`,
+    );
+    out = each(out, re(`(\\{line:ID,column:)(ID\\.column),`), 1, "search box caret column", (_, head, col) =>
+      `${head}${col}+(__csF?__csF.paddingX??0:0),`,
+    );
+    return each(out, re(`paddingTop:(ID),paddingBottom:(ID),width:`), 2, "search boxes", (_, top, bottom) =>
+      `...(__csF?{...__csF,paddingTop:__csF.paddingY??0,paddingBottom:__csF.paddingY??0}:{paddingTop:${top},paddingBottom:${bottom}}),width:`,
+    );
+  }
   out = each(out, offsets, 1, "search box caret", (_, col, framed, pad, padExpr, line) =>
     `,${col}=${framed}?2:__csF?__csF.paddingX??0:0,${pad}=${padExpr},${line}=${framed}?1:__csF?__csF.paddingY??0:${pad},`,
   );
@@ -224,10 +254,38 @@ export function logicSearchFill(src: string): string | null {
 }
 
 /**
- * `value` slot `list.stripe`, ctx `{ index }`: the fill behind a compact list
- * option that has `stripe` set. `index` is the row's place in the whole list,
- * from 1, so the stripes stay put while the list scrolls. Stock is undefined,
- * no fill; no stock option sets `stripe`.
+ * `props` slot `modelPicker.options`, stock `{ options }`, ctx
+ * `{ focusedValue }`: add a subtle stripe to each model row and mark the
+ * keyboard-focused row for a stronger fill.
+ */
+export function slotModelPickerOptions(src: string): string | null {
+  if (src.includes('__claudeSkin.props("modelPicker.options",')) return src;
+  if (!src.includes('"Select model"')) return null;
+  const picker = one(
+    src,
+    re("function " + id + "\\(\\{initial:" + id + ",sessionModel:" + id + ",onSelect:" + id + ",onSetDefault:" + id),
+    "model picker",
+  );
+  if (!picker) return null;
+  const focused = one(src, re("\\[(" + id + ")," + id + "," + id + "\\]=" + id + "\\(" + id + "\\),\\[" + id + "\\]=" + id + "\\(\\{current:"), "model picker focus");
+  const options = one(src, re("options:(" + id + "),columnSizingOptions:"), "model picker options");
+  if (!focused || !options) throw new Error("model picker: option props not found");
+  const anchor = "options:" + options[1] + ",columnSizingOptions:";
+  const hit = one(src, new RegExp(escape(anchor)), "model picker option props");
+  if (!hit) throw new Error("model picker: option props not found");
+  const replacement =
+    '...__claudeSkin.props("modelPicker.options",{options:' +
+    options[1] +
+    "},{focusedValue:" +
+    focused[1] +
+    "}),columnSizingOptions:";
+  return src.replace(anchor, replacement);
+}
+
+/**
+ * `value` slot `list.stripe`, ctx `{ index, modelPickerFocus }`: fill behind a
+ * compact list option that has `stripe` set. `index` is the row's place in the
+ * whole list, from 1, so stripes stay put while the list scrolls.
  */
 export function slotListStripes(src: string): string | null {
   if (src.includes('__claudeSkin.value("list.stripe",')) return src;
@@ -242,13 +300,26 @@ export function slotListStripes(src: string): string | null {
   if (box === undefined) throw new Error("list option: Box not found");
   const at = m.index as number;
   const row =
-    `${head}((__el)=>${opt}.stripe?${jsxs}(${box},{width:"100%",backgroundColor:__claudeSkin.value("list.stripe",void 0,{index:${index}}),children:[__el]},__el.key):__el)(${el})}`;
+    head +
+    "((__el)=>" +
+    opt +
+    ".stripe?" +
+    jsxs +
+    "(" +
+    box +
+    ',{width:"100%",backgroundColor:__claudeSkin.value("list.stripe",void 0,{index:' +
+    index +
+    ",modelPickerFocus:" +
+    opt +
+    ".__csModelPickerFocus}),children:[__el]},__el.key):__el)(" +
+    el +
+    ")}";
   return src.slice(0, at) + row + src.slice(at + all.length);
 }
 
 // slotResumeLabels before slotResumeRows, whose title anchor is the label
 // helper's last line, which slotResumeLabels leaves as it was.
-export const patches = [slotResumeLabels, slotResumeRows, slotResumeLayout, slotResumeHints, logicTreeStripes, logicSearchFill, slotListStripes];
+export const patches = [slotResumeLabels, slotResumeRows, slotResumeLayout, slotResumeHints, logicTreeStripes, logicSearchFill, slotModelPickerOptions, slotListStripes];
 
 export const features: Feature[] = [
   {
@@ -278,6 +349,7 @@ export const features: Feature[] = [
       "resume.typeHint",
       "resume.hintRow",
       "resume.hintRows",
+      "modelPicker.options",
       "list.stripe",
     ],
   },

@@ -12,7 +12,7 @@ export function rewrite(src: string, marker: string, re: RegExp, fn: (...m: any[
 // flexDirection prop. Builds rename it (2.1.323 had "s", 2.1.332 has "g").
 export function boxName(src: string): string | undefined {
   const counts = new Map<string, number>();
-  for (const [, name] of src.matchAll(new RegExp(`(?<![$\\w])[er]\\((${id}),\\{flexDirection:`, "g")))
+  for (const [, name] of src.matchAll(new RegExp(`(?<![$\\w])[$\\w]\\((${id}),\\{flexDirection:`, "g")))
     counts.set(name as string, (counts.get(name as string) ?? 0) + 1);
   return [...counts].sort((a, b) => b[1] - a[1])[0]?.[0];
 }

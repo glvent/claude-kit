@@ -45,12 +45,13 @@ export function slotRender(src: string): string | null {
  */
 export function slotPromptAbove(src: string): string | null {
   if (src.includes('__claudeSkin.fill("prompt.above",')) return src;
-  if (!src.includes(".AbovePromptSite,{")) return null;
+  if (!src.includes(",onHoldsBandChange:")) return null;
   const head = one(src, re(`function ID\\(ID\\)\\{let ID=ID\\(\\d+\\),\\{slot:ID,turn:ID,transcript:ID,draft:(ID),submit:ID,scope:ID\\}=ID`), "prompt band");
   if (!head) return null;
   const draft = head[1] as string;
   const at = head.index as number;
-  const site = re(`(ID)\\(ID\\.AbovePromptSite,\\{survey:ID,working:ID,setInputValue:${draft.replace(/\$/g, "\\$")}\\.replaceValue,onHoldsBandChange:ID\\}\\)`, "g");
+  // 2.1.337 draws the site's component directly: `e(z9e,{survey:io,…})`.
+  const site = re(`(ID)\\((?:ID\\.AbovePromptSite|ID),\\{survey:ID,working:ID,setInputValue:${draft.replace(/\$/g, "\\$")}\\.replaceValue,onHoldsBandChange:ID\\}\\)`, "g");
   const rest = src.slice(at);
   const found = [...rest.matchAll(site)];
   if (found.length !== 1) throw new Error(`prompt band: expected one AbovePromptSite, found ${found.length}`);

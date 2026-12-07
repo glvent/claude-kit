@@ -82,8 +82,18 @@ export function slotCompactNotice(src: string): string | null {
  */
 export function logicCompactPercent(src: string): string | null {
   if (src.includes("auto_compact_left_percentage:")) return src;
-  const out = one(src, re(`context_window:ID\\(ID,ID\\),exceeds_200k_tokens:`), "compact percent");
+  const out = one(src, re(`context_window:(ID)\\((ID),(ID)(?:,(ID))?\\),exceeds_200k_tokens:`), "compact percent");
   if (!out) return null;
+  // 2.1.337: the builder passes the auto-compact window as a third argument
+  // (undefined when auto-compact is off) and the helpers moved to another
+  // module, so the field reuses the builder's own percentages.
+  if (out[4] !== undefined) {
+    const [, build, usage, size, window] = out;
+    const field =
+      `...(${window}!==void 0&&${usage}?{auto_compact_left_percentage:${build}(${usage},${size},${window}).remaining_percentage}:{}),`;
+    const at = out.index as number;
+    return src.slice(0, at) + field + src.slice(at);
+  }
   const pick = (name: string, r: RegExp): string => {
     const hit = src.match(r)?.[1];
     if (hit === undefined) throw new Error(`compact percent: ${name} not found`);

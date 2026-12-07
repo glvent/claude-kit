@@ -47,9 +47,10 @@ export function slotMarkdownCode(src: string): string | null {
   if (src.includes('__claudeSkin.value("markdown.codespan",')) return src;
   // 2.1.332: 'case"codespan":{let c=As("permission",t)(e.text);if(!(f||o?.type==="link"' ... 'return c}case"em"'
   // 2.1.335: 'case"codespan":{let c=Qs("permission",t)(e.text),p=u||o?.type==="link"||' ... 'return c}case"em"'
+  // 2.1.337: 'let c=ci("permission",t)(e.text),d="pathsOnly"in e&&e.pathsOnly===!0,h=u||o?.type==="link"||'
   const m = one(
     src,
-    re(`(case"codespan":\\{let (ID)=ID\\("permission",ID\\)\\((ID)\\.text\\)(?:;if\\(!\\(|,ID=)(ID)\\|\\|(ID)\\?\\.type==="link"[^]*?)return \\2\\}case"em"`),
+    re(`(case"codespan":\\{let (ID)=ID\\("permission",ID\\)\\((ID)\\.text\\)(?:;if\\(!\\(|,(?:ID="pathsOnly"in ID&&ID\\.pathsOnly===!0,)?ID=)(ID)\\|\\|(ID)\\?\\.type==="link"[^]*?)return \\2\\}case"em"`),
     "markdown codespan",
   );
   if (!m) return null;

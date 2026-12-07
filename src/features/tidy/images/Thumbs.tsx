@@ -3,7 +3,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { Box, Image, cellPixels } from "@host";
 import { color } from "../../../tokens/color.ts";
+import { claim } from "../click.ts";
 import { type Pic, hidden, pics } from "./files.ts";
+import { showImage, useShownImage } from "./Viewer.tsx";
 
 const IMAGE_REF = /\[Image #(\d+)\]/g;
 const MAX_PER_ROW = 6;
@@ -18,9 +20,12 @@ export const imageNumbers = (text: string): number[] => {
   return [...seen].slice(0, MAX_PER_ROW);
 };
 
-/** One bordered thumbnail; the pointer lights the border. */
+/** One bordered thumbnail; the pointer lights the border, and a click opens it in the viewer. */
 function Thumb({ pic, scope }: { pic: Pic; scope: string }) {
   const [isHover, setHover] = useState(false);
+  // While the viewer is open, the thumbnail keeps its place but draws no pixels,
+  // since the terminal would draw them over the viewer's backdrop.
+  const isCovered = useShownImage() !== null;
   return (
     <Box
       borderStyle="round"
@@ -28,8 +33,13 @@ function Thumb({ pic, scope }: { pic: Pic; scope: string }) {
       borderDimColor={!isHover}
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
+      onClick={claim(() => showImage(pic))}
     >
-      <Image plugin="tidy" elementKey={`${scope}-img`} source={{ file: pic.path, format: "png" }} columns={pic.columns} rows={pic.rows} alt={`[Image #${pic.n}]`} />
+      {isCovered ? (
+        <Box width={pic.columns} height={pic.rows} />
+      ) : (
+        <Image plugin="tidy" elementKey={`${scope}-img`} source={{ file: pic.path, format: "png" }} columns={pic.columns} rows={pic.rows} alt={`[Image #${pic.n}]`} />
+      )}
     </Box>
   );
 }

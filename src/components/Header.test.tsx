@@ -32,15 +32,14 @@ afterEach(() => {
 });
 
 describe("Header", () => {
-  it("draws two rows with the breadcrumb on the first one", async () => {
+  it("draws one row with the breadcrumb", async () => {
     fake.title = "Fix login";
     fake.branch = "main";
     const app = mount(idle().store);
     await tick(0);
     const r = rows(app.lastFrame());
-    expect(r).toHaveLength(2);
-    expect(r[0]?.trimEnd()).toBe(" project › Fix login │ main");
-    expect(r[1]?.trim()).toBe("");
+    expect(r).toHaveLength(1);
+    expect(r[0]?.trimEnd()).toMatch(/^ project › Fix login │ \S main$/u);
     app.unmount();
   });
 
@@ -50,13 +49,13 @@ describe("Header", () => {
     setPr({ number: 42, url: "https://github.com/o/r/pull/42", reviewState: "pending" });
     const app = mount(idle().store);
     await tick(0);
-    expect(rows(app.lastFrame())[0]?.trimEnd()).toBe(" project › Fix login │ main · PR #42");
+    expect(rows(app.lastFrame())[0]?.trimEnd()).toMatch(/^ project › Fix login │ \S main · PR #42$/u);
     setPr(null);
     await tick(0);
-    expect(rows(app.lastFrame())[0]?.trimEnd()).toBe(" project › Fix login │ main");
+    expect(rows(app.lastFrame())[0]?.trimEnd()).toMatch(/^ project › Fix login │ \S main$/u);
     setPr({ number: 7, url: "https://gitlab.com/o/r/-/merge_requests/7", kind: "mr" });
     await tick(0);
-    expect(rows(app.lastFrame())[0]?.trimEnd()).toBe(" project › Fix login │ main · MR !7");
+    expect(rows(app.lastFrame())[0]?.trimEnd()).toMatch(/^ project › Fix login │ \S main · MR !7$/u);
     app.unmount();
   });
 
@@ -140,7 +139,7 @@ describe("Header", () => {
     await tick(4999);
     expect(rows(app.lastFrame())[0]).toContain("First");
     await tick(1);
-    expect(rows(app.lastFrame())[0]).toContain("Second │ dev");
+    expect(rows(app.lastFrame())[0]).toMatch(/Second │ \S dev/u);
     app.unmount();
   });
 
@@ -159,16 +158,15 @@ describe("Header", () => {
       const app = mount(idle().store);
       await tick(0);
       expect(lastTree()).toEqual([
-        { type: "Box", depth: 0, props: { flexDirection: "column", width: "100%", height: 2 } },
+        { type: "Box", depth: 0, props: { flexDirection: "column", width: "100%", height: 1 } },
         { type: "Box", depth: 1, props: { flexDirection: "row", paddingLeft: 1, width: "100%", height: 1 } },
         { type: "Text", depth: 2, props: { wrap: "truncate-end" } },
         { type: "Text", depth: 3, props: { color: "inactive" }, text: "project" },
         { type: "Text", depth: 3, props: { dimColor: true }, text: " › " },
         { type: "Text", depth: 3, props: {} },
         { type: "Text", depth: 4, props: { bold: true, color: "claude" }, text: "Fix login" },
-        { type: "Text", depth: 3, props: { color: "subtle" }, text: " │ " },
+        { type: "Text", depth: 3, props: { color: "subtle" }, text: " │ \u{104278} " },
         { type: "Text", depth: 3, props: { color: "text" }, text: "main" },
-        { type: "Box", depth: 1, props: { height: 1 } },
       ]);
       app.unmount();
     });

@@ -25,6 +25,8 @@ export const color = {
   // The prompt's bar, drawn behind a sent message.
   promptBackground: key("userMessageBackground"),
   promptBackgroundHover: key("userMessageBackgroundHover"),
+  // A hovered row of the agents list: between the prompt bar and the section's own background.
+  agentRowHover: fixed("#282828"),
   // The input's chevron and cursor, and the chevron of a sent prompt.
   promptChevron: fixed("#f0a84a"),
   promptCursor: fixed("#f0a84a"),
@@ -39,6 +41,8 @@ export const color = {
   replyBullet: key("inactive"),
   // The stripe on a /resume row.
   resumeStripe: key("composerSidebarBackground"),
+  // The keyboard-focused model in the model picker.
+  modelPickerFocus: key("selectionBg"),
   // The panel behind a reply line that is only inline code, such as a
   // `! command` to run: the background of a sent `!` bash row.
   codePanel: key("bashMessageBackgroundColor"),
@@ -56,6 +60,21 @@ export const color = {
   // An image thumbnail's border, then under the pointer.
   thumbBorder: key("subtle"),
   thumbBorderHover: fixed("#ffffff"),
+  // The open image's dialog: its title, its size and the close mark.
+  viewerTitle: key("text"),
+  viewerHint: key("subtle"),
+  viewerClose: key("inactive"),
+  // The screen behind the dialog darkens toward the scrim and keeps a share
+  // of its own color; text in the default color turns scrim text. The
+  // dialog's fill is the scrim too, so it has no edge.
+  viewerScrim: fixed("#0a0a0a"),
+  viewerScrimText: fixed("#4a4a4a"),
+  // Text in the default color, as the blurred picture of the screen behind
+  // the dialog draws it before it darkens toward the scrim.
+  viewerBlurText: fixed("#c8c8c8"),
+  // The text of a color drawn on its own color: dark on light colors, light on dark ones.
+  swatchDark: fixed("#181818"),
+  swatchLight: fixed("#ffffff"),
   // The effort border and effort hints.
   effortLow: key("cyan_FOR_SUBAGENTS_ONLY"),
   effortMedium: key("blue_FOR_SUBAGENTS_ONLY"),

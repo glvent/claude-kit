@@ -18,7 +18,6 @@ export const header = ({ tabs = true }: { tabs?: boolean } = {}): BundleFeature 
     "gitBranch",
     "useStore",
     "useAppState",
-    "PrLink",
   ],
   fill: { header: tabs ? Header : (props: Parameters<typeof Header>[0]) => <Header {...props} tabs={false} /> },
   // The slot's height and the component's height read the same token.

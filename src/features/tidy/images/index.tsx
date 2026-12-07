@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { Box, type Store, useStore, useTerminalSize } from "@host";
 import type { BundleFeature } from "../../feature.ts";
 import { Thumbs } from "./Thumbs.tsx";
+import { Viewer, dimWhileShown } from "./Viewer.tsx";
 
 type Draft = { value: string };
 
@@ -22,9 +23,10 @@ export function AboveThumbs({ draft, stock }: AboveProps) {
   );
 }
 
-/** Thumbnails of the `[Image #N]` a prompt draft refers to, above the prompt bar. */
+/** Thumbnails of the `[Image #N]` a prompt draft refers to, above the prompt bar; a clicked one opens large over the dimmed screen. */
 export const tidyImages = (): BundleFeature => ({
   name: "tidyImages",
   host: ["jsx", "jsxs", "Box", "Text", "useStore", "useTerminalSize", "sessionId"],
-  fill: { "prompt.above": AboveThumbs },
+  fill: { "prompt.above": AboveThumbs, overlay: Viewer },
+  value: { "screen.dim": dimWhileShown },
 });

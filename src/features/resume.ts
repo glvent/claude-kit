@@ -113,9 +113,24 @@ export const resume = (): BundleFeature => ({
     "resume.ctrlFormat": () => ({ format: { style: "compact", charCase: "upper" }, terse: true }),
     "resume.label": (stock) => LABELS[stock as string] ?? stock,
     "resume.hintRows": (stock) => (stock as number) + 1,
-    "list.stripe": (_, ctx) => ((ctx as { index: number }).index % 2 === 0 ? color.resumeStripe : undefined),
+    "list.stripe": (_, ctx) => {
+      const { index, modelPickerFocus } = ctx as { index: number; modelPickerFocus?: boolean };
+      return modelPickerFocus ? color.modelPickerFocus : index % 2 === 0 ? color.resumeStripe : undefined;
+    },
   },
   props: {
+    "modelPicker.options": (stock, ctx) => {
+      const options = (stock as { options: { value: string; [key: string]: unknown }[] }).options;
+      const { focusedValue } = ctx as { focusedValue?: string | null };
+      return {
+        ...(stock as object),
+        options: options.map((option) => ({
+          ...option,
+          stripe: true,
+          __csModelPickerFocus: option.value === focusedValue,
+        })),
+      };
+    },
     "resume.row": (_, ctx) => ({ stripe: true, label: row(ctx as Row) }),
     "resume.dialog": (stock) => ({ ...(stock as object), insetX: 0 }),
     "resume.frame": (stock, ctx) => {

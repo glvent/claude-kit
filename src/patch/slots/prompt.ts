@@ -117,10 +117,10 @@ export function slotModeIcon(src: string): string | null {
   if (box === undefined) throw new Error("mode icon: Box not found");
   const helpers =
     `function __csModeSel(a){return a.toolPermissionContext.mode}` +
-    `function __csModeIcon(m){return __claudeSkin.value("mode.icon","",{mode:m,symbol:${symbol}(m)})}` +
-    `function __VnModeLead(p){let m=${hook}(__csModeSel),s=__csModeIcon(m);` +
-    `return s?${jsxs}(${box},{flexShrink:0,alignSelf:"stretch",noSelect:"from-left-edge",children:[${jsxs}(${text},{"aria-hidden":!0,color:${color}(m),children:[s," "]}),p.children]}):p.children}` +
-    `function __csModeWidth(){let m=${hook}(__csModeSel),s=__csModeIcon(m);return s?[...s].length+1:0}`;
+    `function __csModeIcon(__csMode){return __claudeSkin.value("mode.icon","",{mode:__csMode,symbol:${symbol}(__csMode)})}` +
+    `function __VnModeLead(__csProps){let __csMode=${hook}(__csModeSel),__csIcon=__csModeIcon(__csMode);` +
+    `return __csIcon?${jsxs}(${box},{flexShrink:0,alignSelf:"stretch",noSelect:"from-left-edge",children:[${jsxs}(${text},{"aria-hidden":!0,color:${color}(__csMode),children:[__csIcon," "]}),__csProps.children]}):__csProps.children}` +
+    `function __csModeWidth(){let __csMode=${hook}(__csModeSel),__csIcon=__csModeIcon(__csMode);return __csIcon?[...__csIcon].length+1:0}`;
   const [, jsx, rest] = prefix as unknown as [string, string, string];
   // Back to front, so each match's index still holds.
   const edits = [

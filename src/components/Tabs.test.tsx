@@ -5,6 +5,7 @@ import { click, createStore, fake, press, resetHost } from "../host/testing.tsx"
 import { header as headerFeature } from "../features/header.tsx";
 import { tabs as tabsFeature } from "../features/tabs.ts";
 import { Header, headerHeight } from "./Header.tsx";
+import { glyph } from "../tokens/glyph.ts";
 import { Tabs, ownJob, sessionTabs, switchMessage, switchTarget, tabKey, tabsShown } from "./Tabs.tsx";
 
 const settle = () => new Promise<void>((r) => setImmediate(r));
@@ -99,11 +100,11 @@ describe("Tabs", () => {
     app.unmount();
   });
 
-  it("puts a dot before a busy or waiting session", async () => {
+  it("puts an icon before a busy or waiting session", async () => {
     fake.live = [bg("aaaa1111", 1, { name: "build", status: "busy" }), bg("bbbb2222", 2, { name: "ask", status: "waiting" })];
     const app = render(<Tabs job="bbbb2222" />);
     await tick(0);
-    expect(rows(app.lastFrame())[0]?.trimEnd()).toBe("  1 ● build   2 ● ask");
+    expect(rows(app.lastFrame())[0]?.trimEnd()).toBe(`  1 ${glyph.tabBusy} build   2 ${glyph.tabWaiting} ask`);
     app.unmount();
   });
 
@@ -195,41 +196,41 @@ describe("Header with tabs", () => {
     asWorker("bbbb2222");
     fake.title = "Fix login";
     fake.live = [bg("aaaa1111", 1, { name: "other" }), bg("bbbb2222", 2, { name: "Fix login" })];
-    expect(headerHeight()).toBe(3);
+    expect(headerHeight()).toBe(2);
     const app = render(<Header turn={idle()} stock={() => null} />);
     await tick(0);
     const r = rows(app.lastFrame());
-    expect(r).toHaveLength(3);
+    expect(r).toHaveLength(2);
     expect(r[0]?.trimEnd()).toBe("  1 other   2 Fix login");
     expect(r[1]?.trimEnd()).toBe(" project › Fix login");
     app.unmount();
   });
 
   it("adds the tabs row in a plain session too", () => {
-    expect(headerHeight()).toBe(3);
+    expect(headerHeight()).toBe(2);
   });
 
   it("leaves the row out when the header feature turns tabs off", async () => {
     const off = headerFeature({ tabs: false });
-    expect((off.value?.["header.rows"] as () => number)()).toBe(2);
-    expect((headerFeature().value?.["header.rows"] as () => number)()).toBe(3);
+    expect((off.value?.["header.rows"] as () => number)()).toBe(1);
+    expect((headerFeature().value?.["header.rows"] as () => number)()).toBe(2);
     fake.title = "Fix login";
     fake.live = [bg("aaaa1111", 1, { name: "other" })];
     const Fill = off.fill?.header as typeof Header;
     const app = render(<Fill turn={idle()} stock={() => null} />);
     await tick(0);
     const r = rows(app.lastFrame());
-    expect(r).toHaveLength(2);
+    expect(r).toHaveLength(1);
     expect(r[0]?.trimEnd()).toBe(" project › Fix login");
     app.unmount();
   });
 
   it("is the plain header without the bindings", () => {
     fake.sessions = false;
-    expect(headerHeight()).toBe(2);
+    expect(headerHeight()).toBe(1);
     asWorker();
     fake.sessions = false;
-    expect(headerHeight()).toBe(2);
+    expect(headerHeight()).toBe(1);
   });
 });
 

@@ -47,6 +47,12 @@ export type BoxProps = {
   borderDimColor?: boolean;
   /** A theme key, or a literal color when the token is a flagged exception. */
   backgroundColor?: string;
+  /** Keeps the engine's floating layers, such as images, from drawing over the box. */
+  opaque?: boolean;
+  /** Keeps the box's cells out of a text selection. "from-left-edge" also covers the cells to its left. */
+  noSelect?: boolean | "from-left-edge";
+  /** Gets the box's engine node on mount and null on unmount. Keep one callback across renders. */
+  ref?: (node: unknown) => void;
   /** Fires on a left click inside the box, when the host tracks the mouse. */
   onClick?: (event: ClickEvent) => void;
   /** Fire as the pointer enters and leaves the box, when the host tracks the mouse. */
@@ -60,7 +66,8 @@ export type ImageProps = {
   /** Scopes the image's terminal id. */
   plugin: string;
   elementKey?: string;
-  source: { file: string; format: "png" | "jpeg" | "gif" | "webp" };
+  /** A file, or RGBA pixels in base64: width times height times 4 bytes, at most 2 MiB and 2048 a side. */
+  source: { file: string; format: "png" | "jpeg" | "gif" | "webp" } | { rgba: string; width: number; height: number };
   columns: number;
   rows: number;
   alt: string;
@@ -130,7 +137,7 @@ export type AttachRequests = {
 };
 
 /** The modifiers of a key, as the host's input parser reports them. */
-export type InputKey = { meta?: boolean; ctrl?: boolean; shift?: boolean };
+export type InputKey = { meta?: boolean; ctrl?: boolean; shift?: boolean; escape?: boolean };
 
 export type Host = {
   Box(props: BoxProps): ReactNode;
