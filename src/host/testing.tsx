@@ -1,9 +1,9 @@
 // `@host` under Vitest: Box and Text on npm ink, and fakes the tests control.
 import { Box as InkBox, Text as InkText } from "ink";
 import { createContext, useContext, useEffect, useRef, useSyncExternalStore } from "react";
-import type { AppState, AttachRequests, BoxProps, ClickEvent, Host, InputKey, LiveSession, PrStatus, Store, TextProps } from "./types.ts";
+import type { AppState, AttachRequests, BoxProps, ClickEvent, Host, InputKey, LiveSession, PrStatus, QueuedCommand, Store, TextProps } from "./types.ts";
 
-export type { AppState, AttachRequests, BoxProps, ClickEvent, ImageProps, InputKey, LiveSession, PrLinkProps, PrStatus, Store, TextProps, TurnState } from "./types.ts";
+export type { AppState, AttachRequests, BoxProps, ClickEvent, ImageProps, InputKey, LiveSession, PrLinkProps, PrStatus, QueuedCommand, Store, TextProps, TurnState } from "./types.ts";
 
 export type Recorded = {
   type: "Box" | "Text" | "Image";
@@ -98,6 +98,8 @@ type Fakes = {
   attached: string[] | null;
   /** One cell's size in pixels, or undefined before the terminal reports it. */
   cellPixels: { width: number; height: number } | undefined;
+  /** The text `runCommand` got, in order. Null: the queue is unbound. */
+  commands: string[] | null;
 };
 
 const initial = (): Fakes => ({
@@ -115,6 +117,7 @@ const initial = (): Fakes => ({
   preInput: new Set(),
   attached: [],
   cellPixels: undefined,
+  commands: [],
 });
 
 /** Set these before rendering, or between steps. */
@@ -169,6 +172,11 @@ export const fireTitleChange = () => fake.listeners.forEach((l) => l());
 export const useTerminalSize: Host["useTerminalSize"] = () => ({ rows: fake.rows, columns: fake.columns });
 export const sessionId: Host["sessionId"] = () => fake.id;
 export const cellPixels = () => fake.cellPixels;
+export const runCommand = (text: string): boolean => {
+  if (!fake.commands) return false;
+  fake.commands.push(text);
+  return true;
+};
 export const sessionTitle: Host["sessionTitle"] = () => fake.title;
 export const onTitleChange: Host["onTitleChange"] = (listener) => {
   fake.listeners.add(listener);

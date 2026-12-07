@@ -13,9 +13,16 @@ const boundBy = (patched: string): Record<string, string> =>
     [...patched.matchAll(/Object\.defineProperty\(globalThis\.__claudeSkinHost\?\?=\{\},"(\w+)",\{get:\(\)=>([$\w]+),/g)].map((m) => [m[1], m[2]]),
   );
 
+// The finders added after 2.1.335, cut from 2.1.337.
+const captured337 = JSON.parse(fs.readFileSync(new URL("../fixtures/host/2.1.337.json", import.meta.url), "utf8")) as {
+  bindings: Record<string, Captured>;
+};
+// Each patch's latest excerpt that the 2.1.332 set lacks.
+const everyCapture: Record<string, Captured> = { ...captured337.bindings, ...captured.bindings };
+
 describe("host binding finders on 2.1.332", () => {
   it("has a captured excerpt for every patch", () => {
-    expect(Object.keys(captured.bindings).sort()).toEqual(patches.map((p) => p.name).sort());
+    expect(Object.keys(everyCapture).sort()).toEqual(patches.map((p) => p.name).sort());
   });
 
   for (const [name, c] of Object.entries(captured.bindings)) {
@@ -42,7 +49,7 @@ describe("host binding finders on 2.1.332", () => {
 
   it("each feature lists exactly the names its patches bind", () => {
     for (const f of features) {
-      const names = f.patches.flatMap((p) => Object.keys((captured.bindings[p] as Captured).bound));
+      const names = f.patches.flatMap((p) => Object.keys((everyCapture[p] as Captured).bound));
       expect([...names].sort(), f.name).toEqual([...(f.host ?? [])].sort());
       expect(f.unique, f.name).toBe(true);
     }
@@ -111,4 +118,20 @@ describe("host binding finders when the host changes", () => {
   it("skips a module where the literal is there and the shape is not", () => {
     expect(patch("hostTitleChange")("function a(e){return b().sessionTitleChanged.subscribe(e,1)}\nexport{a};\n")).toBeNull();
   });
+});
+
+describe("host binding finders on 2.1.337", () => {
+  for (const [name, c] of Object.entries(captured337.bindings)) {
+    it(`${name} binds ${Object.keys(c.bound).join(", ")}`, () => {
+      const patched = patch(name)(c.excerpt) as string;
+      expect(boundBy(patched)).toEqual(c.bound);
+      expect(patched.replace(/\/\*claude-skin:[^*]+\*\/;.*\n(?=export\{x\};\n$)/, "")).toBe(c.excerpt);
+    });
+
+    it(`${name} leaves other modules and its own result alone`, () => {
+      expect(patch(name)("var a=1;\nexport{a};\n")).toBeNull();
+      const patched = patch(name)(c.excerpt) as string;
+      expect(patch(name)(patched)).toBe(patched);
+    });
+  }
 });

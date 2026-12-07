@@ -167,3 +167,16 @@ export type Host = {
   /** The terminal's store. `cellPixels` is set once the terminal reports its cell size. */
   terminalStore(): { cellPixels?: { width: number; height: number } } | undefined;
 };
+  /** Adds a command to the input queue, as typing it does. */
+  enqueue(command: QueuedCommand): unknown;
+  /** The id of this session's main agent, which owns typed prompts. */
+  mainAgentId(): string;
+};
+
+/** A command in the input queue. `value` is the text as typed: one that starts with "/" runs as a slash command. */
+export type QueuedCommand = {
+  agentId: string;
+  mode: "prompt";
+  value: string;
+  priority: "now" | "next" | "later";
+  origin: { kind: "human" };

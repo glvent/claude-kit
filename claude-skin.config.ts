@@ -7,6 +7,7 @@ import { flow, flowMentions } from "./src/features/flow.ts";
 import { agentsHint, footerRow, interruptHint, modeLabel } from "./src/features/footer.ts";
 import { header } from "./src/features/header.tsx";
 import { insetMessages } from "./src/features/inset.ts";
+import { commandLinks } from "./src/features/links.ts";
 import { codePanel } from "./src/features/markdown.ts";
 import { compactNotice, effortHint, imageRow, panelMarker, pasteHint, promptOverlay, sessionBanner } from "./src/features/notices.ts";
 import { modeIcon, placeholder, promptBar } from "./src/features/prompt.ts";
@@ -57,6 +58,8 @@ export default defineConfig({
     flowMentions(),
     // After flow: its value slots chain, so the swatch adds to what flow drew.
     colorSwatch(),
+    // After flow too: it curls the hover underline of command links as well.
+    commandLinks(),
     insetMessages(),
     codePanel(),
     replyBullet(),

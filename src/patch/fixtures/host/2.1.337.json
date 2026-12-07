@@ -1,0 +1,15 @@
+{
+  "version": "2.1.337",
+  "bindings": {
+    "hostEnqueue": {
+      "module": "module 1021",
+      "excerpt": "var Lxa=(...e)=>Mm().recheckCommandQueue(...e),Nx=(...e)=>Mm().enqueue(...e),aii=(...e)=>Mm().enqueueReportingAdmission(...e),Ac=(...e)=>Mm().enqueuePendingNotification(...e);function x(){}\nexport{x};\n",
+      "bound": { "enqueue": "Nx" }
+    },
+    "hostMainAgent": {
+      "module": "module 39",
+      "excerpt": "function dt(){let e=m()?.sessionId;if(e)return Or(e);let t=n();return t.identity.mainAgentId(t.id)}function x(){}\nexport{x};\n",
+      "bound": { "mainAgentId": "dt" }
+    }
+  }
+}

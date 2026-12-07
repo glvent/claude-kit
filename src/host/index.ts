@@ -4,7 +4,7 @@
 import { createElement } from "react";
 import type { Host } from "./types.ts";
 
-export type { AppState, AttachRequests, BoxProps, ClickEvent, ImageProps, InputKey, LiveSession, PrLinkProps, PrStatus, Store, TextProps, TurnState } from "./types.ts";
+export type { AppState, AttachRequests, BoxProps, ClickEvent, ImageProps, InputKey, LiveSession, PrLinkProps, PrStatus, QueuedCommand, Store, TextProps, TurnState } from "./types.ts";
 
 const H = (globalThis as unknown as { __claudeSkinHost: Host }).__claudeSkinHost;
 
@@ -46,6 +46,18 @@ export const cellPixels = (): { width: number; height: number } | undefined => {
     return px && px.width > 0 && px.height > 0 ? px : undefined;
   } catch {
     return undefined;
+  }
+};
+/**
+ * Runs `text` as if the user typed it: a "/" command runs as a slash command,
+ * after the current turn. False when the queue is unbound.
+ */
+export const runCommand = (text: string): boolean => {
+  try {
+    H.enqueue({ agentId: H.mainAgentId(), mode: "prompt", value: text, priority: "next", origin: { kind: "human" } });
+    return true;
+  } catch {
+    return false;
   }
 };
 export const useTerminalSize: Host["useTerminalSize"] = () => H.useTerminalSize();

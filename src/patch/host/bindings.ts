@@ -233,6 +233,25 @@ const hostAttach = hostPatch("hostAttach", "host:attach", (src) => {
   return { useAttachRequests: m[2] as string };
 });
 
+// enqueue(command): adds a command to the input queue, as a typed prompt
+// does. Text that starts with "/" runs as a slash command.
+const hostEnqueue = hostPatch("hostEnqueue", "host:queue", (src) => {
+  if (!src.includes(".enqueueReportingAdmission(...e)")) return null;
+  const m = one(src, re(`,(ID)=\\(\\.\\.\\.e\\)=>(ID)\\(\\)\\.enqueue\\(\\.\\.\\.e\\),ID=\\(\\.\\.\\.e\\)=>\\2\\(\\)\\.enqueueReportingAdmission\\(`), "enqueue");
+  return m && { enqueue: m[1] as string };
+});
+
+// mainAgentId(): the id of this session's main agent, which owns typed prompts.
+const hostMainAgent = hostPatch("hostMainAgent", "host:queue", (src) => {
+  if (!src.includes(".identity.mainAgentId(")) return null;
+  const m = one(
+    src,
+    re(`function (ID)\\(\\)\\{let e=ID\\(\\)\\?\\.sessionId;if\\(e\\)return ID\\(e\\);let t=ID\\(\\);return t\\.identity\\.mainAgentId\\(t\\.id\\)\\}`),
+    "mainAgentId",
+  );
+  return m && { mainAgentId: m[1] as string };
+});
+
 export const patches = [
   hostReact,
   hostJsx,
@@ -252,6 +271,8 @@ export const patches = [
   hostAttach,
   hostImage,
   hostTerminalStore,
+  hostEnqueue,
+  hostMainAgent,
 ];
 
 // `unique`: a binding has one defining module. A second match would bind the wrong thing.
@@ -279,4 +300,5 @@ export const features: Feature[] = [
   { name: "host:attach", patches: ["hostAttach"], unique: true, host: ["useAttachRequests"] },
   { name: "host:image", patches: ["hostImage"], unique: true, host: ["Image"] },
   { name: "host:cellPixels", patches: ["hostTerminalStore"], unique: true, host: ["terminalStore"] },
+  { name: "host:queue", patches: ["hostEnqueue", "hostMainAgent"], unique: true, host: ["enqueue", "mainAgentId"] },
 ];
