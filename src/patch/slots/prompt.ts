@@ -131,6 +131,23 @@ export function slotModeIcon(src: string): string | null {
   return edits.reduce((s, e) => splice(s, e.m, e.text), src);
 }
 
+/**
+ * `gate` slot `prompt.banner`: the rules with a banner in them (the viewed
+ * agent, a tmux hint, the session's title) drawn in place of the bands. With
+ * the gate closed the prompt takes the bands' branch.
+ */
+export function slotPromptBanner(src: string): string | null {
+  if (src.includes('__claudeSkin.show("prompt.banner")')) return src;
+  if (!src.includes("{banner:")) return null;
+  const m = one(
+    src,
+    re(`if\\((ID)&&!(ID)\\)\\{(?=let ID;if\\([^)]*\\)ID=\\[ID,ID\\]\\.filter\\(Boolean\\)[^]{0,800}?\\{banner:\\1,columns:)`),
+    "prompt banner",
+  );
+  if (!m) return null;
+  return splice(src, m, `if(${m[1]}&&!${m[2]}&&__claudeSkin.show("prompt.banner")){`);
+}
+
 /** `value` slot `prompt.placeholder`: the "Try …" example in an empty input. */
 export function slotPlaceholder(src: string): string | null {
   // 2.1.335: the text moved into a built-in plugin, and the index is `Math.abs(hash)>>>8`.
@@ -143,14 +160,14 @@ export function slotPlaceholder(src: string): string | null {
 // slotPromptWrap before slotModeIcon, whose wrap anchor is its output.
 // slotModeIcon before slotPromptRow, which takes one of the module's
 // `Box(…,{flexDirection:` calls that boxName counts.
-export const patches = [slotPromptPointer, slotPromptBand, slotPromptWrap, slotModeIcon, slotPromptRow, slotPlaceholder];
+export const patches = [slotPromptPointer, slotPromptBand, slotPromptWrap, slotModeIcon, slotPromptRow, slotPlaceholder, slotPromptBanner];
 
 export const features: Feature[] = [
   {
     name: "promptBar",
-    patches: ["slotPromptPointer", "slotPromptBand", "slotPromptRow", "slotPromptWrap"],
+    patches: ["slotPromptPointer", "slotPromptBand", "slotPromptRow", "slotPromptWrap", "slotPromptBanner"],
     unique: true,
-    slots: ["prompt.pointer", "prompt.band", "prompt.row", "prompt.inset"],
+    slots: ["prompt.pointer", "prompt.band", "prompt.row", "prompt.inset", "prompt.banner"],
   },
   { name: "modeIcon", patches: ["slotModeIcon"], requires: ["promptBar"], unique: true, slots: ["mode.icon"] },
   { name: "placeholder", patches: ["slotPlaceholder"], unique: true, slots: ["prompt.placeholder"] },

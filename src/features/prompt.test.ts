@@ -9,6 +9,10 @@ describe("promptBar", () => {
     expect(f.gate?.["prompt.pointer"]?.(true, undefined)).toBe(false);
   });
 
+  it("keeps the bands when a banner would draw rules", () => {
+    expect(f.gate?.["prompt.banner"]?.(true, undefined)).toBe(false);
+  });
+
   it("fills each band, keeping only the stock border color, and leaves it out of a selection", () => {
     const stock = { borderColor: "promptBorder", borderStyle: undefined, borderLeft: false, borderRight: false, borderBottom: true };
     expect(f.props?.["prompt.band"]?.(stock, undefined)).toEqual({

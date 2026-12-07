@@ -13,12 +13,14 @@ type Fullscreen = { fullscreen: boolean };
  * the one unfilled row above it, and a one-row overlay sits in it. Fullscreen
  * keeps its stock rules. The bands are padding, so a mouse selection skips
  * them, and a selection started in the input row stops at the row's padding,
- * so it covers and copies only the input's text.
+ * so it covers and copies only the input's text. A banner (the viewed agent,
+ * a tmux hint, the session's title) would swap the bands for rules, so it is
+ * left out.
  */
 export const promptBar = (): BundleFeature => ({
   name: "promptBar",
   host: [],
-  gate: { "prompt.pointer": () => false },
+  gate: { "prompt.pointer": () => false, "prompt.banner": () => false },
   props: {
     "prompt.band": (stock) => ({
       borderColor: (stock as { borderColor?: string }).borderColor,

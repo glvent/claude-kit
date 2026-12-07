@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import fs from "node:fs";
-import { features, patches, slotModeIcon, slotPlaceholder, slotPromptBand, slotPromptPointer, slotPromptRow, slotPromptWrap } from "./prompt.ts";
+import { features, patches, slotModeIcon, slotPlaceholder, slotPromptBand, slotPromptBanner, slotPromptPointer, slotPromptRow, slotPromptWrap } from "./prompt.ts";
 
 // Text cut from around each anchor in Claude Code 2.1.332, with what the
 // legacy patches made of the same text.
@@ -99,6 +99,26 @@ describe("the prompt input slots", () => {
   });
 });
 
+// Claude Code 2.1.335: the banner's branch, after fullscreen's and before the bands'.
+const bannerExcerpt =
+  'return Dc}if(iS&&!nb){let cw;if(Xr[563]!==Uo||Xr[564]!==Zo)cw=[Uo,Zo].filter(Boolean),Xr[563]=Uo,Xr[564]=Zo,Xr[565]=cw;else cw=Xr[565];' +
+  'let gg=cw.join("  ");let wy=qv?ie(qv)+5:0;let sk=!Ks&&wy+ie(gg)+ie(iS.text)+5<=Or;' +
+  'pm=e(g,{underFloat:"rule",children:e(nqt,{banner:iS,columns:Or,fastModeTag:uw,startLabel:qv})})';
+
+describe("slotPromptBanner", () => {
+  const excerpt = bannerExcerpt;
+
+  it("gates the banner's branch", () => {
+    const out = slotPromptBanner(excerpt) as string;
+    expect(out).toBe(excerpt.replace("if(iS&&!nb){", 'if(iS&&!nb&&__claudeSkin.show("prompt.banner")){'));
+    expect(slotPromptBanner(out)).toBe(out);
+  });
+
+  it("is skipped without a banner", () => {
+    expect(slotPromptBanner(excerpt.replace("{banner:", "{other:"))).toBeNull();
+  });
+});
+
 describe("slotPlaceholder", () => {
   const { excerpt, legacy } = slots.slotPlaceholder;
 
@@ -121,7 +141,7 @@ describe("slotPlaceholder in 2.1.335", () => {
 
 describe("every prompt slot", () => {
   it("returns null elsewhere and its own result unchanged", () => {
-    const all = { ...slots, slotPromptRow: slots.slotPromptInput, slotPromptWrap: slots.slotPromptInput, slotModeIcon: slots.slotPromptInput };
+    const all = { ...slots, slotPromptRow: slots.slotPromptInput, slotPromptWrap: slots.slotPromptInput, slotModeIcon: slots.slotPromptInput, slotPromptBanner: { excerpt: bannerExcerpt } };
     for (const f of patches) {
       expect(f("let a=1;\nexport{a};\n")).toBeNull();
       const src = f === slotModeIcon ? (slotPromptWrap(all.slotModeIcon.excerpt) as string) : (all[f.name as keyof typeof all] as Cut).excerpt;
