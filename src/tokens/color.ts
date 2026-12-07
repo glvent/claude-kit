@@ -55,6 +55,31 @@ export const color = {
   // The panel behind a reply line that is only inline code, such as a
   // `! command` to run: the background of a sent `!` bash row.
   codePanel: key("bashMessageBackgroundColor"),
+  // Syntax colors for a fenced code block in a reply, by highlight.js scope:
+  // keywords; strings; numbers and literals such as true and null; function
+  // names; types and classes; built-ins such as console; properties and
+  // attributes; regular expressions; markup tag names and removed lines;
+  // comments, drawn italic too; text set back to plain, such as a template
+  // string's ${...}. Unscoped code keeps the terminal's own color.
+  codeKeyword: fixed("#bb9af7"),
+  codeString: fixed("#9ece6a"),
+  codeNumber: fixed("#ff9e64"),
+  codeFunction: fixed("#7aa2f7"),
+  codeType: fixed("#2ac3de"),
+  codeBuiltin: fixed("#7dcfff"),
+  codeProperty: fixed("#73daca"),
+  codeRegexp: fixed("#b4f9f8"),
+  codeTag: fixed("#f7768e"),
+  codeComment: fixed("#807e78"),
+  codePlain: fixed("#e6e4de"),
+  // A code block's language name above its code, and its line numbers.
+  codeLabel: fixed("#807e78"),
+  codeLineNumber: fixed("#6e6c66"),
+  // Inline code by kind: a shell command, a flag such as --cols. A function
+  // call, a type and a constant take the code block's function, type and
+  // number colors. Any other span keeps stock's color.
+  inlineCommand: fixed("#9ece6a"),
+  inlineFlag: fixed("#e0af68"),
   // The prompt bar's "!" icon in shell mode: stock's shell-mode accent.
   shellMode: key("bashBorder"),
   // The terminal's own background, which no theme names; fades blend toward it.

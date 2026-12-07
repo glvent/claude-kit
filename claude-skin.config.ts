@@ -16,6 +16,7 @@ import { quietReload } from "./src/features/quietReload.ts";
 import { resume } from "./src/features/resume.ts";
 import { colorSwatch } from "./src/features/swatch.ts";
 import { slashName, suggestions } from "./src/features/suggestions.ts";
+import { codeKinds, codeTheme } from "./src/features/syntax.ts";
 import { stickyPrompt } from "./src/features/sticky.ts";
 import { taskNotice } from "./src/features/tasks.ts";
 import { textTiers } from "./src/features/tiers.ts";
@@ -62,6 +63,8 @@ export default defineConfig({
     flowMentions(),
     // After flow: its value slots chain, so the swatch adds to what flow drew.
     colorSwatch(),
+    codeKinds(),
+    codeTheme(),
     // After flow too: it curls the hover underline of command links as well.
     commandLinks(),
     insetMessages(),
