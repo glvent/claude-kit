@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { dimHex, flow, flowMentions, icons, type IconMap } from "./flow.ts";
+import { dimHex, flow, flowMentions, icons, shorten, type IconMap } from "./flow.ts";
 
 // A small icon map in build.py's shape.
 const map: IconMap = {
@@ -68,14 +68,38 @@ describe("icons", () => {
   });
 });
 
+describe("tidy paths", () => {
+  const plain = (s: string) => s.replace(/\x1b\]8;;[^\x07]*\x07/g, "").replace(/\x1b\[[\d;]*m/g, "");
+  const tidyIcons = icons(map, stat, { tidy: true });
+
+  it("shows the scratchpad and home folders short", () => {
+    expect(shorten("/private/tmp/claude-503/s/960697872653/scratchpad/tiers/round1.png")).toBe("scratchpad/tiers/round1.png");
+    expect(shorten("/tmp/claude-503/s/abc-1/scratchpad")).toBe("scratchpad");
+    expect(shorten("/Users/me/Code/a.ts", "/Users/me")).toBe("~/Code/a.ts");
+    expect(shorten("/Users/meow/a.ts", "/Users/me")).toBe("/Users/meow/a.ts");
+    expect(shorten("/private/tmp/other/a.ts")).toBe("/private/tmp/other/a.ts");
+  });
+
+  it("paints the short path in one color and links the full one", () => {
+    const full = "/private/tmp/claude-503/s/960697872653/scratchpad/tiers/round1.json";
+    const out = tidyIcons.code(full, false)!;
+    expect(plain(out)).toContain("  scratchpad/tiers/round1.json");
+    expect(out).toContain(`file://${full}`);
+    // The icon's color, then one for the whole path.
+    expect([...out.matchAll(/\x1b\[38;2;/g)]).toHaveLength(2);
+  });
+});
+
 describe("flow", () => {
   const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "flow-")), "map.json");
   fs.writeFileSync(file, JSON.stringify(map));
   const f = flow({ map: file });
 
   it("paints replies' text and code spans", () => {
-    expect(f.value?.["markdown.text"]?.("see a/b.ts", undefined)).toBe(flowIcons.text("see a/b.ts"));
-    expect(f.value?.["markdown.codespan"]?.("stock", { text: "a.ts", inLink: false })).toBe(flowIcons.code("a.ts", false));
+    const tidyIcons = icons(map, stat, { tidy: true });
+    expect(f.value?.["markdown.text"]?.("see a/b.ts", undefined)).toBe(tidyIcons.text("see a/b.ts"));
+    expect(f.value?.["markdown.codespan"]?.("stock", { text: "a.ts", inLink: false })).toBe(tidyIcons.code("a.ts", false));
+    expect(flow({ map: file, tidy: false }).value?.["markdown.text"]?.("see a/b.ts", undefined)).toBe(flowIcons.text("see a/b.ts"));
     expect(f.value?.["markdown.codespan"]?.("stock", { text: "foo", inLink: false })).toBe("stock");
   });
 

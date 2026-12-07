@@ -18,6 +18,10 @@
 // common property name such as `console.log`. "and/or", URLs and "Node.js"
 // get no icon.
 //
+// With `tidy` on, a path reads shorter: the session's scratchpad folder shows
+// as "scratchpad" and the home folder as "~". The link still opens the full
+// path.
+//
 // The callbacks read the icon map once and stat each path once; both are
 // cached for the session.
 import fs from "node:fs";
@@ -70,8 +74,18 @@ export const dimHex = (hex: string): string => `#${dimmed(hex).map((v) => v.toSt
 const PATH = /(?<![\w/.~:@$\\-])(?:~\/|\.{1,2}\/|\/)?(?:[\w.@+-]+\/)*[\w.@+-]*[\w@+-]\/?(?=(?::\d+(?::\d+)?(?:-\d+)?)?(?![\w/@+-]|\.\w))/g;
 const CODE = /^((?:~\/|\.{1,2}\/|\/)?(?:[\w.@+-]+\/)*[\w.@+-]*[\w@+-]\/?)(?::\d+(?::\d+)?(?:-\d+)?)?$/;
 
-/** Icon lookup and painting over one map. `stat` tells a file from a folder; null when neither. */
-export function icons(map: IconMap, stat: (file: string) => "file" | "dir" | null) {
+// Claude Code's session scratchpad: /private/tmp/claude-<uid>/s/<id>/scratchpad.
+const SCRATCHPAD = /^(?:\/private)?\/tmp\/claude-\d+\/s\/[\w-]+\/scratchpad(?=\/|$)/;
+
+/** `shown` with the scratchpad folder as "scratchpad" and the home folder as "~". */
+export const shorten = (shown: string, homeDir = process.env.HOME || ""): string => {
+  if (SCRATCHPAD.test(shown)) return shown.replace(SCRATCHPAD, "scratchpad");
+  if (homeDir && (shown === homeDir || shown.startsWith(`${homeDir}/`))) return `~${shown.slice(homeDir.length)}`;
+  return shown;
+};
+
+/** Icon lookup and painting over one map. `stat` tells a file from a folder; null when neither. `tidy` shortens paths. */
+export function icons(map: IconMap, stat: (file: string) => "file" | "dir" | null, { tidy = false }: { tidy?: boolean } = {}) {
   const kinds = new Map<string, "file" | "dir" | null>();
   const kind = (p: string) => {
     let k = kinds.get(p);
@@ -123,7 +137,7 @@ export function icons(map: IconMap, stat: (file: string) => "file" | "dir" | nul
     const found = icon(p, code);
     if (!found) return null;
     const rgb = dimmed(found[1]);
-    let text = fg(rgb.map((v) => Math.round(v * (1 - MUTE) + GRAY * MUTE * DIM))) + shown + FG_END;
+    let text = fg(rgb.map((v) => Math.round(v * (1 - MUTE) + GRAY * MUTE * DIM))) + (tidy ? shorten(shown) : shown) + FG_END;
     const u = linked ? url(p) : "";
     if (u) text = link(u, text);
     return `${fg(rgb)}${String.fromCodePoint(found[0])}${FG_END}  ${text}`;
@@ -152,12 +166,12 @@ const stat = (file: string): "file" | "dir" | null => {
 };
 
 /** Icons over the map at `file`, read on first use. No map, no icons. */
-const lazy = (file: string) => {
+const lazy = (file: string, tidy: boolean) => {
   let made: ReturnType<typeof icons> | null | undefined;
   return () => {
     if (made === undefined) {
       try {
-        made = icons(JSON.parse(fs.readFileSync(file, "utf8")) as IconMap, stat);
+        made = icons(JSON.parse(fs.readFileSync(file, "utf8")) as IconMap, stat, { tidy });
       } catch {
         made = null;
       }
@@ -166,11 +180,11 @@ const lazy = (file: string) => {
   };
 };
 
-type Options = { map?: string };
+type Options = { map?: string; tidy?: boolean };
 
-/** Icons before paths in replies, and a curly hover underline on file links. */
-export const flow = ({ map = DEFAULT_MAP }: Options = {}): BundleFeature => {
-  const get = lazy(map);
+/** Icons before paths in replies, and a curly hover underline on file links. `tidy`, on by default, shortens paths. */
+export const flow = ({ map = DEFAULT_MAP, tidy = true }: Options = {}): BundleFeature => {
+  const get = lazy(map, tidy);
   return {
     name: "flow",
     host: [],
@@ -190,7 +204,7 @@ export const flow = ({ map = DEFAULT_MAP }: Options = {}): BundleFeature => {
 
 /** "@" mentions in the prompt bar take their icon's dimmed color, with no icon. A mention with no icon keeps the highlighter's. */
 export const flowMentions = ({ map = DEFAULT_MAP }: Options = {}): BundleFeature => {
-  const get = lazy(map);
+  const get = lazy(map, false);
   return {
     name: "flowMentions",
     host: [],
