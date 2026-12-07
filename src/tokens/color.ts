@@ -38,7 +38,9 @@ export const color = {
   fileMention: fixed("#7aa2f7"),
   url: fixed("#7dcfff"),
   // The dot that opens a reply.
-  replyBullet: key("inactive"),
+  replyBullet: fixed("#505050"),
+  // The "-" before an unordered list item in a reply.
+  listMarker: fixed("#505050"),
   // The stripe on a /resume row.
   resumeStripe: key("composerSidebarBackground"),
   // The keyboard-focused model in the model picker.

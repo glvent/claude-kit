@@ -3,6 +3,7 @@
 // module in each worker thread.
 import type { Feature, Patch } from "../types.ts";
 import * as agents from "./slots/agents.ts";
+import * as bullets from "./slots/bullets.ts";
 import * as host from "./host/bindings.ts";
 import * as commands from "./slots/commands.ts";
 import * as flow from "./slots/flow.ts";
@@ -22,7 +23,7 @@ import * as tabs from "./slots/tabs.ts";
 import * as sticky from "./slots/sticky.ts";
 import * as tasks from "./slots/tasks.ts";
 
-const groups = [host, header, notices, commands, suggestions, agents, footer, prompt, resume, flow, inset, markdown, tasks, tabs, render, sticky, overlay, dim, exit];
+const groups = [host, header, notices, commands, suggestions, agents, footer, prompt, resume, flow, inset, markdown, bullets, tasks, tabs, render, sticky, overlay, dim, exit];
 
 export const patches: Patch[] = groups.flatMap((g) => g.patches);
 export const features: Feature[] = groups.flatMap((g) => g.features);

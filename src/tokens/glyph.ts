@@ -16,7 +16,7 @@ export const glyph = {
   footerSeparator: "•",
   statusSeparator: "⬥",
   // Before a reply's first line, in place of the engine's ⏺.
-  replyBullet: "\u{100cde}", // dot
+  replyBullet: "\u{1067a2}", // px.status.active (Pi Icons Rex): solid dot, 0.415em wide, between • (0.24em) and ● (0.62em) in JetBrains Mono
   // Before a sent prompt.
   sentPrompt: "\u{10013a}", // caret-right
   // Before a finished agent, and before one with unread output.

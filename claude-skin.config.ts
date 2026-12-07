@@ -1,6 +1,7 @@
 // The look: which features are on, and their options.
 import { defineConfig } from "./src/config.ts";
 import { agentIcons, agentRowHover, agentSummary } from "./src/features/agents.ts";
+import { listMarker, replyBullet } from "./src/features/bullets.ts";
 import { commandGold, commandOutput } from "./src/features/commands.ts";
 import { flow, flowMentions } from "./src/features/flow.ts";
 import { agentsHint, footerRow, interruptHint, modeLabel } from "./src/features/footer.ts";
@@ -57,6 +58,8 @@ export default defineConfig({
     colorSwatch(),
     insetMessages(),
     codePanel(),
+    replyBullet(),
+    listMarker(),
     // Ported from the tidy mod: fold tool calls and long prompts, hide the
     // spinner line, shorten the turn-end line, quiet state-only command rows,
     // thumbnails for [Image #N].
