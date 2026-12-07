@@ -1,8 +1,10 @@
 // Code panels: a reply paragraph that is nothing but one inline code span, such
 // as a `! command` to run, draws as a bash code block on a shaded panel. Inline
 // code inside a sentence keeps the stock look, and so do sent prompts. A long
-// fenced code block in a reply folds to a few lines, a click unfolding it.
-import { CodeBlock, folds } from "../components/CodeFold.tsx";
+// fenced code block in a reply folds to a few lines, a click unfolding it. A
+// paragraph or list that names image files on disk gets their thumbnails under it.
+import { folds } from "../components/CodeFold.tsx";
+import { type ImageStyle, MarkdownPanel, shownPaths } from "./tidy/images/reply.tsx";
 import type { BundleFeature } from "./feature.ts";
 
 type Token = { type: string; raw?: string; text?: string; panel?: boolean; fold?: boolean; tokens?: Token[] };
@@ -21,19 +23,23 @@ export const loneCode = (token: Token): PanelToken | undefined => {
 export const foldable = (token: Token): Token | undefined =>
   token.type === "code" && token.panel !== true && typeof token.text === "string" && folds(token.text) ? { ...token, panel: true, fold: true } : undefined;
 
-/** `fold` is on by default; off, only the lone inline code span draws as a panel. */
-export const codePanel = (options: { fold?: boolean } = {}): BundleFeature => {
+/** `fold` and `images` are on by default; with `fold` off only the lone inline code span draws as a panel. `images` is `thumbs` (or `true`) for thumbnails under a reply's image paths, `chips` for clickable file names, and `false` for nothing. */
+export const codePanel = (options: { fold?: boolean; images?: boolean | ImageStyle } = {}): BundleFeature => {
   const fold = options.fold ?? true;
+  const images = options.images ?? true;
+  const imageStyle: ImageStyle = images === "chips" ? "chips" : "thumbs";
   return {
     name: "codePanel",
-    host: ["jsx", "jsxs", "Box", "Text"],
+    host: ["jsx", "jsxs", "Box", "Text", "useTerminalSize"],
     value: {
       "markdown.token": (stock, ctx) => {
         if ((ctx as { promptMode: boolean }).promptMode) return stock;
         const token = stock as Token;
-        return loneCode(token) ?? (fold ? foldable(token) : undefined) ?? stock;
+        const next = loneCode(token) ?? (fold ? foldable(token) : undefined) ?? token;
+        const paths = images ? shownPaths(token) : [];
+        return paths.length > 0 ? { ...next, panel: true, images: paths, ...(imageStyle === "chips" && { imageStyle }) } : next;
       },
     },
-    fill: { "markdown.panel": CodeBlock },
+    fill: { "markdown.panel": MarkdownPanel },
   };
 };

@@ -136,14 +136,14 @@ export function Viewer() {
         {/* The dialog: its scrim fill hides the text under it and matches the darkened screen, a text selection skips it, and a click inside it stays open. */}
         <Box ref={holdDialog} noSelect backgroundColor={color.viewerScrim} flexDirection="column" onClick={claim(() => {})}>
           <Box justifyContent="space-between">
-            <Text bold color={color.viewerTitle}>{`Image #${pic.n}`}</Text>
+            <Text bold color={color.viewerTitle}>{pic.label}</Text>
             <Box onClick={close}>
               <Text color={color.viewerClose}>{glyph.viewerClose}</Text>
             </Box>
           </Box>
           <Text color={color.viewerHint}>{`${pic.w} x ${pic.h}`}</Text>
           <Box marginTop={1}>
-            <Image plugin="tidy" elementKey="viewer-img" source={{ file: pic.path, format: "png" }} columns={size.columns} rows={size.rows} alt={`[Image #${pic.n}]`} />
+            <Image plugin="tidy" elementKey="viewer-img" source={{ file: pic.path, format: pic.format }} columns={size.columns} rows={size.rows} alt={`[${pic.label}]`} />
           </Box>
         </Box>
       </Box>

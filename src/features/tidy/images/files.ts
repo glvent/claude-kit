@@ -1,10 +1,12 @@
-// Finding the session's pasted images on disk and sizing them for a box.
+// Finding images on disk, the session's pasted ones and files a reply names,
+// and sizing them for a box.
 import fs from "node:fs";
+import os from "node:os";
 import { sessionId } from "@host";
-import { type CellBox, fitImage, pngSize } from "./png.ts";
+import { type CellBox, HEAD_BYTES, type ImageFormat, fitImage, imageSize } from "./png.ts";
 
-/** An image found on disk: its number, file, pixel size and thumbnail cells. */
-export type Pic = { n: number; path: string; w: number; h: number; columns: number; rows: number };
+/** An image found on disk: its number (0 for a file a reply names), file, format, title, pixel size and thumbnail cells. */
+export type Pic = { n: number; path: string; format: ImageFormat; label: string; w: number; h: number; columns: number; rows: number };
 
 // VS Code and Zed terminals draw no pixels, so they get no previews at all.
 const NO_PREVIEW_TERMINALS = new Set(["vscode", "zed"]);
@@ -25,7 +27,8 @@ export const setTmpRoots = (roots: string[] | null): void => {
 // <project> follows the session's cwd when the paste happened, so one session can
 // spread its images over several project folders after a `cd`.
 let dirCache: { key: string; dirs: string[] } | null = null;
-const sizeCache = new Map<string, { w: number; h: number } | null>();
+type Size = { w: number; h: number; format: ImageFormat };
+const sizeCache = new Map<string, Size>();
 
 /** Forgets the folders and sizes found so far. Tests use it. */
 export const resetFiles = (): void => {
@@ -74,15 +77,16 @@ const imagesDirs = (session: string, fresh: boolean): string[] => {
   return dirs;
 };
 
-const sizeOf = (path: string): { w: number; h: number } | null => {
-  if (sizeCache.has(path)) return sizeCache.get(path)!;
-  let size: { w: number; h: number } | null = null;
+const sizeOf = (path: string): Size | null => {
+  const cached = sizeCache.get(path);
+  if (cached) return cached;
+  let size: Size | null = null;
   try {
     const fd = fs.openSync(path, "r");
     try {
-      const head = Buffer.alloc(24);
-      const read = fs.readSync(fd, head, 0, 24, 0);
-      size = pngSize(new Uint8Array(head.buffer, head.byteOffset, read));
+      const head = Buffer.alloc(HEAD_BYTES);
+      const read = fs.readSync(fd, head, 0, HEAD_BYTES, 0);
+      size = imageSize(new Uint8Array(head.buffer, head.byteOffset, read));
     } finally {
       fs.closeSync(fd);
     }
@@ -120,8 +124,16 @@ export const pics = (nums: number[], box: CellBox): Pic[] => {
   for (const n of nums) {
     const path = found.get(n);
     if (!path) continue;
-    const size = sizeOf(path) ?? { w: 16, h: 9 };
-    out.push({ n, path, ...size, ...fitImage(size.w, size.h, box) });
+    const size = sizeOf(path) ?? { w: 16, h: 9, format: "png" as const };
+    out.push({ n, path, label: `Image #${n}`, ...size, ...fitImage(size.w, size.h, box) });
   }
   return out;
+};
+
+/** The image file at `path`, sized to fit `box`; null when it is missing, still being written, or not a PNG, JPEG, GIF or WebP. */
+export const picAt = (path: string, box: CellBox): Pic | null => {
+  const file = path.startsWith("~/") ? `${os.homedir()}${path.slice(1)}` : path;
+  const size = sizeOf(file);
+  if (!size) return null;
+  return { n: 0, path: file, label: file.slice(file.lastIndexOf("/") + 1), ...size, ...fitImage(size.w, size.h, box) };
 };

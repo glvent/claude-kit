@@ -21,7 +21,7 @@ export const imageNumbers = (text: string): number[] => {
 };
 
 /** One bordered thumbnail; the pointer lights the border, and a click opens it in the viewer. */
-function Thumb({ pic, scope }: { pic: Pic; scope: string }) {
+export function Thumb({ pic, scope }: { pic: Pic; scope: string }) {
   const [isHover, setHover] = useState(false);
   // While the viewer is open, the thumbnail keeps its place but draws no pixels,
   // since the terminal would draw them over the viewer's backdrop.
@@ -38,7 +38,7 @@ function Thumb({ pic, scope }: { pic: Pic; scope: string }) {
       {isCovered ? (
         <Box width={pic.columns} height={pic.rows} />
       ) : (
-        <Image plugin="tidy" elementKey={`${scope}-img`} source={{ file: pic.path, format: "png" }} columns={pic.columns} rows={pic.rows} alt={`[Image #${pic.n}]`} />
+        <Image plugin="tidy" elementKey={`${scope}-img`} source={{ file: pic.path, format: pic.format }} columns={pic.columns} rows={pic.rows} alt={`[${pic.label}]`} />
       )}
     </Box>
   );

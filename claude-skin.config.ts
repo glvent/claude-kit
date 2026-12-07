@@ -64,7 +64,7 @@ export default defineConfig({
     // After flow too: it curls the hover underline of command links as well.
     commandLinks(),
     insetMessages(),
-    codePanel(),
+    codePanel({ images: "chips" }),
     replyBullet(),
     listMarker(),
     // After listMarker: it colors the numbers that listMarker leaves alone.
