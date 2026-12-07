@@ -24,6 +24,13 @@ export const agentsHint = (): BundleFeature => ({
   gate: { "footer.agents": () => false },
 });
 
+/** The footer's artifacts pill and its separators. */
+export const artifactsPill = (): BundleFeature => ({
+  name: "artifactsPill",
+  host: [],
+  gate: { "footer.artifacts": () => false },
+});
+
 /** "esc to interrupt" while a turn runs. Esc still interrupts. */
 export const interruptHint = (): BundleFeature => ({
   name: "interruptHint",

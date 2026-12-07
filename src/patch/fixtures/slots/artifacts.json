@@ -1,0 +1,9 @@
+{
+  "version": "2.1.337",
+  "slots": {
+    "artifacts": {
+      "module": "/$bunfs/root/chunk-bd03k70m.js",
+      "excerpt": "h.frameOpenFailedPath!=null?h.frameUrls[h.frameOpenFailedPath]:void 0;return U!==void 0&&U.dismissed!==!0&&h.frameOpenFailedSeen===!1}function jDo(So){return So.frameUrls}function qDo(wo){return wo.footerSelection===\"frame\"}var Ipt=24;function Gb(){let de=A(7),h=Z(UDo),{credentials:U}=Je(),z=Ha(),ge;if(de[0]!==h||de[1]!==z)ge=h?JPe(z):null,de[0]=h,de[1]=z,de[2]=ge;else ge=de[2];let Se=ge,Ue,Ze;if(de[3]!==U||de[4]!==Se)Ue=()=>Se?eAe(Se,U):void 0,Ze=[Se,U],de[3]=U,de[4]=Se,de[5]=Ue,de[6]=Ze;else Ue=de[5],Ze=de[6];return L(Ue,Ze),Pe(Se)??!1}function RU(){return Z(WDo)}function TU(h){let ge=A(16),{onOpen:U}=h,z=Gb(),de=Z(jDo),Se;if(ge[0]!==de)Se=Yle(de),ge[0]=de,ge[1]=Se;else Se=ge[1];let Ue=Se,Ze=Z(qDo),it=RU(),Ct=Qe(),[Rt,Tt]=y(!1);if(!z){return null}let[xt]=Ue,Mt;if(ge[2]!==Ue.length||ge[3]!==xt)Mt=Ue.length===1&&xt?Dt(xt.sourceFile!==void 0?Ept(xt.sourceFile).name:xt.title,Ipt):null,ge[2]=Ue.length,ge[3]=xt,ge[4]=Mt;else Mt=ge[4];let jt=Mt;if(Ct){const Vt=jt!==null?`artifact ${jt}`:`${Ue.length} artifacts`;let zt;if(ge[5]!==Vt)zt=e(o,{children:Vt}),ge[5]=Vt,ge[6]=zt;else zt=ge[6];return zt}let so=jt??String(Ue.length),Kt=Ze||Rt,Vt;if(ge[7]!==Kt||ge[8]!==so||ge[9]!==it)Vt=Kt?s(o,{color:\"claude\",invers"
+    }
+  }
+}
