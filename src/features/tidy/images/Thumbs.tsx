@@ -1,7 +1,7 @@
 // Thumbnails of the images a prompt refers to as `[Image #N]`: above a sent
 // prompt, and above the prompt bar for the draft.
 import { useEffect, useMemo, useState } from "react";
-import { Box, Image } from "@host";
+import { Box, Image, cellPixels } from "@host";
 import { color } from "../../../tokens/color.ts";
 import { type Pic, hidden, pics } from "./files.ts";
 
@@ -56,7 +56,8 @@ export function Thumbs({ text, width, maxRows, variant }: ThumbsProps) {
   const found = useMemo(() => {
     if (nums.length === 0 || hidden()) return [];
     const each = isSent ? Math.floor((width - 4 - (nums.length - 1)) / nums.length) : Math.floor((width - 2 * nums.length) / nums.length);
-    return pics(nums, { maxColumns: Math.max(1, Math.min(32, each) - 2), maxRows });
+    const px = cellPixels();
+    return pics(nums, { maxColumns: Math.max(1, Math.min(32, each) - 2), maxRows, cellAspect: px && px.height / px.width });
     // `nums` is derived from `key`; `tried` forces a fresh lookup.
   }, [key, width, maxRows, isSent, tried]);
   const missing = found.length < nums.length && !hidden();

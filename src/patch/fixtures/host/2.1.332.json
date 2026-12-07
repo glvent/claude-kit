@@ -135,6 +135,13 @@
       "bound": {
         "Image": "qio"
       }
+    },
+    "hostTerminalStore": {
+      "module": "chunk-yp26xq50.js",
+      "excerpt": "function dx(h){if(h.width>0&&h.height>0)eu().cellPixels={width:h.width,height:h.height}}function x(){}\nexport{x};\n",
+      "bound": {
+        "terminalStore": "eu"
+      }
     }
   },
   "slots": {

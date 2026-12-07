@@ -96,6 +96,8 @@ type Fakes = {
   preInput: Set<(input: string, key: InputKey) => boolean | void>;
   /** The jobs `requestAttach` got, in order. Null: no gesture, as outside the REPL. */
   attached: string[] | null;
+  /** One cell's size in pixels, or undefined before the terminal reports it. */
+  cellPixels: { width: number; height: number } | undefined;
 };
 
 const initial = (): Fakes => ({
@@ -112,6 +114,7 @@ const initial = (): Fakes => ({
   detached: [],
   preInput: new Set(),
   attached: [],
+  cellPixels: undefined,
 });
 
 /** Set these before rendering, or between steps. */
@@ -165,6 +168,7 @@ export const fireTitleChange = () => fake.listeners.forEach((l) => l());
 
 export const useTerminalSize: Host["useTerminalSize"] = () => ({ rows: fake.rows, columns: fake.columns });
 export const sessionId: Host["sessionId"] = () => fake.id;
+export const cellPixels = () => fake.cellPixels;
 export const sessionTitle: Host["sessionTitle"] = () => fake.title;
 export const onTitleChange: Host["onTitleChange"] = (listener) => {
   fake.listeners.add(listener);

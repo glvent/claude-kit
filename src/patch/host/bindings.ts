@@ -153,6 +153,18 @@ const hostImage = hostPatch("hostImage", "host:image", (src) => {
   return m && { Image: m[1] as string };
 });
 
+// The terminal's store, whose `cellPixels` is the size of one cell in pixels
+// once the terminal has reported it.
+const hostTerminalStore = hostPatch("hostTerminalStore", "host:cellPixels", (src) => {
+  if (!src.includes(".cellPixels={width:")) return null;
+  const m = one(
+    src,
+    re(`function ID\\(ID\\)\\{if\\(ID\\.width>0&&ID\\.height>0\\)(ID)\\(\\)\\.cellPixels=\\{width:`),
+    "terminalStore",
+  );
+  return m && { terminalStore: m[1] as string };
+});
+
 // useAppState(select): the app store's getter, which throws outside its
 // provider, read through the store hook. 2.1.335 hands the context and a
 // thrower to a context-reading store hook instead.
@@ -239,6 +251,7 @@ export const patches = [
   hostPreInput,
   hostAttach,
   hostImage,
+  hostTerminalStore,
 ];
 
 // `unique`: a binding has one defining module. A second match would bind the wrong thing.
@@ -265,4 +278,5 @@ export const features: Feature[] = [
   },
   { name: "host:attach", patches: ["hostAttach"], unique: true, host: ["useAttachRequests"] },
   { name: "host:image", patches: ["hostImage"], unique: true, host: ["Image"] },
+  { name: "host:cellPixels", patches: ["hostTerminalStore"], unique: true, host: ["terminalStore"] },
 ];

@@ -1,22 +1,31 @@
 // PNG headers and cell sizes for thumbnails. No `$` and no drawing here.
 
-// The cells a thumbnail may take.
-export type CellBox = { maxColumns: number; maxRows: number }
+// The cells a thumbnail may take. `cellAspect` is a cell's height over its
+// width; terminals report it, and 2 is the usual shape.
+export type CellBox = { maxColumns: number; maxRows: number; cellAspect?: number }
 
-// Fits a w by h picture into a cell box. Terminal cells are about twice as tall
-// as they are wide, so a row holds two columns' worth of pixels.
+// Fits a w by h picture into a cell box. The terminal draws the picture inside
+// its cells keeping its shape, so a box of the wrong shape leaves a blank strip
+// inside the border. Whole cells rarely match the shape exactly: of the sizes
+// within a fifth of the largest, the first (largest) whose strip is under a
+// quarter cell wins, else the one with the thinnest strip.
 export function fitImage(w: number, h: number, box: CellBox): { columns: number; rows: number } {
-  const aspect = h / w
-  let columns = Math.max(1, Math.min(box.maxColumns, 255))
-  let rows = Math.round((columns * aspect) / 2)
-  if (rows > box.maxRows) {
-    rows = box.maxRows
-    columns = Math.round((rows * 2) / aspect)
+  const ratio = h / w / (box.cellAspect && box.cellAspect > 0 ? box.cellAspect : 2)
+  const maxColumns = Math.max(1, Math.min(box.maxColumns, 255))
+  const maxRows = Math.max(1, Math.min(box.maxRows, 255))
+  const largest = Math.min(maxColumns, maxRows / ratio)
+  // The strip, in column widths, left by a box of c columns and r rows.
+  const strip = (c: number, r: number) => {
+    const tall = c * ratio
+    return r >= tall ? (r - tall) / ratio : c - r / ratio
   }
-  return {
-    columns: Math.max(1, Math.min(255, columns, box.maxColumns)),
-    rows: Math.max(1, Math.min(255, rows)),
+  const fits: { columns: number; rows: number; strip: number }[] = []
+  for (let c = maxColumns; c >= 1 && (c >= largest * 0.8 || fits.length === 0); c--) {
+    const r = Math.max(1, Math.min(maxRows, Math.round(c * ratio)))
+    fits.push({ columns: c, rows: r, strip: strip(c, r) })
   }
+  const best = fits.find((f) => f.strip < 0.25) ?? fits.reduce((a, b) => (b.strip < a.strip ? b : a))
+  return { columns: best.columns, rows: best.rows }
 }
 
 // Width and height from a PNG's IHDR chunk (bytes 16..23).

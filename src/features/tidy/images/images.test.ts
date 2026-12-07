@@ -22,7 +22,12 @@ describe("png", () => {
   });
 
   it("fits a picture into the cell box, keeping its shape", () => {
-    expect(fitImage(1920, 1080, { maxColumns: 32, maxRows: 8 })).toEqual({ columns: 28, rows: 8 });
-    expect(fitImage(1000, 100, { maxColumns: 48, maxRows: 14 })).toEqual({ columns: 48, rows: 2 });
+    expect(fitImage(1920, 1080, { maxColumns: 32, maxRows: 8 })).toEqual({ columns: 25, rows: 7 });
+    expect(fitImage(1000, 100, { maxColumns: 48, maxRows: 14 })).toEqual({ columns: 40, rows: 2 });
+  });
+
+  it("sizes the box to the terminal's cell shape", () => {
+    expect(fitImage(800, 1200, { maxColumns: 30, maxRows: 8, cellAspect: 2.1 })).toEqual({ columns: 11, rows: 8 });
+    expect(fitImage(1920, 1080, { maxColumns: 30, maxRows: 8, cellAspect: 2.2 })).toEqual({ columns: 27, rows: 7 });
   });
 });

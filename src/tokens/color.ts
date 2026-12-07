@@ -55,7 +55,7 @@ export const color = {
   statRemoved: key("error"),
   // An image thumbnail's border, then under the pointer.
   thumbBorder: key("subtle"),
-  thumbBorderHover: key("suggestion"),
+  thumbBorderHover: fixed("#ffffff"),
   // The effort border and effort hints.
   effortLow: key("cyan_FOR_SUBAGENTS_ONLY"),
   effortMedium: key("blue_FOR_SUBAGENTS_ONLY"),

@@ -157,4 +157,6 @@ export type Host = {
   /** A plain session's background gesture, or null outside the REPL. */
   useAttachRequests(): AttachRequests | null;
   Image(props: ImageProps): ReactNode;
+  /** The terminal's store. `cellPixels` is set once the terminal reports its cell size. */
+  terminalStore(): { cellPixels?: { width: number; height: number } } | undefined;
 };

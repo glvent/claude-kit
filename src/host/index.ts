@@ -25,6 +25,15 @@ export const Image: Host["Image"] = (props) => {
   const Real = boundImage();
   return Real ? createElement(Real, props) : createElement(H.Text, { dimColor: true }, props.alt);
 };
+/** One cell's size in pixels, or undefined before the terminal reports it or when unbound. */
+export const cellPixels = (): { width: number; height: number } | undefined => {
+  try {
+    const px = H.terminalStore()?.cellPixels;
+    return px && px.width > 0 && px.height > 0 ? px : undefined;
+  } catch {
+    return undefined;
+  }
+};
 export const useTerminalSize: Host["useTerminalSize"] = () => H.useTerminalSize();
 export const sessionId: Host["sessionId"] = () => H.sessionId();
 export const sessionTitle: Host["sessionTitle"] = (id) => H.sessionTitle(id);
