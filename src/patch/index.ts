@@ -14,6 +14,7 @@ import * as exit from "./slots/exit.ts";
 import * as inset from "./slots/inset.ts";
 import * as markdown from "./slots/markdown.ts";
 import * as notices from "./slots/notices.ts";
+import * as prose from "./slots/prose.ts";
 import * as prompt from "./slots/prompt.ts";
 import * as render from "./slots/render.ts";
 import * as resume from "./slots/resume.ts";
@@ -23,7 +24,7 @@ import * as tabs from "./slots/tabs.ts";
 import * as sticky from "./slots/sticky.ts";
 import * as tasks from "./slots/tasks.ts";
 
-const groups = [host, header, notices, commands, suggestions, agents, footer, prompt, resume, flow, inset, markdown, bullets, tasks, tabs, render, sticky, overlay, dim, exit];
+const groups = [host, header, notices, commands, suggestions, agents, footer, prompt, resume, flow, inset, markdown, bullets, prose, tasks, tabs, render, sticky, overlay, dim, exit];
 
 export const patches: Patch[] = groups.flatMap((g) => g.patches);
 export const features: Feature[] = groups.flatMap((g) => g.features);

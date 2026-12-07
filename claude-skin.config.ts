@@ -16,6 +16,7 @@ import { colorSwatch } from "./src/features/swatch.ts";
 import { slashName, suggestions } from "./src/features/suggestions.ts";
 import { stickyPrompt } from "./src/features/sticky.ts";
 import { taskNotice } from "./src/features/tasks.ts";
+import { textTiers } from "./src/features/tiers.ts";
 import { tidyCommands } from "./src/features/tidy/commands.ts";
 import { tidyImages } from "./src/features/tidy/images/index.tsx";
 import { tidyPrompts } from "./src/features/tidy/prompts.tsx";
@@ -60,6 +61,8 @@ export default defineConfig({
     codePanel(),
     replyBullet(),
     listMarker(),
+    // After listMarker: it colors the numbers that listMarker leaves alone.
+    textTiers(),
     // Ported from the tidy mod: fold tool calls and long prompts, hide the
     // spinner line, shorten the turn-end line, quiet state-only command rows,
     // thumbnails for [Image #N].

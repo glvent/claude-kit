@@ -37,6 +37,13 @@ export const color = {
   commandName: fixed("#ff9e64"),
   fileMention: fixed("#7aa2f7"),
   url: fixed("#7dcfff"),
+  // Three neutral levels for a reply's text, brightest first: the answer
+  // line, bold text and headings; the rest of the prose; italic text,
+  // blockquotes and asides in parentheses. Body and dim lean warm, toward
+  // the theme's own text, and bright stays white so it stands out.
+  textBright: fixed("#ffffff"),
+  textBody: fixed("#bdbbb4"),
+  textDim: fixed("#807e78"),
   // The dot that opens a reply.
   replyBullet: fixed("#505050"),
   // The "-" before an unordered list item in a reply.
