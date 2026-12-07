@@ -9,6 +9,7 @@ import { insetMessages } from "./src/features/inset.ts";
 import { codePanel } from "./src/features/markdown.ts";
 import { compactNotice, effortHint, imageRow, panelMarker, pasteHint, promptOverlay, sessionBanner } from "./src/features/notices.ts";
 import { modeIcon, placeholder, promptBar } from "./src/features/prompt.ts";
+import { quietReload } from "./src/features/quietReload.ts";
 import { resume } from "./src/features/resume.ts";
 import { colorSwatch } from "./src/features/swatch.ts";
 import { slashName, suggestions } from "./src/features/suggestions.ts";
@@ -48,6 +49,8 @@ export default defineConfig({
     modeIcon(),
     placeholder(),
     resume(),
+    // /reload resumes the session itself: no "Resume this session with:" on the way out.
+    quietReload(),
     flow(),
     flowMentions(),
     // After flow: its value slots chain, so the swatch adds to what flow drew.
