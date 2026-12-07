@@ -42,6 +42,11 @@ export type BoxProps = {
   display?: "flex" | "none";
   overflow?: "visible" | "hidden";
   borderStyle?: "single" | "round" | "bold" | "double";
+  /** Which sides the border draws; each defaults to true. */
+  borderTop?: boolean;
+  borderBottom?: boolean;
+  borderLeft?: boolean;
+  borderRight?: boolean;
   /** A theme key. */
   borderColor?: string;
   borderDimColor?: boolean;
@@ -166,7 +171,6 @@ export type Host = {
   Image(props: ImageProps): ReactNode;
   /** The terminal's store. `cellPixels` is set once the terminal reports its cell size. */
   terminalStore(): { cellPixels?: { width: number; height: number } } | undefined;
-};
   /** Adds a command to the input queue, as typing it does. */
   enqueue(command: QueuedCommand): unknown;
   /** The id of this session's main agent, which owns typed prompts. */
@@ -180,3 +184,4 @@ export type QueuedCommand = {
   value: string;
   priority: "now" | "next" | "later";
   origin: { kind: "human" };
+};

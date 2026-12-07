@@ -3,7 +3,6 @@
 import { chunk, take, widthOf } from "../../../text/cells.ts";
 import { glyph } from "../../../tokens/glyph.ts";
 import type { BodyLine } from "./summary.ts";
-import { MAX_TAG } from "./summary.ts";
 
 /** The most output lines an open row draws; the rest is counted. */
 export const MAX_BODY_LINES = 200;
@@ -14,44 +13,40 @@ export const FOLDED_BODY_LINES = 12;
 /** The most rows an open run draws at once. A longer run shows a window of them, at first its latest. */
 export const MAX_RUN_ROWS = 12;
 
-/** Drawn dim before a run's line, folded or open. */
-export const RUN_ICON = `${glyph.toolRun} `;
-
-/** Drawn dim on a folded run's line, between its count and the call it is on. */
-export const RUN_SEPARATOR = ` ${glyph.runSeparator} `;
-
-/** Drawn dim on a folded run's line, between the call's tag and its label. */
+/** Between the name of a tool that has no icon of its own and its row's label. */
 export const LABEL_SEPARATOR = ` ${glyph.runLabelSeparator} `;
 
-/** Cells an open row's icon takes with the space after it. */
+/** Between the parts of a run header's summary. */
+export const SUMMARY_SEPARATOR = ` ${glyph.runSummarySeparator} `;
+
+/** Cells a run's rail takes before a row: its branch, its stem and a space. */
+export const RAIL_CELLS = 3;
+
+/** Cells a row's icon takes with the space after it. */
 export const ICON_CELLS = 2;
 
-/** Cells a run's rows sit in from the run's line. */
-export const INDENT = 2;
+/** Cells between a row's label column and its outcome. */
+export const GAP = 2;
 
 /** Cells an open row's body is padded with on each side, inside its shade. */
 export const PANEL_PAD = 1;
 
-/** Cells an edit's `+added -removed` or a running ellipsis is right-aligned in. */
-export const TAIL = 8;
+/** The fewest cells a row's outcome is right-aligned in: `exit 127` fits. */
+export const OUT = 8;
 
-/** Drawn on a row's right while its call runs, and after the call a folded run's line names. */
-export const RUNNING = glyph.ellipsis;
-
-/** Cells a row keeps free past its tail, for the transcript's own margin. */
+/** Cells a row keeps free past its outcome, for the transcript's own margin. */
 export const SLACK = 2;
 
-/** The fewest cells a tag column takes, so lone rows' labels share a column. */
-export const MIN_TAG = 4;
+const icons: Record<string, string> = glyph.tool;
 
 /** The tool's icon with the space after it. */
-export const iconOf = (tag: string): string => {
-  const icons: Record<string, string> = glyph.tool;
-  return `${icons[tag] ?? glyph.toolOther} `;
-};
+export const iconOf = (tag: string): string => `${icons[tag] ?? glyph.toolOther} `;
 
-/** Cells a run's tag column takes: its longest tag, from `MIN_TAG` to `MAX_TAG`. */
-export const tagWidthOf = (tags: ReadonlyArray<string>): number => Math.min(MAX_TAG, Math.max(MIN_TAG, ...tags.map(widthOf)));
+/** A row's label: the call's, after its tool's name when the tool has no icon of its own to stand for it. */
+export const labelOf = (tag: string, label: string): string => {
+  if (tag === "" || icons[tag] !== undefined) return label;
+  return label === "" ? tag : `${tag}${LABEL_SEPARATOR}${label}`;
+};
 
 /** A run's window: where it starts, given what is stored, and where it ends. */
 export const windowOf = (stored: number, n: number) => {

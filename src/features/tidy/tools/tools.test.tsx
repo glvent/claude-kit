@@ -12,7 +12,7 @@ import type { RenderInput, RenderProps } from "../../feature.ts";
 import type { UserMessageProps } from "../props.ts";
 import { forgetFade } from "./fade.ts";
 import { tidyTools, type ToolGroupProps, type ToolProgressProps, type ToolResultProps, type ToolUseProps } from "./index.tsx";
-import { MAX_RUN_ROWS, RUN_ICON, RUN_SEPARATOR, iconOf } from "./layout.ts";
+import { MAX_RUN_ROWS, iconOf } from "./layout.ts";
 import { NoticeRow, isNotice } from "./notice.tsx";
 import { isBodyOpen, isOpen, isRowOpen, runStart } from "./state.ts";
 
@@ -55,6 +55,10 @@ const EDIT: TestCall = {
 };
 
 type Calls = ReadonlyArray<TestCall>;
+
+// A row's rail: a branch, and the last closing the run.
+const BRANCH = `${glyph.railBranch}${glyph.railStem} `;
+const LAST = `${glyph.railLast}${glyph.railStem} `;
 
 const stock = (next?: RenderInput) => <Text>{next ? `stock:${JSON.stringify(next.props)}` : "stock"}</Text>;
 
@@ -127,7 +131,11 @@ const mount = (el: ReactElement) => {
       pass();
       act(() => hover(index, inside));
     },
+    /** Each press target's line, its texts joined. */
+    lines: () => view.clickables().map((c) => c.texts.join("")),
     body: () => pass().find((x) => x.type === "Box" && x.props.backgroundColor === color.promptBackground),
+    /** The box that draws the run's rail beside an open body. */
+    rail: () => pass().find((x) => x.type === "Box" && x.props.borderLeft !== false && x.props.borderStyle === "single"),
     chip: () => pass().find((x) => x.type === "Box" && x.props.position === "absolute"),
   };
   return view;
@@ -152,41 +160,52 @@ afterEach(() => {
 });
 
 describe("ToolGroup", () => {
-  it("draws a folded run as one dim line counting its calls", () => {
+  it("draws a folded run as one line: its fold arrow and how many calls it holds", () => {
     const v = mount(groupEl([BASH_A, READ, BASH_B, READ, EDIT]));
-    expect(v.texts()).toEqual([RUN_ICON, "5 tool calls"]);
-    expect(v.text("5 tool calls")?.props.color).toBe(color.foldDim);
+    expect(v.texts()).toEqual([glyph.toolRun, " ", "5 tool calls", " ", glyph.runFolded]);
+    expect(v.text(glyph.runFolded)?.props.color).toBe(color.toolArrow);
+    expect(v.text("5 tool calls")?.props.color).toBe(color.toolCount);
   });
 
-  it("unfolds a run into one foldable row per call", () => {
+  it("unfolds a run into a tree: a rail branching to one foldable row per call", () => {
     const v = mount(groupEl([BASH_A, READ, EDIT]));
     v.press("3 tool calls");
-    const open = v.texts();
-    expect(open.slice(0, 2)).toEqual([RUN_ICON, "3 tool calls"]);
-    expect(open).toContain(iconOf("Bash"));
-    expect(open).toContain(iconOf("Read"));
-    expect(open).toContain("Print theme colors");
-    expect(open).toContain("hooks/register.tsx");
-    expect(open).toContain("hooks/summary.ts");
-    expect(open).toContain("+2");
-    expect(open).toContain(`${glyph.removed}1`);
+    expect(v.texts().slice(0, 5)).toEqual([glyph.toolRun, " ", "3 tool calls", " ", glyph.runOpen]);
+    // Labels padded to the longest, outcomes right-aligned in eight cells after two spaces; a row with nothing to report ends at its label.
+    expect(v.lines()).toEqual([
+      `${glyph.toolRun} 3 tool calls ${glyph.runOpen}`,
+      `${BRANCH}${iconOf("Bash")}Print theme colors`,
+      `${BRANCH}${iconOf("Read")}hooks/register.tsx`,
+      `${LAST}${iconOf("Edit")}hooks/summary.ts       +2 ${glyph.removed}1`,
+    ]);
+    expect(v.text(glyph.railBranch)?.props.color).toBe(color.toolRail);
+    expect(v.text(glyph.railStem)?.props.color).toBe(color.toolRail);
+    expect(v.text(iconOf("Bash"))?.props.color).toBe(color.toolIcon);
+    expect(v.text("Print theme colors")?.props.color).toBe(color.toolLabel);
     expect(v.text("+2")?.props.color).toBe(color.statAdded);
     expect(v.text(`${glyph.removed}1`)?.props.color).toBe(color.statRemoved);
-    expect(open.some((t) => t.includes("one"))).toBe(false);
-    // Each row's chip takes a cell of the indent.
-    const chips = lastTree().filter((x) => x.type === "Box" && x.props.onClick && x.props.paddingLeft === 1);
-    expect(chips).toHaveLength(3);
+    expect(v.texts().some((t) => t.includes("one"))).toBe(false);
   });
 
-  it("opens a row to its body, shaded as a sent prompt is", () => {
+  it("opens a row to its body, shaded as a sent prompt is, the rail running on beside it", () => {
     const v = mount(groupEl([BASH_A, READ, EDIT]));
     v.press("3 tool calls");
     v.press("Print theme colors");
+    // Under the label, a cell of it the rail's.
     expect(v.body()?.props).toMatchObject({ backgroundColor: color.promptBackground, marginLeft: 4, paddingX: 1, paddingTop: 1, paddingBottom: 1, marginTop: 1, marginBottom: 1 });
+    expect(v.rail()?.props).toMatchObject({ borderTop: false, borderBottom: false, borderRight: false, borderColor: color.toolRail });
     expect(v.texts()).toContain("$ cd ~/.tweakcc && node -e '");
     expect(v.texts()).toContain("five");
     expect(v.texts().some((t) => t.includes("Shell cwd"))).toBe(false);
     expect(v.texts().filter((t) => t === "3 tool calls")).toHaveLength(1);
+  });
+
+  it("ends the rail at the last row, so its body has none beside it", () => {
+    const v = mount(groupEl([BASH_A, EDIT]));
+    v.press("2 tool calls");
+    v.press("hooks/summary.ts");
+    expect(v.body()?.props).toMatchObject({ marginLeft: 5, marginBottom: 0 });
+    expect(v.rail()).toBeUndefined();
   });
 
   it("opens an edit to its diff, added and removed lines tinted", () => {
@@ -206,56 +225,66 @@ describe("ToolGroup", () => {
       output: { type: "create", filePath: "/repo/hooks/gap.tsx", content: "a\nb\nc\n", structuredPatch: [] },
     };
     const v = mount(groupEl([write]));
-    expect(v.texts().slice(0, 3)).toEqual([iconOf("Write"), "Write  ", "hooks/gap.tsx"]);
+    expect(v.lines()).toEqual([`${iconOf("Write")}hooks/gap.tsx     +3 ${glyph.removed}0`]);
     v.press("hooks/gap.tsx");
     expect(v.texts()).toEqual(expect.arrayContaining(["1 a", "2 b", "3 c"]));
   });
 
-  it("draws a run of one call as that call's row, open in one press", () => {
+  it("draws a run of one call as that call's row, with no rail, open in one press", () => {
     const v = mount(groupEl([BASH_B]));
-    expect(v.texts()).toEqual([iconOf("Bash"), "Bash  ", "sed -i '' 's/a/b/' f.mjs"]);
-    v.press("Bash");
-    expect(v.body()).toBeDefined();
+    expect(v.lines()).toEqual([`${iconOf("Bash")}sed -i '' 's/a/b/' f.mjs`]);
+    v.press("sed -i");
+    expect(v.body()?.props.marginLeft).toBe(2);
     expect(v.texts()).toContain("patched");
   });
 
-  it("names the latest running call on a folded run's line", () => {
+  it("names on a run's header, open or folded, how many calls failed, were stopped or are running", () => {
     const running = { ...BASH_B, isRunning: true, output: undefined };
     const described = { ...BASH_A, tool_use_id: "a2", isRunning: true, output: undefined };
     const v = mount(groupEl([READ, running, described]));
-    expect(v.texts()).toEqual([RUN_ICON, "3 tool calls", RUN_SEPARATOR, "Bash · Print theme colors", ` ${glyph.ellipsis}`]);
-    expect(v.text("Bash · Print theme colors")?.props.color).toBe(color.foldDim);
-    expect(mount(groupEl([READ, BASH_A])).texts()).toEqual([RUN_ICON, "2 tool calls"]);
-    // The live run keeps naming its last call between calls.
-    expect(mount(groupEl([READ, BASH_A], { isActive: true })).texts()).toContain("Bash · Print theme colors");
+    expect(v.texts()).toEqual([glyph.toolRun, " ", "3 tool calls", "  ", "2 running", " ", glyph.runFolded]);
+    expect(v.text("2 running")?.props.color).toBe(color.toolRunning);
+    // A clean run names nothing but its count.
+    expect(mount(groupEl([READ, BASH_A], { isActive: true })).texts()).toEqual([glyph.toolRun, " ", "2 tool calls", " ", glyph.runFolded]);
+
+    const failed = { ...BASH_B, tool_use_id: "f", isErrored: true, output: "Exit code 2\nnope" };
+    const stopped = { ...READ, tool_use_id: "s", isInterrupted: true };
+    const mixed = mount(groupEl([failed, stopped, running], { isCallsOnly: false }, "g-mixed"));
+    expect(mixed.texts()).toEqual([glyph.toolRun, " ", "3 tool calls", "  ", "1 failed", ` ${glyph.runSummarySeparator} `, "1 interrupted", ` ${glyph.runSummarySeparator} `, "1 running", " ", glyph.runFolded]);
+    expect(mixed.text("1 failed")?.props.color).toBe(color.toolError);
+    expect(mixed.text(` ${glyph.runSummarySeparator} `)?.props.color).toBe(color.toolUnit);
+    mixed.press("3 tool calls");
+    expect(mixed.texts().slice(0, 5)).toEqual([glyph.toolRun, " ", "3 tool calls", "  ", "1 failed"]);
+    expect(mixed.texts().slice(9, 11)).toEqual([" ", glyph.runOpen]);
   });
 
-  it("keeps the named call on the run's one line: a press on it unfolds the run, where the call has its row", () => {
+  it("marks a live row: its label bright, its rail in the rail color", () => {
     const running = { ...BASH_A, tool_use_id: "live", isRunning: true, output: undefined };
     const v = mount(groupEl([READ, running], {}, "g-live"));
-    expect(v.clickables()).toHaveLength(1);
-    v.press("Bash · Print theme colors");
-    expect(v.texts()).not.toContain(RUN_SEPARATOR);
-    expect(v.texts()).toContain("Print theme colors");
-    expect(v.body()).toBeUndefined();
-    v.press("Print theme colors");
-    expect(v.body()?.props.marginLeft).toBe(4);
+    v.press("2 tool calls");
+    expect(v.lines()[2]).toBe(`${LAST}${iconOf("Bash")}Print theme colors   running`);
+    const stems = lastTree().filter((x) => x.type === "Text" && x.text === glyph.railStem);
+    expect(stems.map((x) => x.props.color)).toEqual([color.toolRail, color.toolRail]);
+    expect(v.text("Print theme colors")?.props.color).toBe(color.toolLabelLit);
+    expect(v.text("running")?.props.color).toBe(color.toolRunning);
   });
 
-  it("cuts the named call's label to the line's width", () => {
-    const running = { ...BASH_A, tool_use_id: "live", isRunning: true, output: undefined };
-    const props = { calls: [READ, running] as ToolGroupProps["calls"], isActive: false, isExpanded: false, isCallsOnly: true };
+  it("cuts labels, never the outcome, to fit the window", () => {
+    const props = { calls: [READ, EDIT] as ToolGroupProps["calls"], isActive: false, isExpanded: false, isCallsOnly: true };
     const v = mount(<ToolGroupFill input={inputOf("ToolGroup", props, "g-cut", 32)} props={props} stock={stock} />);
-    expect(v.texts()).toContain(`Bash · Print${glyph.ellipsis}`);
+    v.press("2 tool calls");
+    expect(v.lines().slice(1)).toEqual([
+      `${BRANCH}${iconOf("Read")}hooks/register${glyph.ellipsis}`,
+      `${LAST}${iconOf("Edit")}hooks/summary.${glyph.ellipsis}     +2 ${glyph.removed}1`,
+    ]);
   });
 
   it("asks the engine for its own rows for a run it does not own", () => {
     const mixed = mount(groupEl([BASH_A], { isCallsOnly: false }));
-    expect(mixed.texts()).toEqual([RUN_ICON, "1 tool call"]);
+    expect(mixed.texts()).toEqual([glyph.toolRun, " ", "1 tool call", " ", glyph.runFolded]);
     mixed.press("1 tool call");
     expect(mixed.texts().some((t) => t.startsWith("stock:"))).toBe(true);
-    expect(lastTree().find((x) => x.type === "Box" && x.props.paddingLeft === 2)).toBeDefined();
-    // A lone call that errored keeps the engine's row, with no run line.
+    // A lone call that errored keeps the engine's row, with no header.
     const bad = mount(groupEl([{ ...BASH_A, isErrored: true }], { isCallsOnly: false }));
     expect(bad.texts()).toHaveLength(1);
     expect(bad.texts()[0]).toMatch(/^stock:/);
@@ -268,16 +297,22 @@ describe("ToolGroup", () => {
     expect(mount(<ToolGroupFill input={input} props={{ ...props, isExpanded: false }} stock={stock} />).texts()).toEqual(["stock"]);
   });
 
-  it("brightens a fold line's dim runs under the pointer", () => {
+  it("lights the header's arrow and a row's label under the pointer", () => {
     const v = mount(groupEl([BASH_A, READ]));
-    expect(v.text("2 tool calls")?.props.color).toBe(color.foldDim);
-    act(() => hover(0));
-        expect(v.text("2 tool calls")?.props.color).toBeUndefined();
-    act(() => hover(0, false));
-        expect(v.text("2 tool calls")?.props.color).toBe(color.foldDim);
+    v.hover(0);
+    expect(v.text(glyph.runFolded)?.props.color).toBe(color.toolLabelLit);
+    expect(v.text("2 tool calls")?.props.color).toBe(color.toolCount);
+    v.hover(0, false);
+    expect(v.text(glyph.runFolded)?.props.color).toBe(color.toolArrow);
+
+    v.press("2 tool calls");
+    v.hover(1);
+    expect(v.text("Print theme colors")?.props.color).toBe(color.toolLabelLit);
+    expect(v.text("hooks/register.tsx")?.props.color).toBe(color.toolLabel);
+    expect(v.text(iconOf("Bash"))?.props.color).toBe(color.toolIcon);
   });
 
-  it("shows the latest 12 rows of a long run, with chips that page through the rest", () => {
+  it("shows the latest 12 rows of a long run, with chips on the rail that page through the rest", () => {
     const many = Array.from({ length: 30 }, (_, i) => ({
       tool_use_id: `m${i}`,
       tool: "Bash",
@@ -289,13 +324,17 @@ describe("ToolGroup", () => {
     v.press("30 tool calls");
     const shown = () => v.texts().filter((t) => t.startsWith("Step "));
     expect(shown()).toEqual(Array.from({ length: MAX_RUN_ROWS }, (_, i) => `Step ${18 + i}`));
-    expect(v.texts()).toContain(`${glyph.pageUp} 18 earlier`);
+    expect(v.lines()[1]).toBe(`${BRANCH}${glyph.pageUp} 18 earlier`);
+    expect(v.text(`${glyph.pageUp} 18 earlier`)?.props.color).toBe(color.toolUnit);
+    expect(v.lines().at(-1)?.startsWith(LAST)).toBe(true);
     expect(v.texts().some((t) => t.startsWith(glyph.pageDown))).toBe(false);
 
     v.press("earlier");
     expect(shown()[0]).toBe("Step 6");
     expect(v.texts()).toContain(`${glyph.pageUp} 6 earlier`);
-    expect(v.texts()).toContain(`${glyph.pageDown} 12 more`);
+    // The last row shown leaves the rail's end to the chip below it.
+    expect(v.lines().at(-2)?.startsWith(BRANCH)).toBe(true);
+    expect(v.lines().at(-1)).toBe(`${LAST}${glyph.pageDown} 12 more`);
 
     v.press("earlier");
     expect(shown()[0]).toBe("Step 0");
@@ -328,7 +367,7 @@ describe("ToolGroup", () => {
       output: { answers: { "How should the stats mod be removed?": "Delete it" } },
     };
     const v = mount(groupEl([ask]));
-    expect(v.texts()).toContain("Removal");
+    expect(v.lines()[0]).toContain("Removal");
     v.press("Removal");
     expect(v.text(`  ${glyph.radioOn} Delete it ${glyph.metaSeparator} Delete mods/stats.`)?.props.color).toBe(color.statAdded);
     expect(v.text(`  ${glyph.radioOff} Move to disabled ${glyph.metaSeparator} Move it to mods/disabled/stats.`)?.props.color).toBe(color.foldDim);
@@ -392,7 +431,7 @@ describe("long bodies", () => {
 
   it("has nothing to fold in a short output", () => {
     const v = mount(groupEl([BASH_B]));
-    v.press("Bash");
+    v.press("sed -i");
     expect(v.texts().some((t) => /more line|fold/.test(t))).toBe(false);
   });
 
@@ -400,7 +439,7 @@ describe("long bodies", () => {
     const wide = { ...BASH_LONG, tool_use_id: "w", output: out("a".repeat(100)) };
     const v = mount(groupEl([wide]));
     v.press("Count to thirty");
-    // From 80 columns, the panel's text is 74 cells wide.
+    // From 80 columns, the panel's text is 72 cells wide.
     expect(v.texts()).toEqual(expect.arrayContaining(["a".repeat(74), "a".repeat(26)]));
   });
 });
@@ -409,20 +448,38 @@ describe("ToolUse and ToolResult", () => {
   it("draws a call on its own as a line, and open, its result draws the body", () => {
     const row = mount(useEl(READ));
     const result = mount(resultEl(READ));
-    expect(row.texts()).toEqual([iconOf("Read"), "Read  ", "hooks/register.tsx"]);
+    expect(row.lines()).toEqual([`${iconOf("Read")}hooks/register.tsx`]);
     expect(result.texts()).toEqual([]);
 
-    row.press("Read");
+    row.press("hooks/register.tsx");
     expect(result.texts()[0]).toBe("/repo/hooks/register.tsx");
     expect(result.texts()).toEqual(expect.arrayContaining(["x", "y", "z"]));
     expect(result.body()?.props).toMatchObject({ marginLeft: 2, marginTop: 1, marginBottom: 0 });
   });
 
-  it("draws a running call's folded line with an ellipsis, not the engine's row", () => {
-    const running = { ...BASH_B, isRunning: true, output: undefined };
+  it("draws a running call's row with its mark and `running`, not the engine's row", () => {
+    const running = { ...BASH_B, tool_use_id: "solo-live", isRunning: true, output: undefined };
     const v = mount(useEl(running));
-    expect(v.texts()).toContain(`  ${glyph.ellipsis.padStart(8)}`);
+    expect(v.lines()).toEqual([`${iconOf("Bash")}sed -i '' 's/a/b/' f.mjs   running`]);
     expect(v.texts().some((t) => t.startsWith("stock"))).toBe(false);
+  });
+
+  it("draws a failed call's outcome in the error color, its label bold and bright", () => {
+    const failed = { ...BASH_B, tool_use_id: "solo-failed", isErrored: true, output: "Exit code 127\nsed: command not found" };
+    const v = mount(useEl(failed));
+    expect(v.lines()).toEqual([`${iconOf("Bash")}sed -i '' 's/a/b/' f.mjs  exit 127`]);
+    expect(v.text("sed -i '' 's/a/b/' f.mjs")?.props).toMatchObject({ color: color.toolLabelLit, bold: true });
+    expect(v.text("exit 127")?.props.color).toBe(color.toolError);
+    const read = mount(useEl({ ...READ, tool_use_id: "rf", isErrored: true, output: "File does not exist." }));
+    expect(read.texts()).toContain("failed");
+    const stopped = mount(useEl({ ...READ, tool_use_id: "ri", isInterrupted: true }));
+    expect(stopped.texts()).toEqual(expect.arrayContaining(["interrupted"]));
+  });
+
+  it("names a tool with no icon of its own before its label", () => {
+    const mcp = { tool_use_id: "x", tool: "mcp__context7__resolve-library-id", input: { libraryName: "ink" }, ...done, output: "ok" };
+    const v = mount(useEl(mcp));
+    expect(v.lines()[0]).toMatch(new RegExp(`^${iconOf("resolve")}resolve ${glyph.runLabelSeparator} `));
   });
 
   it("leaves an expanded row it did not unfold to the engine", () => {
@@ -430,16 +487,26 @@ describe("ToolUse and ToolResult", () => {
     expect(mount(resultEl(READ, { isExpanded: true })).texts()).toEqual(["stock"]);
   });
 
-  it("draws the rows of a run that keeps the engine's rows as that run's rows, a line under all but the last body", () => {
-    const run = mount(groupEl([BASH_A, READ], { isCallsOnly: false }));
+  it("draws the rows of a run that keeps the engine's rows on the run's rail, closing it at the last", () => {
+    const failed = { ...READ, isErrored: true, output: "File does not exist." };
+    const run = mount(groupEl([BASH_A, failed], { isCallsOnly: false }));
     run.press("2 tool calls");
     const first = mount(useEl(BASH_A, { isExpanded: true }));
-    const last = mount(useEl(READ, { isExpanded: true }));
-    expect(first.texts()[0]).toBe(iconOf("Bash"));
+    const last = mount(useEl(failed, { isExpanded: true }));
+    expect(first.lines()[0]).toBe(`${BRANCH}${iconOf("Bash")}Print theme colors`);
+    expect(last.lines()[0]).toBe(`${LAST}${iconOf("Read")}hooks/register.tsx    failed`);
     first.press("Print theme colors");
-    last.press("Read");
-    expect(first.body()?.props).toMatchObject({ marginTop: 1, marginBottom: 1 });
-    expect(last.body()?.props).toMatchObject({ marginTop: 1, marginBottom: 0 });
+    last.press("hooks/register.tsx");
+    expect(first.body()?.props).toMatchObject({ marginLeft: 4, marginTop: 1, marginBottom: 1 });
+    expect(first.rail()).toBeDefined();
+    expect(last.body()?.props).toMatchObject({ marginLeft: 5, marginTop: 1, marginBottom: 0 });
+    expect(last.rail()).toBeUndefined();
+  });
+
+  it("leaves the rail's end to a task notice when a run keeps the engine's rows for one", () => {
+    const run = mount(groupEl([BASH_A, READ], { isCallsOnly: false }, "g-notice"));
+    run.press("2 tool calls");
+    expect(mount(useEl(READ, { isExpanded: true })).lines()[0]?.startsWith(BRANCH)).toBe(true);
   });
 });
 
@@ -466,15 +533,19 @@ describe("NoticeRow", () => {
   );
   const NoticeRowFill = (p: RenderProps<UserMessageProps>) => NoticeRow(p);
 
-  it("draws a finished agent as a row: icon, tag, description dim, and run time", () => {
+  it("draws a finished agent as the row closing its run's rail: icon, description, and run time", () => {
     const v = mount(noticeEl(messageProps('Agent "pi-tui transcript, pickers" finished', { id: "x", status: "completed", durationMs: 192_000 })));
-    expect(v.texts()).toEqual([iconOf("Agent"), "Agent  ", "pi-tui transcript, pickers", `  ${"3m 12s".padStart(8)}`]);
-    expect(v.text("pi-tui transcript, pickers")?.props.color).toBe(color.foldDim);
+    expect(v.texts().join("")).toBe(`${LAST}${iconOf("Agent")}pi-tui transcript, pickers    3m 12s`);
+    expect(v.text("pi-tui transcript, pickers")?.props.color).toBe(color.toolLabel);
+    expect(v.text("3m 12s")?.props.color).toBe(color.toolNumber);
   });
 
-  it("draws a failed task as an errored call is", () => {
+  it("draws a failed or stopped task as a failed call is", () => {
     const v = mount(noticeEl(messageProps('Agent "probe" failed', { id: "x", status: "failed" })));
-    expect(v.text("probe")?.props.color).toBe(color.toolError);
+    expect(v.text("probe")?.props).toMatchObject({ color: color.toolLabelLit, bold: true });
+    expect(v.text("failed")?.props.color).toBe(color.toolError);
+    const killed = mount(noticeEl(messageProps('Agent "probe" stopped', { id: "x", status: "killed" })));
+    expect(killed.text("stopped")?.props.color).toBe(color.toolError);
   });
 
   it("is a notice only on the terminal, collapsed, for a task notification with a task", () => {

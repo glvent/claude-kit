@@ -33,11 +33,18 @@ export const glyph = {
   },
   // The prompt bar's icon in shell mode, in place of the mode's icon.
   shell: "!",
-  // Before a run's line, folded or open: Phosphor fill from the Pi Icons font.
+  // A run header's icon: Phosphor fill from the Pi Icons font.
   toolRun: "\u{10038c}", // nut
-  // On a folded run's line, between its count and the call it is on.
-  runSeparator: "|",
-  // On a folded run's line, between the call's tool and its label.
+  // A run of tool calls is a tree: a rail drops from its header's icon
+  // (toolRun) and branches to each call, the last branch closing it. The
+  // header's fold arrow (runOpen, runFolded) ends its line. The rail past an
+  // open row's body is a left border.
+  railBranch: "├",
+  railLast: "╰",
+  railStem: "─",
+  // Between the parts of a run header's summary, as in `1 failed · 1 running`.
+  runSummarySeparator: "·",
+  // Between the name of a tool that has no icon of its own and its row's label.
   runLabelSeparator: "·",
   // An open row's fold hint: folded, then unfolded. Phosphor fill glyphs from the Pi Icons font.
   runFolded: "\u{10013a}", // caret-right

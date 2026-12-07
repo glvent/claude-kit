@@ -64,6 +64,19 @@ export const color = {
   foldDim: key("inactive"),
   foldHot: key("text"),
   foldHint: key("subtle"),
+  // A run of tool calls drawn as a tree: the header's fold arrow and count,
+  // the rail, a row's icon, a finished row's label, the label of a failed or
+  // live row and of any row under the pointer, the number and unit of a row's
+  // outcome, and a live call's mark, branch and words.
+  toolArrow: fixed("#a3a19a"),
+  toolCount: fixed("#ffffff"),
+  toolRail: fixed("#50504d"),
+  toolIcon: fixed("#807e78"),
+  toolLabel: fixed("#bdbbb4"),
+  toolLabelLit: fixed("#ffffff"),
+  toolNumber: fixed("#a3a19a"),
+  toolUnit: fixed("#807e78"),
+  toolRunning: fixed("#f0a84a"),
   // A failed tool call, and an edit's added and removed line counts.
   toolError: key("error"),
   statAdded: key("success"),

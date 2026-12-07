@@ -15,6 +15,8 @@ export type Summary = {
   label: string
   // Lines an edit added and removed, drawn on the right of the folded row.
   stat: { added: number; removed: number } | null
+  // A failed command's exit code, drawn as `exit 1`.
+  exit?: number
   // What the open row draws first, dim: the command, the path, the query.
   head: BodyLine[]
   // What the open row draws after it: the output, the diff, the file.
@@ -173,10 +175,10 @@ export const toolName = (tool: string) => {
   return m?.[2] ?? tool
 }
 
-// The most cells a tag column takes.
+// The most cells a tool's name takes on a row.
 export const MAX_TAG = 8
 
-// A tool's name short enough for the tag column: its first word when longer
+// A tool's name short enough for a row: its first word when longer
 // (`AskUserQuestion` is `Ask`, `search_files` is `search`).
 const tagOf = (name: string) =>
   name.length <= MAX_TAG ? name : (/^[A-Za-z][a-z0-9]*/.exec(name)?.[0] ?? name).slice(0, MAX_TAG)
@@ -396,8 +398,16 @@ export const summarize = (
     }
   })()
 
-  // A failed call's output is the error text the model read.
+  // A failed call's output is the error text the model read; a failed
+  // command's names its exit code.
   if (!isErrored) return base
   const error = splitLines(textOf(output))
-  return { ...base, stat: null, body: plain(error, 'error'), bodyCode: undefined }
+  const code = /\bexit code (\d+)/i.exec(error.slice(0, 3).join('\n'))
+  return {
+    ...base,
+    stat: null,
+    exit: code ? Number(code[1]) : undefined,
+    body: plain(error, 'error'),
+    bodyCode: undefined,
+  }
 }

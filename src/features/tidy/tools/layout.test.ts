@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { chunk, widthOf } from "../../../text/cells.ts";
 import { glyph } from "../../../tokens/glyph.ts";
-import { MAX_KEPT, MAX_RUN_ROWS, clip, iconOf, keep, movedStart, noticeOf, tagWidthOf, windowOf, wrapWords } from "./layout.ts";
+import { MAX_KEPT, MAX_RUN_ROWS, clip, iconOf, keep, labelOf, movedStart, noticeOf, windowOf, wrapWords } from "./layout.ts";
 import { cutDiff, summarize } from "./summary.ts";
 
 describe("cells", () => {
@@ -32,17 +32,17 @@ describe("clip", () => {
   });
 });
 
-describe("iconOf and tagWidthOf", () => {
+describe("iconOf and labelOf", () => {
   it("leads with the tool's icon, one cell and a space, and a wrench for the rest", () => {
     expect(widthOf(iconOf("Bash"))).toBe(2);
     expect(iconOf("Bash")).not.toBe(iconOf("Read"));
     expect(iconOf("resolve")).toBe(iconOf("anything"));
   });
 
-  it("keeps a tag column between 4 and 8 cells", () => {
-    expect(tagWidthOf(["Bash"])).toBe(4);
-    expect(tagWidthOf(["Read", "Monitor"])).toBe(7);
-    expect(tagWidthOf(["resolve-library-id"])).toBe(8);
+  it("names a tool with no icon of its own before the label", () => {
+    expect(labelOf("Bash", "List files")).toBe("List files");
+    expect(labelOf("resolve", "ink")).toBe(`resolve ${glyph.runLabelSeparator} ink`);
+    expect(labelOf("resolve", "")).toBe("resolve");
   });
 });
 

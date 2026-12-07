@@ -3,7 +3,8 @@
 // `FOLDED_BODY_LINES` screen lines folds until it is clicked: its output is
 // hidden, its input shows up to that many lines, its last ones fading when it is
 // cut, and a chip on the bottom edge counts the hidden lines. Open, the chip
-// reads `fold` under the pointer.
+// reads `fold` under the pointer. Under a row its run's rail goes on past, the
+// rail runs down beside the body.
 import { Box, Text } from "@host";
 import { useState, type ReactNode } from "react";
 import { chunk } from "../../../text/cells.ts";
@@ -55,21 +56,23 @@ export type RowBodyProps = {
   s: Summary;
   /** The call's id, which keys whether its long body is unfolded. */
   id: string;
+  /** Cells before the row's icon. */
   indent: number;
   columns: number | undefined;
   /** Nothing of the run follows, so the next message's own margin spaces it and the panel adds none below. */
   isLast?: boolean;
+  /** The run's rail goes on past the row, so it is drawn down the body's left edge. */
+  rail?: boolean;
   fade?: Fade;
 };
 
-export function RowBody({ s, id, indent, columns, isLast = true, fade = FALLBACK }: RowBodyProps) {
+export function RowBody({ s, id, indent, columns, isLast = true, rail = false, fade = FALLBACK }: RowBodyProps) {
   const isUnfolded = isBodyOpen.use(id);
   const [isHot, setHot] = useState(false);
   const [isChipHot, setChipHot] = useState(false);
   const left = indent + ICON_CELLS;
   // The panel's width from the viewport: nothing in the host reports the laid-out one.
-  const panel = (columns ?? 80) - left - SLACK;
-  const width = panel - 2 * PANEL_PAD;
+  const width = (columns ?? 80) - left - SLACK - 2 * PANEL_PAD;
 
   const line = (body: ReactNode, key: string) => (
     <Box key={key} flexDirection="row" height={1} overflow="hidden">
@@ -143,11 +146,12 @@ export function RowBody({ s, id, indent, columns, isLast = true, fade = FALLBACK
   const bodyRows = isFolded ? [] : [...shown.map((row, i) => textLine(row, `o${i}`)), ...moreLine(body.length - shown.length)];
 
   const chipVisible = isFolded || isHot;
-  return (
+  const panel = (
     <Box
       key="body"
       flexDirection="column"
-      marginLeft={left}
+      // The rail takes the first cell.
+      marginLeft={rail ? left - 1 : left}
       marginRight={SLACK}
       marginTop={1}
       marginBottom={isLast ? 0 : 1}
@@ -190,6 +194,13 @@ export function RowBody({ s, id, indent, columns, isLast = true, fade = FALLBACK
           </Text>
         </Box>
       ) : null}
+    </Box>
+  );
+  if (!rail) return panel;
+  // The panel's margins sit inside the rail's box, so the rail spans the gaps above and below it.
+  return (
+    <Box key="rail" flexDirection="column" borderStyle="single" borderTop={false} borderBottom={false} borderRight={false} borderColor={color.toolRail}>
+      {panel}
     </Box>
   );
 }
