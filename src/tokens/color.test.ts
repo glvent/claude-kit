@@ -40,7 +40,7 @@ describe("resolveColor", () => {
 describe("color roles", () => {
   it("keeps today's literals", () => {
     expect(color.promptChevron).toBe("#f0a84a");
-    expect(color.terminalBackground).toBe("#161616");
+    expect(color.terminalBackground).toBe(process.env.TERM_PROGRAM === "zed" ? "#202020" : "#161616");
     expect(color.effortXhigh).toBe("pink_FOR_SUBAGENTS_ONLY");
   });
 });

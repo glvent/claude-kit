@@ -9,6 +9,9 @@ export const fixed = (literal: string): string => {
   return literal;
 };
 
+/** Backgrounds of terminals that differ from the default, by TERM_PROGRAM. */
+const terminalBackgrounds: Record<string, string> = { zed: "#202020" };
+
 export const color = {
   title: key("claude"),
   titleShimmer: key("claudeShimmer"),
@@ -83,7 +86,8 @@ export const color = {
   // The prompt bar's "!" icon in shell mode: stock's shell-mode accent.
   shellMode: key("bashBorder"),
   // The terminal's own background, which no theme names; fades blend toward it.
-  terminalBackground: fixed("#161616"),
+  // Ghostty draws #161616; Zed's terminal draws its theme's #202020.
+  terminalBackground: fixed(terminalBackgrounds[process.env.TERM_PROGRAM?.toLowerCase() ?? ""] ?? "#161616"),
   // Fold lines and fold hints (tool runs, sent prompts, code blocks): a dim
   // run at rest, a dim run under the pointer, and the hint's words.
   foldDim: key("inactive"),
