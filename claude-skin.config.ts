@@ -5,6 +5,7 @@ import { listMarker, replyBullet } from "./src/features/bullets.ts";
 import { commandGold, commandOutput } from "./src/features/commands.ts";
 import { flow, flowMentions } from "./src/features/flow.ts";
 import { agentsHint, artifactsPill, footerRow, interruptHint, modeLabel, shellHint } from "./src/features/footer.ts";
+import { hangingIndent } from "./src/features/hang.ts";
 import { header } from "./src/features/header.tsx";
 import { insetMessages } from "./src/features/inset.ts";
 import { commandLinks } from "./src/features/links.ts";
@@ -69,6 +70,8 @@ export default defineConfig({
     listMarker(),
     // After listMarker: it colors the numbers that listMarker leaves alone.
     textTiers(),
+    // A wrapped paragraph row starts 2 columns in, so it reads as the same line.
+    hangingIndent(),
     // Ported from the tidy mod: fold tool calls and long prompts, hide the
     // spinner line, shorten the turn-end line, quiet state-only command rows,
     // thumbnails for [Image #N].

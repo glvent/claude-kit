@@ -8,6 +8,7 @@ import * as bullets from "./slots/bullets.ts";
 import * as host from "./host/bindings.ts";
 import * as commands from "./slots/commands.ts";
 import * as flow from "./slots/flow.ts";
+import * as hang from "./slots/hang.ts";
 import * as header from "./slots/header.ts";
 import * as overlay from "./slots/overlay.ts";
 import * as dim from "./slots/dim.ts";
@@ -26,7 +27,7 @@ import * as tabs from "./slots/tabs.ts";
 import * as sticky from "./slots/sticky.ts";
 import * as tasks from "./slots/tasks.ts";
 
-const groups = [host, header, notices, commands, suggestions, agents, footer, artifacts, prompt, resume, flow, inset, markdown, bullets, prose, tasks, tabs, render, sticky, overlay, dim, links, exit];
+const groups = [host, header, notices, commands, suggestions, agents, footer, artifacts, prompt, resume, flow, inset, markdown, bullets, prose, hang, tasks, tabs, render, sticky, overlay, dim, links, exit];
 
 export const patches: Patch[] = groups.flatMap((g) => g.patches);
 export const features: Feature[] = groups.flatMap((g) => g.features);
