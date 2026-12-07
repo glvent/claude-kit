@@ -20,4 +20,6 @@ export const space = {
   messageInset: 2,
   /** Columns of fill on each side of a code panel's text. */
   codePanelPadX: 1,
+  /** A code block numbers its lines from this many lines. */
+  codeNumberedLines: 3,
 };

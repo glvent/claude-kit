@@ -8,10 +8,10 @@ import { cut, moreLines } from "../features/tidy/fold.ts";
 import { family } from "../features/tidy/state.ts";
 import { color } from "../tokens/color.ts";
 import { glyph } from "../tokens/glyph.ts";
-import { CodePanel } from "./CodePanel.tsx";
+import { CodeFrame, CodePanel } from "./CodePanel.tsx";
 
 /** A fenced code token as the markdown lexer builds it. */
-export type CodeToken = { type: "code"; raw?: string; text: string; lang?: string };
+export type CodeToken = { type: "code"; raw?: string; text: string; lang?: string; frame?: boolean };
 
 // The cells around a reply's text: the bullet's 2 before it, one of padding after.
 const BULLET = 2;
@@ -38,19 +38,27 @@ export function CodeFold({ token, stock }: Props) {
   const folded = cut(token.text, foldWidth());
 
   // A block that fits has nothing to fold, so it takes no clicks or hint.
-  if (folded.hidden === 0) return <>{stock()}</>;
+  if (folded.hidden === 0) return token.frame ? <CodeFrame lang={token.lang} text={token.text} width={foldWidth()}>{stock()}</CodeFrame> : <>{stock()}</>;
 
   const background = isHover ? color.promptBackgroundHover : undefined;
+  const shown = open ? token.text : folded.text;
+  const body = open ? stock() : stock({ ...token, text: folded.text });
   return (
     <Box
       paddingRight={PAD}
-      backgroundColor={background}
+      backgroundColor={token.frame ? undefined : background}
       onClick={claim(() => isOpen.set(key, (v) => !v))}
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
     >
       <Box flexGrow={1} flexShrink={1}>
-        {open ? stock() : stock({ ...token, text: folded.text })}
+        {token.frame ? (
+          <CodeFrame lang={token.lang} text={shown} width={foldWidth()} background={background}>
+            {body}
+          </CodeFrame>
+        ) : (
+          body
+        )}
       </Box>
       {isHover && (
         <Box position="absolute" bottom={0} right={PAD} backgroundColor={color.promptBackgroundHover}>
@@ -64,7 +72,14 @@ export function CodeFold({ token, stock }: Props) {
   );
 }
 
-/** The `markdown.panel` fill: a marked long block folds, any other panel is a plain code panel. */
+/** The `markdown.panel` fill: a marked long block folds, a fenced block draws in its frame, any other panel is a plain code panel. */
 export function CodeBlock({ token, stock }: Props & { token: { fold?: boolean } }) {
-  return token.fold ? <CodeFold token={token} stock={stock} /> : <CodePanel stock={stock} />;
+  if (token.fold) return <CodeFold token={token} stock={stock} />;
+  if (token.frame)
+    return (
+      <CodeFrame lang={token.lang} text={token.text} width={foldWidth()}>
+        {stock()}
+      </CodeFrame>
+    );
+  return <CodePanel stock={stock} />;
 }

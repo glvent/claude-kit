@@ -50,11 +50,20 @@ describe("codePanel folding", () => {
 
   it("marks a long fenced block to draw as a folding panel", () => {
     const long = fenced(12);
-    expect(codePanel().value?.["markdown.token"]?.(long, { promptMode: false })).toEqual({ ...long, panel: true, fold: true });
+    expect(codePanel().value?.["markdown.token"]?.(long, { promptMode: false })).toEqual({ ...long, panel: true, fold: true, frame: true });
+    expect(codePanel({ frame: false }).value?.["markdown.token"]?.(long, { promptMode: false })).toEqual({ ...long, panel: true, fold: true });
+  });
+
+  it("frames a short fenced block, and leaves it alone with frame off", () => {
+    const short = fenced(5);
+    expect(codePanel().value?.["markdown.token"]?.(short, { promptMode: false })).toEqual({ ...short, panel: true, frame: true });
+    expect(codePanel({ frame: false }).value?.["markdown.token"]?.(short, { promptMode: false })).toBe(short);
+    const empty = { ...fenced(1), text: "  " };
+    expect(codePanel().value?.["markdown.token"]?.(empty, { promptMode: false })).toBe(empty);
   });
 
   it("leaves short blocks, sent prompts and marked panels alone", () => {
-    const token = codePanel().value?.["markdown.token"];
+    const token = codePanel({ frame: false }).value?.["markdown.token"];
     const short = fenced(5);
     expect(token?.(short, { promptMode: false })).toBe(short);
     const long = fenced(12);
@@ -65,7 +74,8 @@ describe("codePanel folding", () => {
 
   it("folds nothing with fold off", () => {
     const long = fenced(12);
-    expect(codePanel({ fold: false }).value?.["markdown.token"]?.(long, { promptMode: false })).toBe(long);
+    expect(codePanel({ fold: false, frame: false }).value?.["markdown.token"]?.(long, { promptMode: false })).toBe(long);
+    expect(codePanel({ fold: false }).value?.["markdown.token"]?.(long, { promptMode: false })).toEqual({ ...long, panel: true, frame: true });
   });
 
   it("fills markdown.panel and uses the host bindings its components need", () => {

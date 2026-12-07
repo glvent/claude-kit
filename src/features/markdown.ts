@@ -7,7 +7,7 @@ import { folds } from "../components/CodeFold.tsx";
 import { type ImageStyle, MarkdownPanel, shownPaths } from "./tidy/images/reply.tsx";
 import type { BundleFeature } from "./feature.ts";
 
-type Token = { type: string; raw?: string; text?: string; panel?: boolean; fold?: boolean; tokens?: Token[] };
+type Token = { type: string; raw?: string; text?: string; panel?: boolean; fold?: boolean; frame?: boolean; tokens?: Token[] };
 export type PanelToken = { type: "code"; raw: string; text: string; lang: string; panel: true };
 
 /** The code token to draw in place of a paragraph that holds one inline code span and nothing else but blank text. */
@@ -23,9 +23,14 @@ export const loneCode = (token: Token): PanelToken | undefined => {
 export const foldable = (token: Token): Token | undefined =>
   token.type === "code" && token.panel !== true && typeof token.text === "string" && folds(token.text) ? { ...token, panel: true, fold: true } : undefined;
 
-/** `fold` and `images` are on by default; with `fold` off only the lone inline code span draws as a panel. `images` is `thumbs` (or `true`) for thumbnails under a reply's image paths, `chips` for clickable file names, and `false` for nothing. */
-export const codePanel = (options: { fold?: boolean; images?: boolean | ImageStyle } = {}): BundleFeature => {
+/** A fenced code block, marked to draw in a frame: a shaded panel with its language and line numbers. Blocks already marked and empty blocks stay as they are. */
+export const framed = (token: Token): Token | undefined =>
+  token.type === "code" && token.panel !== true && typeof token.text === "string" && token.text.trim() !== "" ? { ...token, panel: true, frame: true } : undefined;
+
+/** `fold`, `frame` and `images` are on by default. With `fold` off only the lone inline code span draws as a panel; `frame` draws every fenced block in a frame. `images` is `thumbs` (or `true`) for thumbnails under a reply's image paths, `chips` for clickable file names, and `false` for nothing. */
+export const codePanel = (options: { fold?: boolean; frame?: boolean; images?: boolean | ImageStyle } = {}): BundleFeature => {
   const fold = options.fold ?? true;
+  const frame = options.frame ?? true;
   const images = options.images ?? true;
   const imageStyle: ImageStyle = images === "chips" ? "chips" : "thumbs";
   return {
@@ -35,7 +40,8 @@ export const codePanel = (options: { fold?: boolean; images?: boolean | ImageSty
       "markdown.token": (stock, ctx) => {
         if ((ctx as { promptMode: boolean }).promptMode) return stock;
         const token = stock as Token;
-        const next = loneCode(token) ?? (fold ? foldable(token) : undefined) ?? token;
+        const folding = fold ? foldable(token) : undefined;
+        const next = loneCode(token) ?? (folding && frame ? { ...folding, frame: true } : folding) ?? (frame ? framed(token) : undefined) ?? token;
         const paths = images ? shownPaths(token) : [];
         return paths.length > 0 ? { ...next, panel: true, images: paths, ...(imageStyle === "chips" && { imageStyle }) } : next;
       },
