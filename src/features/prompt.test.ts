@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { color } from "../tokens/color.ts";
 import { glyph } from "../tokens/glyph.ts";
 import { modeIcon, placeholder, promptBar } from "./prompt.ts";
 
@@ -41,6 +42,14 @@ describe("modeIcon", () => {
   it("gives each listed mode its glyph, and any other mode the host's symbol", () => {
     expect(icon?.("", { mode: "plan", symbol: "P" })).toBe(glyph.mode.plan);
     expect(icon?.("", { mode: "someNewMode", symbol: "N" })).toBe("N");
+  });
+
+  it("shows the shell glyph in its own color in shell mode, and hides stock's prefix", () => {
+    const f = modeIcon();
+    expect(icon?.("", { mode: "plan", input: "bash", symbol: "P" })).toBe(glyph.shell);
+    expect(f.value?.["mode.iconColor"]?.("planMode", { mode: "plan", input: "bash" })).toBe(color.shellMode);
+    expect(f.value?.["mode.iconColor"]?.("planMode", { mode: "plan", input: "prompt" })).toBe("planMode");
+    expect(f.gate?.["prompt.shellPrefix"]?.(true, undefined)).toBe(false);
   });
 });
 

@@ -109,7 +109,7 @@ export function slotModeIcon(src: string): string | null {
   const [, , color, symbol, jsxs, text] = label as unknown as [string, string, string, string, string, string];
   const hook = src.match(re(`(ID)\\(\\(ID\\)=>ID\\.toolPermissionContext\\.mode\\)`))?.[1];
   if (hook === undefined) throw new Error("mode icon: mode selector not found");
-  const prefix = one(src, re(`=(ID)\\((ID,\\{mode:ID,isLoading:ID,viewingAgentName:ID,viewingAgentColor:ID\\}\\))(?=,)`), "mode prefix");
+  const prefix = one(src, re(`=(ID)\\((ID,\\{mode:(ID),isLoading:ID,viewingAgentName:ID,viewingAgentColor:ID\\}\\))(?=,)`), "mode prefix");
   if (!prefix) throw new Error("mode icon: prompt prefix not found");
   const wrap = one(src, re(`${WRAPPED}${HEIGHT}`), "mode wrap");
   if (!wrap) throw new Error("mode icon: wrap width not found; slotPromptWrap runs first");
@@ -117,18 +117,31 @@ export function slotModeIcon(src: string): string | null {
   if (box === undefined) throw new Error("mode icon: Box not found");
   const helpers =
     `function __csModeSel(a){return a.toolPermissionContext.mode}` +
-    `function __csModeIcon(__csMode){return __claudeSkin.value("mode.icon","",{mode:__csMode,symbol:${symbol}(__csMode)})}` +
-    `function __VnModeLead(__csProps){let __csMode=${hook}(__csModeSel),__csIcon=__csModeIcon(__csMode);` +
-    `return __csIcon?${jsxs}(${box},{flexShrink:0,alignSelf:"stretch",noSelect:"from-left-edge",children:[${jsxs}(${text},{"aria-hidden":!0,color:${color}(__csMode),children:[__csIcon," "]}),__csProps.children]}):__csProps.children}` +
+    `function __csModeIcon(__csMode,__csInput){return __claudeSkin.value("mode.icon","",{mode:__csMode,input:__csInput,symbol:${symbol}(__csMode)})}` +
+    `function __VnModeLead(__csProps){let __csMode=${hook}(__csModeSel),__csIcon=__csModeIcon(__csMode,__csProps.input);` +
+    `return __csIcon?${jsxs}(${box},{flexShrink:0,alignSelf:"stretch",noSelect:"from-left-edge",children:[${jsxs}(${text},{"aria-hidden":!0,color:__claudeSkin.value("mode.iconColor",${color}(__csMode),{mode:__csMode,input:__csProps.input}),children:[__csIcon," "]}),__csProps.children]}):__csProps.children}` +
     `function __csModeWidth(){let __csMode=${hook}(__csModeSel),__csIcon=__csModeIcon(__csMode);return __csIcon?[...__csIcon].length+1:0}`;
-  const [, jsx, rest] = prefix as unknown as [string, string, string];
+  const [, jsx, rest, input] = prefix as unknown as [string, string, string, string];
   // Back to front, so each match's index still holds.
   const edits = [
     { m: label, text: helpers + label[0] },
-    { m: prefix, text: `=${jsx}(__VnModeLead,{children:${jsx}(${rest}})` },
+    { m: prefix, text: `=${jsx}(__VnModeLead,{input:${input},children:${jsx}(${rest}})` },
     { m: wrap, text: `${wrap[0]}-__csModeWidth()` },
   ].sort((p, q) => (q.m.index as number) - (p.m.index as number));
   return edits.reduce((s, e) => splice(s, e.m, e.text), src);
+}
+
+/**
+ * `gate` slot `prompt.shellPrefix`: the "!" stock draws before the input in
+ * shell mode. With the gate closed the input has no prefix there, and the
+ * mode icon can stand in for it.
+ */
+export function slotShellPrefix(src: string): string | null {
+  if (src.includes('__claudeSkin.show("prompt.shellPrefix")')) return src;
+  if (!src.includes('color:"bashBorder",dimColor:')) return null;
+  const m = one(src, re(`\\?(ID\\(ID,\\{color:"bashBorder",dimColor:ID,children:"!\\\\xA0"\\}\\))`), "shell prefix");
+  if (!m) return null;
+  return splice(src, m, `?(__claudeSkin.show("prompt.shellPrefix")?${m[1]}:null)`);
 }
 
 /**
@@ -160,7 +173,7 @@ export function slotPlaceholder(src: string): string | null {
 // slotPromptWrap before slotModeIcon, whose wrap anchor is its output.
 // slotModeIcon before slotPromptRow, which takes one of the module's
 // `Box(…,{flexDirection:` calls that boxName counts.
-export const patches = [slotPromptPointer, slotPromptBand, slotPromptWrap, slotModeIcon, slotPromptRow, slotPlaceholder, slotPromptBanner];
+export const patches = [slotPromptPointer, slotPromptBand, slotPromptWrap, slotModeIcon, slotShellPrefix, slotPromptRow, slotPlaceholder, slotPromptBanner];
 
 export const features: Feature[] = [
   {
@@ -169,6 +182,12 @@ export const features: Feature[] = [
     unique: true,
     slots: ["prompt.pointer", "prompt.band", "prompt.row", "prompt.inset", "prompt.banner"],
   },
-  { name: "modeIcon", patches: ["slotModeIcon"], requires: ["promptBar"], unique: true, slots: ["mode.icon"] },
+  {
+    name: "modeIcon",
+    patches: ["slotModeIcon", "slotShellPrefix"],
+    requires: ["promptBar"],
+    unique: true,
+    slots: ["mode.icon", "mode.iconColor", "prompt.shellPrefix"],
+  },
   { name: "placeholder", patches: ["slotPlaceholder"], unique: true, slots: ["prompt.placeholder"] },
 ];

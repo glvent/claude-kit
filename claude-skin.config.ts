@@ -4,7 +4,7 @@ import { agentIcons, agentRowHover, agentSummary } from "./src/features/agents.t
 import { listMarker, replyBullet } from "./src/features/bullets.ts";
 import { commandGold, commandOutput } from "./src/features/commands.ts";
 import { flow, flowMentions } from "./src/features/flow.ts";
-import { agentsHint, artifactsPill, footerRow, interruptHint, modeLabel } from "./src/features/footer.ts";
+import { agentsHint, artifactsPill, footerRow, interruptHint, modeLabel, shellHint } from "./src/features/footer.ts";
 import { header } from "./src/features/header.tsx";
 import { insetMessages } from "./src/features/inset.ts";
 import { commandLinks } from "./src/features/links.ts";
@@ -45,6 +45,7 @@ export default defineConfig({
     agentsHint(),
     artifactsPill(),
     interruptHint(),
+    shellHint(),
     footerRow(),
     // Session tabs are off for now. To turn them on, drop `tabs: false` and add `tabs()` from src/features/tabs.ts.
     header({ tabs: false }),

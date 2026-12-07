@@ -10,6 +10,7 @@ import {
   slotFooterPrLink,
   slotInterruptHint,
   slotModeLabel,
+  slotShellHint,
 } from "./footer.ts";
 
 // Text cut from around each anchor in Claude Code 2.1.332, with what the
@@ -147,12 +148,32 @@ describe("logicFooterRow on 2.1.335", () => {
   });
 });
 
+describe("slotShellHint", () => {
+  // Cut from Claude Code 2.1.337's prompt footer.
+  const excerpt =
+    'if(L(Ni,La),U==="bash"){let Js;if(Oo[21]===R)Js=e(o,{color:"bashBorder",children:"! for shell mode"}),Oo[21]=Js;else Js=Oo[21];return Js}';
+  // The other footers' copies of the hint, which the slot leaves alone.
+  const other = 'ft?e(o,{color:"bashBorder",children:"! for shell mode"}):null';
+
+  it("gates the hint in shell mode", () => {
+    const out = slotShellHint(excerpt) as string;
+    expect(out).toContain('Js=(__claudeSkin.show("footer.shell")?e(o,{color:"bashBorder",children:"! for shell mode"}):null),Oo[21]=Js;');
+    expect(slotShellHint(out)).toBe(out);
+  });
+
+  it("returns null elsewhere, and for the other footers' copies", () => {
+    expect(slotShellHint("let a=1;")).toBeNull();
+    expect(slotShellHint(other)).toBeNull();
+  });
+});
+
 describe("the footer features", () => {
   it("keep the legacy names, one module per patch", () => {
     expect(features.map((f) => [f.name, f.patches, f.unique])).toEqual([
       ["modeLabel", ["slotModeLabel", "slotFooterMode", "slotCycleHint"], true],
       ["agentsHint", ["slotAgentsHint"], true],
       ["interruptHint", ["slotInterruptHint"], true],
+      ["shellHint", ["slotShellHint"], true],
       ["footerPr", ["slotFooterPr", "slotFooterPrLink"], true],
       ["footerRow", ["logicFooterRow"], true],
     ]);

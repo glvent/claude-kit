@@ -79,6 +79,16 @@ export function slotInterruptHint(src: string): string | null {
   return `${src.slice(0, at)}${m[1]}&&__claudeSkin.show("footer.interrupt")${m[2]}${src.slice(at + m[0].length)}`;
 }
 
+/** `gate` slot `footer.shell`: "! for shell mode" in the footer while in shell mode. */
+export function slotShellHint(src: string): string | null {
+  if (src.includes('__claudeSkin.show("footer.shell")')) return src;
+  if (!src.includes('"! for shell mode"')) return null;
+  const m = one(src, re(`((?:\\(|,)ID==="bash"\\)\\{let ID;if\\(ID\\[\\d+\\]===ID\\)ID=)(ID\\(ID,\\{color:"bashBorder",children:"! for shell mode"\\}\\))`), "shell hint");
+  if (!m) return null;
+  const at = m.index as number;
+  return `${src.slice(0, at)}${m[1]}(__claudeSkin.show("footer.shell")?${m[2]}:null)${src.slice(at + m[0].length)}`;
+}
+
 /**
  * `gate` slot `footer.pr`: the PR link, or the "gh auth login for PR status"
  * hint, in the footer's status row. The poller that finds the PR still runs.
@@ -190,6 +200,7 @@ export const patches = [
   slotCycleHint,
   slotAgentsHint,
   slotInterruptHint,
+  slotShellHint,
   slotFooterPr,
   slotFooterPrLink,
   logicFooterRow,
@@ -204,6 +215,7 @@ export const features: Feature[] = [
   },
   { name: "agentsHint", patches: ["slotAgentsHint"], unique: true, slots: ["footer.agents"] },
   { name: "interruptHint", patches: ["slotInterruptHint"], unique: true, slots: ["footer.interrupt"] },
+  { name: "shellHint", patches: ["slotShellHint"], unique: true, slots: ["footer.shell"] },
   { name: "footerPr", patches: ["slotFooterPr", "slotFooterPrLink"], unique: true, slots: ["footer.pr", "footer.prLink"] },
   { name: "footerRow", patches: ["logicFooterRow"], unique: true, slots: ["footer.separator"] },
 ];

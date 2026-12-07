@@ -31,6 +31,8 @@ export const glyph = {
     bypassPermissions: "\u{1046a6}", // fast-forward
     dontAsk: "\u{104608}", // seal-question
   },
+  // The prompt bar's icon in shell mode, in place of the mode's icon.
+  shell: "!",
   // Before a run's line, folded or open: Phosphor fill from the Pi Icons font.
   toolRun: "\u{10038c}", // nut
   // On a folded run's line, between its count and the call it is on.

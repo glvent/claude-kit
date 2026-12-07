@@ -44,10 +44,14 @@ export const modeIcon = (): BundleFeature => ({
   host: [],
   value: {
     "mode.icon": (_, ctx) => {
-      const { mode, symbol } = ctx as { mode: string; symbol: string };
+      const { mode, input, symbol } = ctx as { mode: string; input?: string; symbol: string };
+      if (input === "bash") return glyph.shell;
       return (glyph.mode as Record<string, string>)[mode] ?? symbol;
     },
+    "mode.iconColor": (stock, ctx) => ((ctx as { input?: string }).input === "bash" ? color.shellMode : stock),
   },
+  // The icon shows the "!", so stock's own "!" before the input goes.
+  gate: { "prompt.shellPrefix": () => false },
 });
 
 /** An empty input shows no "Try ..." example. */

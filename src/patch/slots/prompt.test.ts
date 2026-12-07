@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import fs from "node:fs";
 import { runInNewContext } from "node:vm";
-import { features, patches, slotModeIcon, slotPlaceholder, slotPromptBand, slotPromptBanner, slotPromptPointer, slotPromptRow, slotPromptWrap } from "./prompt.ts";
+import { features, patches, slotModeIcon, slotPlaceholder, slotShellPrefix, slotPromptBand, slotPromptBanner, slotPromptPointer, slotPromptRow, slotPromptWrap } from "./prompt.ts";
 
 // Text cut from around each anchor in Claude Code 2.1.332, with what the
 // legacy patches made of the same text.
@@ -59,10 +59,10 @@ describe("the prompt input slots", () => {
 
   it("put the prefix inside the mode lead, and the helpers before the label component", () => {
     const out = input(excerpt);
-    expect(out).toContain("EX=e(__VnModeLead,{children:e(COn,{mode:Qt,isLoading:Co,viewingAgentName:Ml,viewingAgentColor:Sc})})");
-    expect(out).toContain('function __csModeIcon(__csMode){return __claudeSkin.value("mode.icon","",{mode:__csMode,symbol:Fyt(__csMode)})}');
-    expect(out).toContain("function __VnModeLead(__csProps){let __csMode=Y(__csModeSel),");
-    expect(out).toContain('r(g,{flexShrink:0,alignSelf:"stretch",noSelect:"from-left-edge",children:[r(n,{"aria-hidden":!0,color:UV(__csMode),children:[__csIcon," "]}),__csProps.children]})');
+    expect(out).toContain("EX=e(__VnModeLead,{input:Qt,children:e(COn,{mode:Qt,isLoading:Co,viewingAgentName:Ml,viewingAgentColor:Sc})})");
+    expect(out).toContain('function __csModeIcon(__csMode,__csInput){return __claudeSkin.value("mode.icon","",{mode:__csMode,input:__csInput,symbol:Fyt(__csMode)})}');
+    expect(out).toContain("function __VnModeLead(__csProps){let __csMode=Y(__csModeSel),__csIcon=__csModeIcon(__csMode,__csProps.input);");
+    expect(out).toContain('r(g,{flexShrink:0,alignSelf:"stretch",noSelect:"from-left-edge",children:[r(n,{"aria-hidden":!0,color:__claudeSkin.value("mode.iconColor",UV(__csMode),{mode:__csMode,input:__csProps.input}),children:[__csIcon," "]}),__csProps.children]})');
     expect(out).toContain("return __csIcon?[...__csIcon].length+1:0}function yO(h){");
   });
 
@@ -88,7 +88,7 @@ describe("the prompt input slots", () => {
       .replace('__claudeSkin.props("prompt.row",{},{fullscreen:LI})', '(LI?{}:{backgroundColor:"userMessageBackground",paddingX:1})')
       .replace(/function __csModeSel[\s\S]*?return __csIcon\?\[\.\.\.__csIcon\]\.length\+1:0\}/, "")
       .replace("__csModeWidth()", "__pmWidth()")
-      .replace("e(__VnModeLead,{children:e(COn,{mode:Qt,isLoading:Co,viewingAgentName:Ml,viewingAgentColor:Sc})})", "r(g,{flexShrink:0,children:[e(__PmIcon,{}),e(COn,{mode:Qt,isLoading:Co,viewingAgentName:Ml,viewingAgentColor:Sc})]})");
+      .replace("e(__VnModeLead,{input:Qt,children:e(COn,{mode:Qt,isLoading:Co,viewingAgentName:Ml,viewingAgentColor:Sc})})", "r(g,{flexShrink:0,children:[e(__PmIcon,{}),e(COn,{mode:Qt,isLoading:Co,viewingAgentName:Ml,viewingAgentColor:Sc})]})");
     const helpers = /\/\*mode-icon\*\/function __pmSel[\s\S]*?function __pmWidth\(\)\{[^}]*\}/;
     expect(out).toBe(unmark(legacy.replace(helpers, ""), "/*prompt-wrap*/", "/*prompt-row*/"));
   });
@@ -101,7 +101,7 @@ describe("the prompt input slots", () => {
     expect(wrapped).not.toBe(excerpt);
     const out = input(wrapped);
     expect(out).toContain('__claudeSkin.value("prompt.inset",0,{fullscreen:!0})');
-    expect(out).toContain("e(__VnModeLead,{children:");
+    expect(out).toContain("e(__VnModeLead,{input:Qt,children:");
     expect(out).toContain('__claudeSkin.props("prompt.row",');
   });
 
@@ -155,9 +155,21 @@ describe("slotPlaceholder in 2.1.335", () => {
   });
 });
 
+// Cut from Claude Code 2.1.337's prompt prefix component.
+const shellExcerpt =
+  'F=p?e(_,{isLoading:a,isScreenReader:u,themeColor:i}):t==="bash"?e(o,{color:"bashBorder",dimColor:a,children:"!\\xA0"}):e(_,{isLoading:a,isScreenReader:u,themeColor:Vi()?m:void 0})';
+
+describe("slotShellPrefix", () => {
+  it("gates the shell mode's \"!\" before the input", () => {
+    const out = slotShellPrefix(shellExcerpt) as string;
+    expect(out).toContain('t==="bash"?(__claudeSkin.show("prompt.shellPrefix")?e(o,{color:"bashBorder",dimColor:a,children:"!\\xA0"}):null):e(_,');
+    expect(slotShellPrefix(out)).toBe(out);
+  });
+});
+
 describe("every prompt slot", () => {
   it("returns null elsewhere and its own result unchanged", () => {
-    const all = { ...slots, slotPromptRow: slots.slotPromptInput, slotPromptWrap: slots.slotPromptInput, slotModeIcon: slots.slotPromptInput, slotPromptBanner: { excerpt: bannerExcerpt } };
+    const all = { ...slots, slotPromptRow: slots.slotPromptInput, slotPromptWrap: slots.slotPromptInput, slotModeIcon: slots.slotPromptInput, slotPromptBanner: { excerpt: bannerExcerpt }, slotShellPrefix: { excerpt: shellExcerpt } };
     for (const f of patches) {
       expect(f("let a=1;\nexport{a};\n")).toBeNull();
       const src = f === slotModeIcon ? (slotPromptWrap(all.slotModeIcon.excerpt) as string) : (all[f.name as keyof typeof all] as Cut).excerpt;

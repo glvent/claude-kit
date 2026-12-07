@@ -55,6 +55,8 @@ export const color = {
   // The panel behind a reply line that is only inline code, such as a
   // `! command` to run: the background of a sent `!` bash row.
   codePanel: key("bashMessageBackgroundColor"),
+  // The prompt bar's "!" icon in shell mode: stock's shell-mode accent.
+  shellMode: key("bashBorder"),
   // The terminal's own background, which no theme names; fades blend toward it.
   terminalBackground: fixed("#161616"),
   // Fold lines and fold hints (tool runs, sent prompts, code blocks): a dim

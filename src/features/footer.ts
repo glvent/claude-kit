@@ -38,6 +38,13 @@ export const interruptHint = (): BundleFeature => ({
   gate: { "footer.interrupt": () => false },
 });
 
+/** "! for shell mode" in the footer: the mode icon shows "!" instead. */
+export const shellHint = (): BundleFeature => ({
+  name: "shellHint",
+  host: [],
+  gate: { "footer.shell": () => false },
+});
+
 /** The footer's hint and status on one row, split by the footer separator. */
 export const footerRow = (): BundleFeature => ({
   name: "footerRow",
