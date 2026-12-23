@@ -9,6 +9,7 @@ import { recent } from "./recent.ts";
 import { compileRules, highlights, pairEdit, type Edit } from "./input.ts";
 import { latestInstalled } from "./launch.ts";
 import { widthOf } from "../text/cells.ts";
+import { color } from "../tokens/color.ts";
 
 const dirs: string[] = [];
 function temp() {
@@ -86,13 +87,20 @@ describe("Claude plugin installation", () => {
       paths.tweakccConfig,
       JSON.stringify({
         skin: { disabledFeatures: ["tidySpinner", "header"] },
-        settings: { misc: { autoClosePairs: true }, private: "not-for-hooks" },
+        settings: {
+          misc: { autoClosePairs: true },
+          themes: [{ id: "dark", colors: { bashMessageBackgroundColor: "rgb(65, 60, 65)", other: "not-for-hooks" } }],
+          private: "not-for-hooks",
+        },
       }),
     );
     const opts = optionsFor(paths);
     const root = await plugin(paths, path.join(dir, "plugin"), opts);
     const entry = path.join(root, "hooks/register.js");
     const code = fs.readFileSync(entry, "utf8");
+    expect(opts.panelColors).toEqual({ dark: "rgb(65, 60, 65)" });
+    for (const file of [entry, path.join(root, "hooks/highlight.mjs")])
+      expect(fs.statSync(file).size).toBeLessThanOrEqual(1024 * 1024);
     expect(code).toMatch(/function register\(on\d*\)/);
     expect(code).not.toMatch(/not-for-hooks|node:fs|process\.env/);
     const { register } = await import(/* @vite-ignore */ pathToFileURL(entry).href);
@@ -131,7 +139,7 @@ async function terminal(disabledFeatures: string[] = []) {
   const on = vi.fn();
   register(on);
   const elements = Object.fromEntries(
-    ["Box", "Text", "Code", "Button", "Input", "Markdown", "Image"].map((type) => [
+    ["Box", "Text", "Code", "Button", "Input", "Markdown", "Image", "Link"].map((type) => [
       type,
       (props: Record<string, unknown>) => ({ type, ...props }),
     ]),
@@ -412,7 +420,7 @@ describe("plugin terminal rendering", () => {
     });
   });
 
-  it("renders inline colors, headings, code kinds and Markdown link fallbacks", async () => {
+  it("renders inline colors, headings, code kinds and links", async () => {
     const { draw } = await terminal();
     const text = "## Result\n\n- **Done** with `git status --short`\n- rgb(255, 0, 4) and #123\n\n[Docs](https://example.org)";
     const tree = JSON.stringify(draw("AssistantMessage", { text, isFirstOfReply: true }));
@@ -420,8 +428,82 @@ describe("plugin terminal rendering", () => {
     expect(tree).toContain("#e0af68");
     expect(tree).toContain('"backgroundColor":"rgb(255,0,4)"');
     expect(tree).not.toContain("rgb(17,34,51)");
-    expect(tree).toContain('"type":"Markdown"');
-    expect(tree).toContain("https://example.org");
+    expect(tree).toContain('"type":"Link"');
+    expect(tree.split("https://example.org")).toHaveLength(2);
+  });
+
+  it("keeps reference links, nested tasks, formatted tables and adjacent fences styled independently", async () => {
+    const { draw } = await terminal();
+    const text = [
+      "> **See** [project docs][id] and `Widget`",
+      "- Checks\n  - [x] Passed\n  - [ ] Waiting",
+      "1. First\n\n2. Second",
+      "- [x] Loose\n\n- [ ] Pending",
+      "| **Mode** | Color |\n| :--- | ---: |\n| *Warm* | `#123` |",
+      "<details>Native HTML</details>",
+      "~~~rust\nfn main() { let x = 42; }\n~~~",
+      "[id]: https://example.org/docs",
+    ].join("\n\n");
+    const tree = JSON.stringify(draw("AssistantMessage", { text, isFirstOfReply: true }));
+    expect(tree.match(/"type":"Markdown"/g)).toHaveLength(1);
+    expect(tree).toContain("<details>Native HTML</details>");
+    expect(tree.match(/\[x\]/g)).toHaveLength(2);
+    expect(tree.match(/\[ \]/g)).toHaveLength(2);
+    expect(tree).toContain('"href":"https://example.org/docs"');
+    expect(tree).toContain("rgb(17,34,51)");
+    expect(tree).toContain(color.codeType);
+    expect(tree).toContain(color.codeKeyword);
+    expect(tree).toContain(color.listMarker);
+  });
+
+  it("wraps across styles, keeps color literals together and reflows tables on resize", async () => {
+    const { draw } = await terminal();
+    const text = "**Start** with rgb(10, 20, 30)\n\n| Mode | Count |\n| --- | ---: |\n| production | 100 |";
+    const reply = (columns: number) => JSON.stringify(draw("AssistantMessage", { text, isFirstOfReply: true }, "wrap", columns));
+    expect(reply(26)).toContain("with\\n  ");
+    expect(reply(26)).toContain(" rgb(10, 20, 30) ");
+    expect(reply(26)).toContain('"type":"Markdown"');
+    expect(reply(96)).not.toContain('"type":"Markdown"');
+    expect(reply(96)).not.toContain("with\\n  ");
+  });
+
+  it("uses the native skin's scopes for additional languages, aliases and nested markup", async () => {
+    const { draw } = await terminal();
+    const render = (language: string, source: string) => JSON.stringify(draw("CodeBlock", { isClosed: true, language, source }));
+    for (const [lang, source] of [
+      ["rust", "fn main() {}"],
+      ["sql", "SELECT * FROM users"],
+      ["luau", "local health = 42"],
+      ["tsx", "const x = <div />"],
+    ] as const) {
+      expect(render(lang, source)).toContain(color.codeKeyword);
+    }
+    const diff = render("diff", "+ new\n- old");
+    expect(diff).toContain(color.codeTag);
+    expect(diff).toContain(color.codeString);
+    expect(render("go", "// comment")).toContain('"italic":true');
+    expect(render("unknown-language", "hello")).toContain('"type":"Code"');
+    const long = "const x = 1; ".repeat(700);
+    draw("CodeBlock", { isClosed: true, language: "js", source: long }).children[0].children.onPress();
+    expect(render("js", long)).toContain('"type":"Code"');
+    expect(render("js", long)).toContain(long);
+  });
+
+  it("uses native syntax on light themes, after denied switches and when disabled", async () => {
+    const { draw, dispatch, stock } = await terminal();
+    const code = { isClosed: true, source: "const n = 42;", language: "js" };
+    const render = () => JSON.stringify(draw("CodeBlock", code));
+    stock.mockReturnValueOnce({ value: "light" });
+    await dispatch("config.set", "theme", {});
+    expect(render()).toContain('"type":"Code"');
+    stock.mockReturnValueOnce({ deny: "locked" });
+    await dispatch("config.set", "theme", {});
+    expect(render()).toContain('"type":"Code"');
+    stock.mockReturnValueOnce({ value: "dark" });
+    await dispatch("config.set", "theme", {});
+    expect(render()).toContain(color.codeKeyword);
+    const disabled = await terminal(["codeTheme"]);
+    expect(JSON.stringify(disabled.draw("CodeBlock", code))).toContain('"type":"Code"');
   });
 
   it("keeps live fences native and folds finished panels independently", async () => {
@@ -431,9 +513,22 @@ describe("plugin terminal rendering", () => {
     const block = draw("CodeBlock", code);
     expect(JSON.stringify(block)).toContain("#bb9af7");
     expect(JSON.stringify(block)).not.toContain("lastLine");
-    block.children[0].onPress();
+    expect(block.children[1]).toMatchObject({ display: "none", hover: { display: "flex" }, position: "absolute" });
+    block.children[0].children.onPress();
     expect(JSON.stringify(draw("CodeBlock", code))).toContain("lastLine");
     expect(JSON.stringify(draw("CodeBlock", code, "two"))).not.toContain("lastLine");
+  });
+
+  it("folds by wrapped rows and retains styling past 100 source lines", async () => {
+    const { draw } = await terminal();
+    const code = { isClosed: true, source: "a".repeat(100), language: "js" };
+    expect(JSON.stringify(draw("CodeBlock", code, "long", 26))).toContain("1 more line");
+    expect(JSON.stringify(draw("CodeBlock", code, "long", 96))).not.toContain("more line");
+    const text = "~~~ts\n" + "const n = 42;\n".repeat(130) + "~~~";
+    const tree = JSON.stringify(draw("AssistantMessage", { text, isFirstOfReply: true }));
+    expect(tree).toContain("125 more lines");
+    expect(tree).toContain(color.codeKeyword);
+    expect(draw("AssistantMessage", { text: "~~~ts\nconst n = 42;" })).toBe("stock");
   });
 
   it("leaves errors, live work and the expanded transcript to Claude", async () => {
@@ -556,6 +651,10 @@ describe("plugin reload", () => {
     const dir = await plugin(paths, path.join(paths.home, "plugin"));
     const entry = path.join(dir, "hooks/register.js");
     const original = fs.readFileSync(entry, "utf8");
+    expect(await pluginChanged(paths)).toBe(false);
+    fs.unlinkSync(path.join(dir, "hooks/highlight.mjs"));
+    expect(await pluginChanged(paths)).toBe(true);
+    await plugin(paths, dir);
     expect(await pluginChanged(paths)).toBe(false);
     fs.writeFileSync(paths.tweakccConfig, JSON.stringify({ settings: { misc: { autoClosePairs: true } } }));
     expect(await pluginChanged(paths)).toBe(true);

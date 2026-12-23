@@ -5,7 +5,8 @@ import type { PluginOptions } from "../src/plugin/build.ts";
 import { compileRules, highlights, pairEdit } from "../src/plugin/input.ts";
 import { duration } from "../src/features/tidy/duration.ts";
 import { panel } from "./code.ts";
-import { prose, tint } from "./prose.ts";
+import { markdownOptions, prose } from "./prose.ts";
+import { tint } from "./inline.ts";
 import { color } from "../src/tokens/color.ts";
 import { glyph } from "../src/tokens/glyph.ts";
 import { space } from "../src/tokens/space.ts";
@@ -519,9 +520,24 @@ export function register(on: Parameters<Register>[0]) {
       return viewer($.ui.resolve(e), picture, e.props.bodyColumns, e.props.scroll.bodyRows);
     });
   let folded = opts.foldPrompts;
-  if (enabled("tidyPrompts") || enabled("modeIcon") || enabled("quietReload"))
+  const renderMarkdown = enabled("replyBullet") || enabled("insetMessages") || enabled("codePanel");
+  let markdown = markdownOptions(opts, "dark");
+  if (renderMarkdown)
+    on("config.set", { key: "theme" }, async ($, e, next) => {
+      const result = await next(e);
+      if (typeof result.value === "string") {
+        markdown = markdownOptions(opts, result.value);
+        $.ui.invalidate("ui.render");
+      }
+      return result;
+    });
+  if (renderMarkdown || enabled("tidyPrompts") || enabled("modeIcon") || enabled("quietReload"))
     on("session.start", async ($, e, next) => {
       if (!e.isInteractive || e.surface !== "terminal") return next(e);
+      if (renderMarkdown) {
+        const theme = await $.settings.read({ key: "theme" }).catch(() => undefined);
+        if (typeof theme === "string") markdown = markdownOptions(opts, theme);
+      }
       if (enabled("modeIcon")) mode = (await $.state.get({ plugin: "engine", key: "mode" }).catch(() => undefined))?.value ?? "";
       const result = await next(e);
       if (enabled("header") && enabled("quietReload")) {
@@ -674,11 +690,7 @@ export function register(on: Parameters<Register>[0]) {
     on("ui.render", { component: "AssistantMessage", surface: "terminal" }, ($, e, next) => {
       const text = e.props.text;
       const fences = text.match(/^ {0,3}(?:```|~~~)/gm);
-      if (
-        e.props.isSummary ||
-        (fences && (fences.length % 2 || !enabled("codePanel") || text.length > 12000 || text.split("\n").length > 100))
-      )
-        return next(e);
+      if (e.props.isSummary || (fences && (fences.length % 2 || !enabled("codePanel") || text.length > 48000))) return next(e);
       const ui = $.ui.resolve(e);
       const { Box, Text } = ui;
       const chips =
@@ -703,14 +715,14 @@ export function register(on: Parameters<Register>[0]) {
             flexShrink: 1,
             flexDirection: "column",
             children: [
-              prose(ui, text, e.props.isFirstOfReply, opts, (e.viewport?.columns ?? 80) - 6, (token, index) => {
+              prose(ui, text, e.props.isFirstOfReply, markdown, (e.viewport?.columns ?? 80) - 6, (token, index, columns) => {
                 const id = "fence:" + e.requestId + ":" + index;
                 return panel(
                   ui,
                   token.text,
                   token.lang?.split(/\s/)[0] || "",
-                  (e.viewport?.columns ?? 80) - 6,
-                  enabled("codeTheme"),
+                  columns,
+                  markdown,
                   open.has(id),
                   () => {
                     if (!open.delete(id)) open.add(id);
@@ -727,14 +739,14 @@ export function register(on: Parameters<Register>[0]) {
     });
   if (enabled("codePanel"))
     on("ui.render", { component: "CodeBlock", surface: "terminal" }, ($, e, next) => {
-      if (!e.props.isClosed) return next(e);
+      if (!e.props.isClosed || e.props.source.length > 48000) return next(e);
       const id = "code:" + e.requestId;
       return panel(
         $.ui.resolve(e),
         e.props.source,
         e.props.language,
         (e.viewport?.columns ?? 80) - 6,
-        enabled("codeTheme"),
+        markdown,
         open.has(id),
         () => {
           if (!open.delete(id)) open.add(id);
