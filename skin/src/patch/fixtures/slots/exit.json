@@ -1,0 +1,9 @@
+{
+  "version": "2.1.337",
+  "slots": {
+    "exit": {
+      "module": "/$bunfs/root/chunk-872997pb.js",
+      "excerpt": "sWorktree=!1;worktreeRemoval=void 0;interruptWorktreeRemoval=void 0;worktreeRemovalIgnoresHangup=!1;worktreeRemovalSignalsInstalled=!1;shortenOAuthRefreshWait=void 0;parentPidAtStart=process.ppid;firstSigtermAtMs=void 0;ownsControllingTerminal=!1;uncaughtCount=0;uncaughtWindowStart=0;uncaughtBreakerTripped=!1;recentUncaught=[];http2RecoveryCount=0;http2RecoveryWindowStart=0;recoveredDdReportCount=0;startupActionStarted=!1;startupExpectsUiMount=!1;shutdownInProgress=!1;failsafeTimer=void 0;failsafeFiresAtMs=void 0;orphanCheckInterval=void 0;pendingShutdown=void 0;beforeInteractiveShutdown=null;printResumeHint(){if(this.resumeHintPrinted)return;if(this.cloudQuit?.isHintHeld()){this.wasHintHeld=!0;return}if(process.stdout.isTTY&&Va())try{let e=jn()?sr():null,o=e?.sessionId!==void 0&&!e.viewerOnly?qel(e.sessionId):null;if(o!==null){let s=process.stderr.isTTY===!0,g=!T6e();if(l$(1,Fe.dim(`\n${this.cloudHintLead?.()??`${Xsn()}Resume this session with:`}\nclaude --cloud ${o}\n`)),this.resumeHintPrinted=!0,s&&g)Gan(o);return}}catch{}if(process.stdout.isTTY&&Va()&&!qC())try{let e=W();if(!K7r(e))return;let o=this.resumeHintOmitsWorktree?null:jnc(),s={sessionId:e,worktree:o?{name:o,recordCleared:fi()===null}:void 0,columns:process.stdout.columns"
+    }
+  }
+}

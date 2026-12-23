@@ -1,0 +1,18 @@
+{
+  "compilerOptions": {
+    "module": "nodenext",
+    "types": ["node"],
+    "noEmit": true,
+    "verbatimModuleSyntax": true,
+    "noUncheckedIndexedAccess": true,
+    "skipLibCheck": true,
+    // Node runs these files directly by stripping types, so imports name the
+    // .ts file and only erasable syntax is allowed (no enums, no parameter properties).
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true,
+    // Components are TSX. esbuild builds them into the bundle, and Vitest runs them under npm ink.
+    "jsx": "react-jsx",
+    "paths": { "@host": ["./src/host/index.ts"] }
+  },
+  "include": ["src", "claude-skin.config.ts"]
+}

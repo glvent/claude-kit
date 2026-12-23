@@ -1,0 +1,15 @@
+{
+  "version": "2.1.332",
+  "slots": {
+    "slotSuggestionRows": {
+      "module": "chunk-hkssvns0.js",
+      "excerpt": "let L=oe(Bto(T.displayText));return Math.max(m,T.id.startsWith(\"mcp-resource-\")?Math.min(L,Pe):L)},0),[t]),[me,pe]=y(null),v=d?Nt:Math.max(1,Math.min(Math.max(6,Math.floor(h/2)),h-3));if(t.length===0){if(!i)return null;let m=u?0:Math.max(0,v-1);return r(g,{flexDirection:\"column\",justifyContent:d?void 0:\"flex-end\",children:[e(po,{children:i}),Array.from({length:m},(T,L)=>e(n,{children:\" \"},`pad-${L}`))]})}let Ce=X||b||d,J=!Ce&&v>=3&&t.length>v,x=J?v-1:v,_=Math.max(0,Math.min(s,t.length-1)),D=Math.max(0,_-x),I=t.slice(D,_+x+1).map(tn),P=x>=2,S=_-D,Re=I.map((m,T)=>P&&(!J||T===S)?en(m,re,E,X):1),V=Ce||!J&&Re.reduce((m,T)=>m+T,0)<=x,w=J||t.length<x,M=Re.map((m,T)=>V||w&&T===S?m:1),W=S,A=S+1,N=M[S]??1,O=0,fe=Math.floor(x/2);\n",
+      "legacy": "let L=oe(Bto(T.displayText));return Math.max(m,T.id.startsWith(\"mcp-resource-\")?Math.min(L,Pe):L)},0),[t]),[me,pe]=y(null),/*more-suggestions*/v=d?Math.max(Nt,Math.min(8,h-5)):Math.max(1,Math.min(Math.max(6,Math.floor(h/2)),h-3));if(t.length===0){if(!i)return null;let m=u?0:Math.max(0,v-1);return r(g,{flexDirection:\"column\",justifyContent:d?void 0:\"flex-end\",children:[e(po,{children:i}),Array.from({length:m},(T,L)=>e(n,{children:\" \"},`pad-${L}`))]})}let Ce=X||b||d,J=!Ce&&v>=3&&t.length>v,x=J?v-1:v,_=Math.max(0,Math.min(s,t.length-1)),D=Math.max(0,_-x),I=t.slice(D,_+x+1).map(tn),P=!1,S=_-D,Re=I.map((m,T)=>P&&(!J||T===S)?en(m,re,E,X):1),V=Ce||!J&&Re.reduce((m,T)=>m+T,0)<=x,w=J||t.length<x,M=Re.map((m,T)=>V||w&&T===S?m:1),W=S,A=S+1,N=M[S]??1,O=0,fe=Math.floor(x/2);\n"
+    },
+    "slotSuggestionPath": {
+      "module": "chunk-hkssvns0.js",
+      "excerpt": "let G=z,he=o.color||(u?\"suggestion\":void 0),m=!u,T=X&&u,L=G-2-(ie&&!X?E:0),C=o.displayText;if(oe(C)>L){let x;if(h[32]!==C||h[33]!==L)x=C.includes(\"/\")||C.includes(\"\\\\\")?Y1(C,L):Ct(C,L),h[32]=C,h[33]=L,h[34]=x;else x=h[34];C=x}let ae,Le,x,S,w,Be;if(h[35]!==c||h[36]!==T||h[37]!==l||h[38]!==G||h[39]!==C||h[40]!==u||h[41]!==o||h[42]!==H||h[43]!==E||h[44]!==m||h[45]!==he){Be=Jn;\n",
+      "legacy": "let G=z,he=o.color||(u?\"suggestion\":void 0),m=!u,T=X&&u,L=G-2-(ie&&!X?E:0),C=o.displayText;if(oe(C)>L){let x;if(h[32]!==C||h[33]!==L)x=/*slash-name-end*/C.lastIndexOf(\"/\")>0||C.includes(\"\\\\\")?Y1(C,L):Ct(C,L),h[32]=C,h[33]=L,h[34]=x;else x=h[34];C=x}let ae,Le,x,S,w,Be;if(h[35]!==c||h[36]!==T||h[37]!==l||h[38]!==G||h[39]!==C||h[40]!==u||h[41]!==o||h[42]!==H||h[43]!==E||h[44]!==m||h[45]!==he){Be=Jn;\n"
+    }
+  }
+}

@@ -1,0 +1,152 @@
+{
+  "version": "2.1.332",
+  "bindings": {
+    "hostReact": {
+      "module": "chunk-h79psxmv.js",
+      "excerpt": ",Rs=function(t){return s.H.use(t)},\n,we=function(t,e){return s.H.useCallback(t,e)},\n,Se=function(t){return s.H.useContext(t)},\n,Jge=function(t,e){return s.H.useDeferredValue(t,e)},\n,H=function(t,e){return s.H.useEffect(t,e)},\n,Tr=function(t){return s.H.useEffectEvent(t)},\n,ZCo=function(){return s.H.useId()},\n,mPe=function(t,e,n){return s.H.useImperativeHandle(t,e,n)},\n,Rte=function(t,e){return s.H.useInsertionEffect(t,e)},\n,Tt=function(t,e){return s.H.useLayoutEffect(t,e)},\n,te=function(t,e){return s.H.useMemo(t,e)},\n,ey=function(t,e,n){return s.H.useReducer(t,e,n)},\n,I=function(t){return s.H.useRef(t)},\n,y=function(t){return s.H.useState(t)},\n,Nt=function(t,e,n){return s.H.useSyncExternalStore(t,e,n)},\n,UCs=function(){return s.H.useTransition()};\nassign,g={};c.prototype.isReactComponent={};c.prototype\n,an=function(t){return t={$$typeof:M,_currentValue:t,\n,Ou=function(t,e,n){var r,o={},f=null;if(e!=null)for(r in e.key!==void 0\n,Zy=function(t,e){return{$$typeof:k,type:t,compare:e===void 0?null:e}},\nexport{x};\n",
+      "bound": {
+        "use": "Rs",
+        "useCallback": "we",
+        "useContext": "Se",
+        "useEffect": "H",
+        "useId": "ZCo",
+        "useLayoutEffect": "Tt",
+        "useMemo": "te",
+        "useReducer": "ey",
+        "useRef": "I",
+        "useState": "y",
+        "useSyncExternalStore": "Nt",
+        "Component": "c",
+        "createContext": "an",
+        "createElement": "Ou",
+        "memo": "Zy"
+      }
+    },
+    "hostJsx": {
+      "module": "chunk-rb9mzt8g.js",
+      "excerpt": "var v=Symbol.for(\"react.transitional.element\"),x=Symbol.for(\"react.fragment\");function k(o,t,s){var l=null;if(s!==v\nexport{x};\n",
+      "bound": {
+        "jsx": "k",
+        "jsxs": "k",
+        "Fragment": "x"
+      }
+    },
+    "hostText": {
+      "module": "chunk-yp26xq50.js",
+      "excerpt": ",Tee=an(!1);function lN(h){\"use no memo\";let{color:b,backgroundColor:v,dimColor:R}=h;if(!b&&!v&&!R)return _u(h,void 0,void 0,void 0);let M=Rs(Dde).resolvedTheme,L=R&&!Rs(QIn)?M.inactive:void 0;return _u(h,L??v6e(b,M),v6e(v,M),L)}var n=Zy(lN);j();j();var \nexport{x};\n",
+      "bound": {
+        "Text": "n"
+      }
+    },
+    "hostBox": {
+      "module": "chunk-yp26xq50.js",
+      "excerpt": "borderRightColor,b),backgroundColor:v6e(h.backgroundColor,b)})}var g=sN;j();j();\nexport{x};\n",
+      "bound": {
+        "Box": "g"
+      }
+    },
+    "hostTerminalSize": {
+      "module": "chunk-7r1jdgay.js",
+      "excerpt": "}j();function Ge(){let r=Se(Vh);if(!r)throw Error(\"useTerminalSize must be used within an Ink App component\");return r}\nexport{x};\n",
+      "bound": {
+        "useTerminalSize": "Ge"
+      }
+    },
+    "hostSessionTitle": {
+      "module": "chunk-yc52gktf.js",
+      "excerpt": "function I2(e){return ZS(e)??kEe(e)}function tbs(){return CD()?.name??I2(B())}\nexport{x};\n",
+      "bound": {
+        "sessionTitle": "I2"
+      }
+    },
+    "hostSessionId": {
+      "module": "chunk-bhankhfx.js",
+      "excerpt": "function B(){let e=b?.();if(e?.session)return e.session.id;return e?.sessionId??y.id}\nexport{x};\n",
+      "bound": {
+        "sessionId": "B"
+      }
+    },
+    "hostTitleChange": {
+      "module": "chunk-yc52gktf.js",
+      "excerpt": "function RGt(e){return Cf().sessionTitleChanged.subscribe(e)}\nexport{x};\n",
+      "bound": {
+        "onTitleChange": "RGt"
+      }
+    },
+    "hostGitBranch": {
+      "module": "chunk-y1h3qms1.js",
+      "excerpt": "r(),Zm=async(e,n)=>{if(e===void 0)return qod();let{stdout:r,code:o}=await ut($t(),[...Bn,\"rev-parse\",\"--abbrev-ref\",\"HEAD\"],{cwd:e,preserveOutputOnError:!1,...n??{env:ls()}});return o===0?r.trim()||\"HEAD\":\"HEAD\"};\nexport{x};\n",
+      "bound": {
+        "gitBranch": "Zm"
+      }
+    },
+    "hostStore": {
+      "module": "chunk-bw3hnxfv.js",
+      "excerpt": "function Le(n,i){let t=Se(Eee),u=I(null);if(u.current===null)u.current=new r(i,t);let e=u.current;if(e.select=i,\nexport{x};\n",
+      "bound": {
+        "useStore": "Le"
+      }
+    },
+    "hostAppState": {
+      "module": "chunk-xeymqg6n.js",
+      "excerpt": "function Ko(){let e=Se(q0);if(!e)throw ReferenceError(\"useAppState/useSetAppState cannot be called outside of an <AppStateProvider />\");return e}function Y(e){let t=Ko();return Le(t,e)}\nexport{x};\n",
+      "bound": {
+        "useAppState": "Y"
+      }
+    },
+    "hostPrLink": {
+      "module": "chunk-qd2cc2m0.js",
+      "excerpt": ",[o,i,l])}function de(ae){return ae.settings?.prUrlTemplate}function t0e(o){let m=k(39),{number:i,url:l,reviewState:g,bold:d,color:x,dimColor:T,underline:K,hidePrefix:U,kind:z}=o,F=K===void 0?!0:K,p=z===\"cr\"&&!1,u=z===\"mr\",R=u?\"!\":\"#\",O\nexport{x};\n",
+      "bound": {
+        "PrLink": "t0e"
+      }
+    },
+    "hostDetach": {
+      "module": "chunk-wxhkwsd7.js",
+      "excerpt": "function Obe(e){if(!XCe())return;let o=e?.message??e3a();if(x2e({type:\"detach-request\",msg:o,broadcast:e?.broadcast})){ydo();return}process.stdout.write(f$e(o)),ydo()}\nexport{x};\n",
+      "bound": {
+        "detach": "Obe"
+      }
+    },
+    "hostLiveSessions": {
+      "module": "chunk-r98ebgbw.js",
+      "excerpt": "async function Pie(e,n){let r=await O({rejectUnreadable:n?.rejectUnreadable===!0,rejectTornLiveRecord:n?.rejectUnreadable===!0}),i=n?.rejectUnreadable===!0?await tF():void 0,d=(l)=>i!==void 0&&se(l,i),f=r.map((l)=>d(l)||Zd(l.pid)),g=await Promise.all(r.map((l,E)=>f[E]&&(d(l)||hA(l.pid,l.procStartFt??l.procStart)))),m=await cDt(),c=m?await tF():\"\",o=[];for(let[l,{file:E,...k}]of r.entries())if(g[l])o.push(k);else if(m&&ujr(k,c)&&xh(k.pid))re(E,k.pid,c,e);return o}\nexport{x};\n",
+      "bound": {
+        "liveSessions": "Pie"
+      }
+    },
+    "hostPreInput": {
+      "module": "chunk-83w3pf64.js",
+      "excerpt": "function Na(e,{isActive:t=!0}={}){let n=qd(),[o]=y(()=>({handler:e}));Tt(()=>{o.handler=e}),H(()=>{if(!t||!n)return;return n.registerPreDispatch({handler:(i,r,s)=>o.handler(i,r,s)})},[t,n,o])}\nexport{x};\n",
+      "bound": {
+        "usePreInput": "Na"
+      }
+    },
+    "hostAttach": {
+      "module": "chunk-vmwajqy8.js",
+      "excerpt": "function Mt(s){let L=k(25),{fields:d}=s,m=Rt(),[b,_]=y(!1),{columns:h}=Ge(),E=d.id!==void 0&&!Yt()?d.id:void 0,C,v,T,x,R,I;if(L[0]!==m||L[1]!==h||L[2]!==d||L[3]!==b||L[4]!==E){let S=Tt(d,h-lYr,E!==void 0);let O;if(L[11]!==m||L[12]!==E)O=()=>{if(E!==void 0)m?.requestAttach(E)},L[11]=m,L[12]=E,L[13]=O;else O=L[13];v=O;let z=S.name??S.id;let Y=S.name!==void 0&&S.id!==void 0;C=n;T=r(n,{dimColor:!0,children:[S.state,(z!==void 0||Y||S.chips.length>0)&&\" \\xB7 \"]});x=z!==void 0&&e(n,{bold:!0,underline:E!==void 0&&b,children:e(Ut,{children:z})});R=Y&&e(n,{dimColor:!0,children:\" \\xB7 \"+S.id});I=S.chips.length>0&&e(n,{dimColor:!0,children:\" \\xB7 \"+S.chips.join(\" \\xB7 \")});L[0]=m,L[1]=h,L[2]=d,L[3]=b,L[4]=E,L[5]=C,L[6]=v,L[7]=T,L[8]=x,L[9]=R,L[10]=I}else C=L[5],v=L[6],T=L[7],x=L[8],R=L[9],I=L[10];let O;if(L[14]!==C||L[15]!==T||L[16]!==x||L[17]!==R||L[18]!==I)O=r(C,{children:[T,x,R,I]}),L[14]=C,L[15]=T,L[16]=x,L[17]=R,L[18]=I,L[19]=O;else O=L[19];let F=O,P;if(L[20]===A)P=e(n,{\"aria-label\":\"fork:\",dimColor:!0,children:Pt}),L[20]=P;else P=L[20];let de;if(L[21]!==v||L[22]!==F||L[23]!==E)de=r(g,{flexDirection:\"row\",children:[P,E?e(g,{onClick:v,onMouseEnter:()=>_(!0),onMouseLeave:()=>_(!1),children:F}):F]}),L[21]=v,L[22]=F,L[23]=E,L[24]=de;else de=L[24];return de}\nexport{x};\n",
+      "bound": {
+        "useAttachRequests": "Rt"
+      }
+    },
+    "hostImage": {
+      "module": "chunk-c6c7zfnr.js",
+      "excerpt": "function qio(e){let{plugin:r,elementKey:m,columns:o,rows:a,alt:u}=e,l=J(e),c=l?.id,d=l?.protocol,w=te(()=>c===void 0?\"\":d===\"iterm\"?I$a(c,o,a):G$a(c,o,a),[c,d,o,a]);if(c===void 0)return Ou(n,{dimColor:!0},u);return Ou(g,{flexShrink:0,width:o,height:a,overflow:\"hidden\",noSelect:!0,...m!==void 0&&{elementKey:m,elementPlugin:r}},Ou(\"ink-raw-ansi\",{rawText:w,rawWidth:o,rawHeight:a}))}function x(){}\nexport{x};\n",
+      "bound": {
+        "Image": "qio"
+      }
+    },
+    "hostTerminalStore": {
+      "module": "chunk-yp26xq50.js",
+      "excerpt": "function dx(h){if(h.width>0&&h.height>0)eu().cellPixels={width:h.width,height:h.height}}function x(){}\nexport{x};\n",
+      "bound": {
+        "terminalStore": "eu"
+      }
+    }
+  },
+  "slots": {
+    "slotHeader": "{turn:Ws,transcript:Ji,scope:Ms,draft:Ua,chrome:gl,gesture:d\nViewport,unseen:Bl,hidePill:vh,askBelow:Wy,hideSticky:sc.isTeammate,isDialogAbovePrompt:mk,onLinkNotOpened:e0,header:void 0,top:null,sidebar:hI,sidebarWidth:lk,dock:Jf,do\nexport{x};\n",
+    "slotHeaderRows": "0?!1:Ce,me=Ge(),{rows:Pt,columns:Oe}=me,at=B!=null&&Pt>=vio,ve=Pt-(at?Jei:0),Xe;if(pe[0]!==ve||pe[1]!==Oe||pe[2]!==a\nkBelow:Ue,hideSticky:Ke,isDialogAbovePro\nexport{x};\n",
+    "turnStores": 6
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "version": "2.1.332",
+  "slots": {
+    "slotRender": {
+      "module": "chunk-mx1b4q32.js",
+      "excerpt": "function X7r(o,s,l){let p=dW.get();return{surface:\"terminal\",component:o,...p!==void 0&&{viewport:{columns:p.conversationColumns,rows:p.rows,isFullscreen:l}},...s}}var qst=(o,s)=>Le(nq(),()=>c$e(o,s));var NX=(o,s,l)=>Kst(o,s,l).node;j();function cL(o,s,l){let p=te(s,l),a=MIn({surface:\"terminal\",component:o,requestId:p.requestId}),f=te(()=>c$e(o,\"terminal\"),[o,a]),m=Le(f?nq():null,(c)=>c.get(Fwr)??0),u=Vi();return te(()=>X7r(o,p,u),[o,p,a,m,u])}function x(){}\nexport{x};\n"
+    },
+    "slotPromptAbove": {
+      "module": "chunk-e7xyh6eh.js",
+      "excerpt": "function bse(h){let Ut=k(48),{slot:L,turn:z,transcript:J,draft:re,submit:_e,scope:je}=h,Ke=Le(L),ze=Le(z,J5o),[Xe,ft]=y(!1),[at,gt]=y(!1),[Et,_t]=y(!1),Lt=Le(re,X5o),Ht=Le(re,Z5o),Vt;if(Ut[0]!==Ke)Vt=Ke!==null&&qz(Ke),Ut[0]=Ke,Ut[1]=Vt;else Vt=Ut[1];let zt=Vt,Xt;if(Ut[2]!==Ke)Xt=(Qt,ro)=>{if(ro.escape&&Ke!==null)hse(Ke,\"asked\")},Ut[2]=Ke,Ut[3]=Xt;else Xt=Ut[3];Na(Xt);let lo=zt||Xe||at,go;if(Ut[4]!==re.replaceValue||Ut[5]!==Ht||Ut[6]!==_e.submitSurveyFollowUp||Ut[7]!==zt||Ut[8]!==Ke)go=zt&&e(Xne,{postCompactSurvey:Ke.postCompact,longContextSurvey:Ke.longContext,pluginSurvey:Ke.plugin,memorySurvey:Ke.memory,feedbackSurvey:Ke.feedback,frustrationDetection:Ke.frustration,orgSurvey:Ke.orgSurvey,bypassReasonSurvey:Ke.bypassReason,setInputValue:re.replaceValue,inputRowReplaced:Ht,handleSurveyRequestFeedback:_e.submitSurveyFollowUp}),Ut[4]=re.replaceValue,Ut[5]=Ht,Ut[6]=_e.submitSurveyFollowUp,Ut[7]=zt,Ut[8]=Ke,Ut[9]=go;else go=Ut[9];let wo;if(Ut[10]!==re.replaceValue||Ut[11]!==ze||Ut[12]!==zt)wo=e(AC.AbovePromptSite,{survey:zt,working:ze,setInputValue:re.replaceValue,onHoldsBandChange:ft}),Ut[10]=re.replaceValue,Ut[11]=ze,Ut[12]=zt,Ut[13]=wo;else wo=Ut[13];return wo}function x(){}\nexport{x};\n"
+    }
+  }
+}

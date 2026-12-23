@@ -1,0 +1,33 @@
+{
+  "version": "2.1.335",
+  "bindings": {
+    "hostText": {
+      "module": "chunk-dtykwfbm.js",
+      "excerpt": "function t2(h){\"use no memo\";let{color:b,backgroundColor:x,dimColor:A}=h;if(!b&&!x&&!A)return Wu(h,void 0,void 0,void 0);let P=Ns(wge).resolvedTheme,H=A&&!Ns(mKn)?P.inactive:void 0;return Wu(h,H??cYe(b,P),cYe(x,P),H)}var n=yS(t2);\nexport{x};\n",
+      "bound": {
+        "Text": "n"
+      }
+    },
+    "hostStore": {
+      "module": "chunk-yc6fn61p.js",
+      "excerpt": "function Fe(t,s){let n=O(null);if(n.current===null)n.current=new i(Ns(_Y));let e=n.current;if(e.select=s,e.source!==t)e.bind(t);\nexport{x};\n",
+      "bound": {
+        "useStore": "Fe"
+      }
+    },
+    "hostAppState": {
+      "module": "chunk-m4cjhxa1.js",
+      "excerpt": "function o(){throw ReferenceError(\"useAppState/useSetAppState cannot be called outside of an <AppStateProvider />\")}function Z(e){return ZFi(KW,e,o)}\nexport{x};\n",
+      "bound": {
+        "useAppState": "Z"
+      }
+    },
+    "hostPreInput": {
+      "module": "chunk-g00z0bj6.js",
+      "excerpt": "function Ra(e,{isActive:t=!0,escapeEndsChord:o}={}){let i=Fl(),[n]=y(()=>({handler:e}));pt(()=>{n.handler=e}),L(()=>{if(!t||!i)return;return i.registerPreDispatch({handler:(r,s,a)=>n.handler(r,s,a),escapeEndsChord:o})},[t,o,i,n])}\nexport{x};\n",
+      "bound": {
+        "usePreInput": "Ra"
+      }
+    }
+  }
+}

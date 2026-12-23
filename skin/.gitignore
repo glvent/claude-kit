@@ -1,0 +1,24 @@
+.DS_Store
+
+# node
+node_modules/
+dist/
+*.tsbuildinfo
+*.log
+
+# mise
+mise.local.toml
+mise.local.lock
+.mise/locks/mise.local/
+
+# env files
+.env
+.env.*
+!.env.example
+
+# agents
+CLAUDE.local.md
+AGENTS.override.md
+.claude/settings.local.json
+.claude/worktrees/
+.claude/launch.json

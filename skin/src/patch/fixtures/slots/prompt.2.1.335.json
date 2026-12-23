@@ -1,0 +1,9 @@
+{
+  "version": "2.1.335",
+  "slots": {
+    "slotPlaceholder": {
+      "module": "chunk-3atpt41c.js",
+      "excerpt": "function i({sessionId:t,file:s}){let e=0;for(let p=0;p<t.length;p++)e=(e<<5)-e+t.charCodeAt(p)|0;let o=s??\"<filepath>\",m=[\"fix lint errors\",\"fix typecheck errors\",`how does ${o} work?`,`refactor ${o}`,\"how do I log an error?\",`edit ${o} to\\u2026`,`write a test for ${o}`,\"create a util logging.py that\\u2026\"];return`Try \"${m[(Math.abs(e)>>>8)%m.length]}\"`}function f(t){t(\"ui.render\",{component:\"Placeholder\"},(s,e,o)=>o({...e,props:{...e.props,text:e.props.text??i(e.props)}}))}\n"
+    }
+  }
+}

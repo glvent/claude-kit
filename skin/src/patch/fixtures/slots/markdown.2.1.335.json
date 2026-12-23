@@ -1,0 +1,9 @@
+{
+  "version": "2.1.335",
+  "slots": {
+    "markdown": {
+      "module": "chunk-n0nbgcy8.js",
+      "excerpt": "function Fn(Z,oe){Te(),le(e(xr,{token:Z,blankLineBefore:Br(\"list\")>0,theme:S,highlight:j,dimColor:l,italic:p,linkCap:F,isWindowed:H,tailWrap:oe,maxProseWidth:A},Y.length),\"list\")}let Wr=G.findLastIndex((Z)=>Z.type!==\"space\"),Bt=!B&&!u&&Mo(G),tt=!V&&ee.settled||[],Kr=tt.length>0?hwl():[],fe=D.current,Wt=0;if(fe?.listLayout===Bt&&tt[fe.count-1]===fe.last&&fe.surroundings.every((Z,oe)=>Z===Kr[oe]))Wt=fe.count,Y.push(...fe.elements),X=fe.prose,Q=fe.previous,te=fe.blankLineBefore;if(G.forEach((Z,oe)=>{if(oe<Wt)return;if(oe===tt.length&&oe>Wt)D.current={count:oe,last:M(tt,oe-1),listLayout:Bt,surroundings:Kr,elements:Y.slice(),prose:X,previous:Q,blankLineBefore:te};let Ce=Z.type===\"code\"?V?.(Z):void 0;if(Ce!==void 0)et(Ce,\"code\");else if(Z.type===\"table\")et(e(cr,{token:Z,highlight:N,linkCap:F,isWindowed:H}),\"block\");else if(Z.type===\"list\"&&Bt)Fn(Z,oe===Wr?b:void 0);else if(Z.type===\"blockquote\")et(e(pn,{token:Z,theme:S,highlight:j,dimColor:l,linkCap:F,isWindowed:H,isScreenReader:B,maxWidth:A}),\"block\");else{let rt=I4(Z,S,{listDepth:0,orderedListNumber:null,parent:null,highlight:j,glueProse:!1,linkCap:F,screenReader:B,promptMode:u,windowed:H});if(A!==void 0&&Z.type===\"code\"){let he=oe===Wr,ot=he?b:void 0,Ae=he?ue():null,De=e(Fo,{dimColor:l,italic:p,monochrome:a,wrap:ot,children:bh(rt,`\n`)});et(s||Ae?r(n,{color:s,wrap:ot,children:[De,Ae]}):De,\"code\")}else X+=rt}}),Te(b,!0),u&&Y.length===0&&P.trim())X=g5t(P),Te(b,!0);if(ne&&!pe)le(ae(e(n,{dimColor:!0,children:ne}),0,\"prose\"),\"prose\");return Y},["
+    }
+  }
+}

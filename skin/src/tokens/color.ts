@@ -1,0 +1,165 @@
+// Roles point at theme keys, so a look follows the active theme.
+// `fixed` is the flagged exception: a literal that no theme key covers.
+export const fixedColors: string[] = [];
+
+export const key = (name: string): string => name;
+
+export const fixed = (literal: string): string => {
+  fixedColors.push(literal);
+  return literal;
+};
+
+/** Backgrounds of terminals that differ from the default, by TERM_PROGRAM. */
+const terminalBackgrounds: Record<string, string> = { zed: "#202020" };
+
+export const color = {
+  title: key("claude"),
+  titleShimmer: key("claudeShimmer"),
+  directory: key("inactive"),
+  branchDivider: key("subtle"),
+  branch: key("text"),
+  // The session tabs above the header: this session's tab, the others, and a
+  // busy or waiting session's dot.
+  tabActive: key("text"),
+  tabActiveBackground: key("userMessageBackground"),
+  tabInactive: key("inactive"),
+  tabBusy: key("claude"),
+  tabWaiting: key("warning"),
+  // The prompt's bar, drawn behind a sent message.
+  promptBackground: key("userMessageBackground"),
+  promptBackgroundHover: key("userMessageBackgroundHover"),
+  // A hovered row of the agents list: between the prompt bar and the section's own background.
+  agentRowHover: fixed("#282828"),
+  // The input's chevron and cursor, and the chevron of a sent prompt.
+  promptChevron: fixed("#f0a84a"),
+  promptCursor: fixed("#f0a84a"),
+  sentPromptChevron: fixed("#f0a84a"),
+  // The text of a sent slash command row, around its gold name.
+  sentPromptText: key("text"),
+  // Highlights inside the input text.
+  commandName: fixed("#ff9e64"),
+  fileMention: fixed("#7aa2f7"),
+  url: fixed("#7dcfff"),
+  // Three neutral levels for a reply's text, brightest first: the answer
+  // line, bold text and headings; the rest of the prose; italic text,
+  // blockquotes and asides in parentheses. Body and dim lean warm, toward
+  // the theme's own text, and bright stays white so it stands out.
+  textBright: fixed("#ffffff"),
+  textBody: fixed("#bdbbb4"),
+  textDim: fixed("#807e78"),
+  // The dot that opens a reply.
+  replyBullet: fixed("#505050"),
+  // The "-" before an unordered list item in a reply.
+  listMarker: fixed("#505050"),
+  // The stripe on a /resume row.
+  resumeStripe: key("composerSidebarBackground"),
+  // The keyboard-focused model in the model picker.
+  modelPickerFocus: key("selectionBg"),
+  // The panel behind a reply line that is only inline code, such as a
+  // `! command` to run: the background of a sent `!` bash row.
+  codePanel: key("bashMessageBackgroundColor"),
+  // Syntax colors for a fenced code block in a reply, by highlight.js scope:
+  // keywords; strings; numbers and literals such as true and null; function
+  // names; types and classes; built-ins such as console; properties and
+  // attributes; regular expressions; markup tag names and removed lines;
+  // comments, drawn italic too; text set back to plain, such as a template
+  // string's ${...}. Unscoped code keeps the terminal's own color.
+  codeKeyword: fixed("#bb9af7"),
+  codeString: fixed("#9ece6a"),
+  codeNumber: fixed("#ff9e64"),
+  codeFunction: fixed("#7aa2f7"),
+  codeType: fixed("#2ac3de"),
+  codeBuiltin: fixed("#7dcfff"),
+  codeProperty: fixed("#73daca"),
+  codeRegexp: fixed("#b4f9f8"),
+  codeTag: fixed("#f7768e"),
+  codeComment: fixed("#807e78"),
+  codePlain: fixed("#e6e4de"),
+  // A code block's language name above its code, and its line numbers.
+  codeLabel: fixed("#807e78"),
+  codeLineNumber: fixed("#6e6c66"),
+  // Inline code by kind: a shell command, a flag such as --cols. A function
+  // call, a type and a constant take the code block's function, type and
+  // number colors. Any other span keeps stock's color.
+  inlineCommand: fixed("#9ece6a"),
+  inlineFlag: fixed("#e0af68"),
+  // The prompt bar's "!" icon in shell mode: stock's shell-mode accent.
+  shellMode: key("bashBorder"),
+  // The terminal's own background, which no theme names; fades blend toward it.
+  // Ghostty draws #161616; Zed's terminal draws its theme's #202020.
+  terminalBackground: fixed(terminalBackgrounds[process.env.TERM_PROGRAM?.toLowerCase() ?? ""] ?? "#161616"),
+  // Fold lines and fold hints (tool runs, sent prompts, code blocks): a dim
+  // run at rest, a dim run under the pointer, and the hint's words.
+  foldDim: key("inactive"),
+  foldHot: key("text"),
+  foldHint: key("subtle"),
+  // A run of tool calls drawn as a tree: the header's fold arrow and count,
+  // the rail, a row's icon, a finished row's label, the label of a failed or
+  // live row and of any row under the pointer, the number and unit of a row's
+  // outcome, and a live call's mark, branch and words.
+  toolArrow: fixed("#a3a19a"),
+  toolCount: fixed("#ffffff"),
+  toolRail: fixed("#50504d"),
+  toolIcon: fixed("#807e78"),
+  toolLabel: fixed("#bdbbb4"),
+  toolLabelLit: fixed("#ffffff"),
+  toolNumber: fixed("#a3a19a"),
+  toolUnit: fixed("#807e78"),
+  toolRunning: fixed("#f0a84a"),
+  // A failed tool call, and an edit's added and removed line counts.
+  toolError: key("error"),
+  statAdded: key("success"),
+  statRemoved: key("error"),
+  // An image thumbnail's border, then under the pointer.
+  thumbBorder: key("subtle"),
+  thumbBorderHover: fixed("#ffffff"),
+  // The open image's dialog: its title, its size and the close mark.
+  viewerTitle: key("text"),
+  viewerHint: key("subtle"),
+  viewerClose: key("inactive"),
+  // The screen behind the dialog darkens toward the scrim and keeps a share
+  // of its own color; text in the default color turns scrim text. The
+  // dialog's fill is the scrim too, so it has no edge.
+  viewerScrim: fixed("#0a0a0a"),
+  viewerScrimText: fixed("#4a4a4a"),
+  // Text in the default color, as the blurred picture of the screen behind
+  // the dialog draws it before it darkens toward the scrim.
+  viewerBlurText: fixed("#c8c8c8"),
+  // The text of a color drawn on its own color: dark on light colors, light on dark ones.
+  swatchDark: fixed("#181818"),
+  swatchLight: fixed("#ffffff"),
+  // The effort border and effort hints.
+  effortLow: key("cyan_FOR_SUBAGENTS_ONLY"),
+  effortMedium: key("blue_FOR_SUBAGENTS_ONLY"),
+  effortHigh: key("purple_FOR_SUBAGENTS_ONLY"),
+  effortXhigh: key("pink_FOR_SUBAGENTS_ONLY"),
+  effortMax: key("red_FOR_SUBAGENTS_ONLY"),
+  // The status line's usage heat and test result.
+  heatLow: fixed("#8ccf7e"),
+  heatMid: fixed("#e0c27a"),
+  heatHigh: fixed("#f2716a"),
+  testsPass: fixed("#8ccf7e"),
+  testsFail: fixed("#f2716a"),
+};
+
+export type Rgb = [number, number, number];
+
+/** A literal token is `#rrggbb` or `rgb(r,g,b)`; anything else is a theme key. */
+export const isLiteral = (token: string): boolean => parseColor(token) !== undefined;
+
+export const parseColor = (value: string): Rgb | undefined => {
+  const hex = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(value);
+  if (hex) return [parseInt(hex[1] as string, 16), parseInt(hex[2] as string, 16), parseInt(hex[3] as string, 16)];
+  const rgb = /^rgb\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*\)$/.exec(value);
+  if (!rgb) return undefined;
+  const out = [Number(rgb[1]), Number(rgb[2]), Number(rgb[3])] as Rgb;
+  return out.every((n) => n <= 255) ? out : undefined;
+};
+
+/** A token's color: its own literal, or the theme's value for its key. Undefined when the theme lacks the key. */
+export const resolveColor = (token: string, themeColors: Record<string, string>): Rgb | undefined => {
+  const own = parseColor(token);
+  if (own) return own;
+  if (!Object.hasOwn(themeColors, token)) return undefined;
+  return parseColor(themeColors[token] as string);
+};
