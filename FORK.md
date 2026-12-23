@@ -9,7 +9,7 @@ Use the `glvent` branch for daily work. `upstream` tracks Piebald-AI/tweakcc. `o
 | `tweakcc` | Open the original tweakcc settings editor. |
 | `tweakcc --apply` | Show the plan and apply saved settings and the entire skin together on a native split build. |
 | `tweakcc skin run` | Start the newest installed Claude Code with plugin styling on supported ahead-of-time builds. |
-| `tweakcc skin up` | Run the same update used by `/reload`. Skip unchanged inputs and rebuild only the bundle for visual edits. |
+| `tweakcc skin up` | Run the native update used by `/reload` on 2.1.337. Skip unchanged inputs and rebuild only the bundle for visual edits. |
 | `tweakcc skin build` | Rebuild the visual bundle. Restart Claude Code to load it. |
 | `tweakcc skin doctor` | Check the installed runtime, bundle and latest report. |
 | `tweakcc skin check` | Run a full isolated install and smoke test using the pristine backup. |
@@ -38,11 +38,17 @@ tweakcc skin run --binary ~/.local/share/claude/versions/2.1.357
 
 The 2.1.357 Apple Silicon build contains seven empty JavaScript records. Its UI is compiled ahead of time. For recognized builds of this kind, the check validates a disposable plugin, verifies its drawing and automatic pairs in a fullscreen session, and checks the TypeScript source against the declarations the release generates. Plugin directory publishing checks can warn about metadata for this private local plugin. The normal release validator determines success. On source-bearing builds the original full patch check still runs.
 
-The launcher builds a local plugin in `~/.tweakcc/claude-skin/plugin/` and supplies it through `--plugin-dir` for that process. It uses the existing Claude settings, theme, status line and enabled plugins. Changes to tweakcc's input highlighters, `misc.autoClosePairs`, banner preferences and `skin.disabledFeatures` take effect on the next launch. Use `CLAUDE_SKIN=0 tweakcc skin run` to launch without the plugin. Restart this launcher manually to pick up changes. The shell's native `/reload` handoff remains specific to plain `claude`.
+The launcher builds a local plugin in `~/.tweakcc/claude-skin/plugin/` and supplies it through `--plugin-dir` for that process. It uses the existing Claude settings, theme, status line and enabled plugins. Changes to tweakcc's input highlighters, `misc.autoClosePairs`, banner preferences and `skin.disabledFeatures` take effect on the next launch or plugin reload. Use `CLAUDE_SKIN=0 tweakcc skin run` to launch without the plugin.
+
+- In a fullscreen session, type `/resume` to search recent sessions in this project. Search by title, branch, tag, agent or session ID. Press Enter for the first match, use Up and Down to select a row, click a title, or press Escape to cancel. **All sessions** opens Claude's picker for previews, renaming, other projects and older history. Targeted `/resume <id>`, startup `--resume`, narrow terminals and unavailable listings use Claude's own picker or command.
+- Type `/reload` to rebuild the local skin and reload plugins without ending the session. Claude may echo `/reload-plugins`. The version stays the same. Relaunch for a new executable or settings that Claude reads only on startup. The launcher removes inherited native handoff tokens. The shell's restart flow remains specific to plain `claude`.
+- The local `custom-commands` watcher at `~/.claude/mods/custom-commands/shell/stale.mjs` uses `pluginChanged(resolvePaths())` in plugin sessions. Comparing against the pinned executable would report a version change on every launch. When the status script signals a pending change, click **Reload skin** above the prompt. Only the exact OSC 8 target `claude-skin://command/reload` in the unmanaged status line activates this control. Conversation text never triggers it.
+
+The generated plugin uses a fixed Node executable and the checkout's `skin/src/plugin/bridge.ts` for two operations. Rebuilding writes only local plugin files and clears a matching skin change notice for this session. Listing reads the first and last 16 KiB of up to 200 recent sibling transcript files, excluding the current session, symlinks and subdirectories. It returns local display metadata using a saved title or a prompt excerpt. The picker keeps no index. Selecting a row passes its ID to Claude's native resume command.
 
 ### Styling coverage in 2.1.357
 
-The plugin has a full or partial implementation for 35 of the 47 enabled entries in `skin/claude-skin.config.ts`. Twelve still use Claude's own interface. This counts features with a matching hook, not visual parity. On 2.1.337, `skin doctor` reports 45 registered names because `colorSwatch` and `codeKinds` chain onto the same Markdown slots as `flow`. Tabs are disabled in this configuration.
+The plugin has a full or partial implementation for 38 of the 47 enabled entries in `skin/claude-skin.config.ts`. Nine still use Claude's own interface. This counts features with a matching hook, not visual parity. On 2.1.337, `skin doctor` reports 45 registered names because `colorSwatch` and `codeKinds` chain onto the same Markdown slots as `flow`. Tabs are disabled in this configuration.
 
 | Area | Feature names | Behavior in the plugin |
 | --- | --- | --- |
@@ -58,12 +64,13 @@ The plugin has a full or partial implementation for 35 of the 47 enabled entries
 | Images | `tidyImages` and the image option of `codePanel` | Click PNG chips in replies to open a full preview pane. Escape closes it. The plugin checks a referenced file only after the click. Both enabled image styles use chips in replies. Saved numbered PNG attachments can supply sent thumbnails. Draft previews, other formats and the custom dimmed backdrop remain unavailable. A terminal without graphics support shows alternate text. |
 | Turn feedback | `tidySpinner`, `tidyDuration` | Hides the spinner and shows the short elapsed time. Waiting and expanded rows stay native. |
 | Native prompt and footer | `effortHint`, `panelMarker`, `imageRow`, `compactNotice`, `promptOverlay`, `sessionBanner`, `artifactsPill` | No matching render site for the original gates. The plugin leaves these rows, warnings and controls to Claude. |
-| Native views | `suggestions`, `stickyPrompt`, `resume` | Claude owns the suggestion count and wrapping, pinned prompt and picker layout. |
-| Native integration | `quietReload`, `commandLinks` | The exit hint and special reload links depend on the native handoff. Restart the plugin launcher to pick up changes. |
+| Native views | `suggestions`, `stickyPrompt` | Claude owns suggestion count, wrapping and the pinned prompt. |
+| Session picker | `resume` | Search field, compact striped rows and right-aligned metadata in a fullscreen pane. Model picker striping and Claude's advanced session tools stay native. |
+| Reload | `quietReload`, `commandLinks` | In-place skin and plugin reload avoids the exit hint. The status link moves to a button because the terminal status row cannot host buttons. Normal exits and binary restarts keep their own messages. |
 
 In the 2.1.357 fullscreen tests, `BesidePrompt` reported 40 floating columns and eight rows above the prompt in both 96- and 154-column terminals. A full-width test was clipped at the same boundary. The plugin avoids painting over a fragment of the rules or covering transcript text.
 
-The comparison used the actual installed executables with a disposable configuration, a local response fixture and a real file read. The checks exercised pairing, mode changes, title changes, scrolling, resizing, prompts, code folds, single and grouped tools, and opening and closing a PNG preview. The terminal test renderer showed the preview's dimensions and alternate text. Image pixels, pasted thumbnails and live account responses were not verified. A separate launch used isolated copies of the seven local mods.
+The comparison used the actual installed executables with a disposable configuration, a local response fixture and a real file read. The checks exercised pairing, mode changes, title changes, scrolling, resizing, prompts, code folds, single and grouped tools, and opening and closing a PNG preview. The terminal test renderer showed the preview's dimensions and alternate text. Image pixels, pasted thumbnails and live account responses were not verified. A separate launch used isolated copies of the seven local mods. Tests also covered session selection, filtering 200 rows, cancellation, the native fallback and applying a changed pairing setting from the status button while keeping the conversation.
 
 The plugin has no binary slots and cannot apply native behavior or system prompt rewrites. Native `--apply` rejects these source-free builds before touching the backup. The 76 patch groups and 45 registered names in `skin doctor` refer to the 2.1.337 installation. Keep it and the matching backup in place for full fidelity.
 

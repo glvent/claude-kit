@@ -19,8 +19,7 @@ export type PluginOptions = {
   };
 };
 
-// Only drawing options are compiled into the mod. Never copy a user's full
-// config, prompts, paths or credentials into the hook sandbox.
+// Keep the full config, prompts and credentials out of the hook sandbox.
 export function optionsFor(paths: Paths): PluginOptions {
   const { disabledFeatures: disabled, images } = skinSettings(paths);
   const { settings = {} } = fs.existsSync(paths.tweakccConfig) ? JSON.parse(fs.readFileSync(paths.tweakccConfig, "utf8")) : {};
@@ -58,8 +57,9 @@ export function optionsFor(paths: Paths): PluginOptions {
   };
 }
 
-export async function plugin(paths: Paths, dir: string, options = optionsFor(paths)) {
+async function sourceFor(paths: Paths, options: PluginOptions, node: string) {
   const result = await build({
+    absWorkingDir: paths.repo,
     entryPoints: [path.join(paths.repo, "plugin/register.ts")],
     bundle: true,
     format: "esm",
@@ -70,10 +70,24 @@ export async function plugin(paths: Paths, dir: string, options = optionsFor(pat
     charset: "utf8",
     define: {
       __OPTIONS__: JSON.stringify(options),
+      __BRIDGE__: JSON.stringify([node, path.join(paths.repo, "src/plugin/bridge.ts")]),
+      __CONFIG__: JSON.stringify([path.resolve(paths.tweakcc), path.resolve(paths.home)]),
       "process.env.TERM_PROGRAM": JSON.stringify(process.env.TERM_PROGRAM ?? ""),
     },
   });
-  const source = result.outputFiles[0]!.text;
+  return result.outputFiles[0]!.text;
+}
+
+// The native reload watcher runs under its own Node installation. Compare
+// with the launcher's path, but only ever execute the locally pinned bridge.
+export async function pluginChanged(paths: Paths) {
+  const file = path.join(paths.home, "plugin/hooks/register.js");
+  const expected = await sourceFor(paths, optionsFor(paths), process.env.TWEAKCC_SKIN_NODE || process.execPath);
+  return !fs.existsSync(file) || fs.readFileSync(file, "utf8") !== expected;
+}
+
+export async function plugin(paths: Paths, dir: string, options = optionsFor(paths)) {
+  const source = await sourceFor(paths, options, process.execPath);
   const write = (file: string, content: string) => {
     const target = path.join(dir, file);
     fs.mkdirSync(path.dirname(target), { recursive: true, mode: 0o700 });
@@ -82,11 +96,17 @@ export async function plugin(paths: Paths, dir: string, options = optionsFor(pat
     fs.writeFileSync(tmp, content, { mode: 0o600 });
     fs.renameSync(tmp, target);
   };
+  write("types/index.d.ts", fs.readFileSync(path.join(paths.repo, "plugin/state.d.ts"), "utf8"));
   write("hooks/register.js", source);
   write("hooks/hooks.json", JSON.stringify({ modules: ["./register.js"] }));
   write(
     ".claude-plugin/plugin.json",
-    JSON.stringify({ name: "tweakcc-skin", description: "Local tweakcc terminal styling", version: "1.0.0" }),
+    JSON.stringify({
+      name: "tweakcc-skin",
+      description: "Local tweakcc terminal styling",
+      version: "1.0.0",
+      types: "./types/index.d.ts",
+    }),
   );
   return dir;
 }

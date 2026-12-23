@@ -63,7 +63,9 @@ export async function checkPlugin(paths: Paths, binary: string, log: (line: stri
       },
     });
     if (validation.error) throw validation.error;
-    if (validation.status !== 0) throw new Error((validation.stderr + validation.stdout).slice(-1500));
+    // The validator ends with directory publishing advice. Keep the hook
+    // diagnostics near the beginning when a local install fails.
+    if (validation.status !== 0) throw new Error((validation.stderr + validation.stdout).slice(0, 1800));
     const header = !options.disabled.includes("header");
     const screen = await snap({
       binary,

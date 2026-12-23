@@ -40,7 +40,11 @@ export async function launch(paths: Paths, args: string[], err: (line: string) =
     if (flags[0] === "--") flags.shift();
     const env = { ...process.env };
     if (process.env.CLAUDE_SKIN !== "0" && (await isAotBuild(binary))) {
+      // An inherited native handoff must never restart the pinned binary.
+      delete env.CLAUDE_RELOAD_TOKEN;
+      delete env.CLAUDE_RELOAD_PROTOCOL;
       env.TWEAKCC_PLUGIN_SESSION = "1";
+      env.TWEAKCC_SKIN_NODE = process.execPath;
       env.TWEAKCC_SKIN_BRANCH = branch();
       if (!flags.some((f) => ["-v", "--version", "--help", "-h"].includes(f))) {
         const dir = await plugin(paths, path.join(paths.home, "plugin"));

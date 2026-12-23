@@ -4,7 +4,8 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { resolvePaths } from "../paths.ts";
-import { optionsFor, plugin } from "./build.ts";
+import { optionsFor, plugin, pluginChanged } from "./build.ts";
+import { recent } from "./recent.ts";
 import { compileRules, highlights, pairEdit, type Edit } from "./input.ts";
 import { latestInstalled } from "./launch.ts";
 
@@ -129,13 +130,18 @@ async function terminal(disabledFeatures: string[] = []) {
   const on = vi.fn();
   register(on);
   const elements = Object.fromEntries(
-    ["Box", "Text", "Code", "Button", "Markdown", "Image"].map((type) => [
+    ["Box", "Text", "Code", "Button", "Input", "Markdown", "Image"].map((type) => [
       type,
       (props: Record<string, unknown>) => ({ type, ...props }),
     ]),
   );
   const host = {
     ui: { resolve: () => elements, invalidate: vi.fn(), open: vi.fn(), toast: vi.fn() },
+    session: { info: async () => ({ transcriptPath: "/project/current.jsonl" }), id: async () => "current" },
+    process: { run: vi.fn() },
+    clock: { now: async () => 1000, after: vi.fn((_ms: number, task: () => void) => task()) },
+    command: { run: vi.fn(async () => ({ text: "" })) },
+    state: { set: vi.fn(async () => undefined) },
     env: { get: async () => "main" },
     fs: { stat: vi.fn(), read: vi.fn() },
     store: { set: vi.fn(async () => undefined) },
@@ -151,7 +157,7 @@ async function terminal(disabledFeatures: string[] = []) {
   function draw(component: string, props: object, requestId = "one", columns = 96) {
     return dispatch("ui.render", component, { requestId, props, viewport: { columns, rows: 30, isFullscreen: true } });
   }
-  return { draw, dispatch, host };
+  return { draw, dispatch, host, stock };
 }
 
 describe("plugin terminal rendering", () => {
@@ -270,5 +276,114 @@ describe("plugin terminal rendering", () => {
     await chips[0].onPress();
     expect(host.fs.read).toHaveBeenCalledWith("/tmp/graphic.png", { as: "bytes", length: 24 });
     expect(host.ui.open).toHaveBeenCalledWith(expect.objectContaining({ placement: "full", closeOnEscape: true }));
+  });
+});
+
+describe("project resume picker", () => {
+  it("samples only neighboring sessions, skips symlinks, and prefers the last saved title", () => {
+    const dir = temp();
+    const id = "5180334a-ff54-4215-82cf-80a116b677d5";
+    const other = "0110334a-ff54-4215-82cf-80a116b677d5";
+    const current = path.join(dir, other + ".jsonl");
+    const item = path.join(dir, id + ".jsonl");
+    const row = (fields: object) => JSON.stringify({ sessionId: id, ...fields });
+    fs.writeFileSync(
+      item,
+      [
+        row({ type: "user", message: { content: [{ type: "text", text: "first question" }] }, gitBranch: "main" }),
+        row({ type: "assistant", message: { content: "ignored ".repeat(6500) } }),
+        row({ type: "custom-title", customTitle: "New\nname" }),
+        row({ type: "tag", tag: "dev" }),
+        row({ type: "custom-title", customTitle: "unrelated", sessionId: other }),
+        "{",
+      ].join("\n"),
+    );
+    fs.writeFileSync(current, JSON.stringify({ sessionId: other, type: "custom-title", customTitle: "current" }));
+    expect(recent(current)).toEqual([{ id, title: "New name", gitBranch: "main", tag: "dev", modified: expect.any(Number) }]);
+    const outside = path.join(temp(), "other.jsonl");
+    fs.renameSync(item, outside);
+    fs.symlinkSync(outside, item);
+    expect(recent(current)).toEqual([]);
+    expect(recent("")).toEqual([]);
+  });
+
+  const event = { args: "", origin: { kind: "composer" }, presentation: { isFullscreen: true, columns: 95 } };
+  it("hands a selected id to native resume, cancels Escape and rejects unlisted ids", async () => {
+    const { host, dispatch, stock } = await terminal();
+    host.process.run.mockResolvedValue({ exitCode: 0, stdout: JSON.stringify([{ id: "abc", title: "Session", modified: 100 }]) });
+    for (const value of [undefined, "forged", "abc", "native"]) {
+      host.ui.open.mockResolvedValueOnce({ isPlaced: true, value });
+      await dispatch("command.run", "resume", event);
+    }
+    expect(stock.mock.calls).toEqual([[{ ...event, args: "abc" }], [event]]);
+    expect(host.ui.open).toHaveBeenCalledWith(expect.objectContaining({ wait: true, closeOnEscape: true }));
+  });
+
+  it("leaves targeted, remote and narrow requests alone and falls back on failure", async () => {
+    const { host, dispatch } = await terminal();
+    for (const overrides of [
+      { args: "foo" },
+      { origin: { kind: "plugin" } },
+      { presentation: { isFullscreen: true, columns: 35 } },
+    ]) {
+      expect(await dispatch("command.run", "resume", { ...event, ...overrides })).toBe("stock");
+    }
+    expect(host.process.run).not.toHaveBeenCalled();
+    host.process.run.mockRejectedValueOnce(new Error("timeout"));
+    expect(await dispatch("command.run", "resume", event)).toBe("stock");
+    expect(host.ui.open).not.toHaveBeenCalled();
+  });
+});
+
+describe("plugin reload", () => {
+  it("detects changed drawing options without writing the current plugin", async () => {
+    const paths = resolvePaths({ TWEAKCC_CONFIG_DIR: temp() });
+    const dir = await plugin(paths, path.join(paths.home, "plugin"));
+    const entry = path.join(dir, "hooks/register.js");
+    const original = fs.readFileSync(entry, "utf8");
+    expect(await pluginChanged(paths)).toBe(false);
+    fs.writeFileSync(paths.tweakccConfig, JSON.stringify({ settings: { misc: { autoClosePairs: true } } }));
+    expect(await pluginChanged(paths)).toBe(true);
+    expect(fs.readFileSync(entry, "utf8")).toBe(original);
+    await plugin(paths, dir);
+    expect(await pluginChanged(paths)).toBe(false);
+  });
+
+  it("moves only the exact reload link and preserves the remaining ANSI status line", async () => {
+    const { draw, host, stock } = await terminal();
+    const status = "\x1b[34mOpus\x1b[0m";
+    const link = "\x1b]8;;claude-skin://command/reload\x1b\\\x1b[33mreload\x1b[0m\x1b]8;;\x1b\\";
+    for (const text of [
+      "claude-skin://command/reload",
+      link.replace("reload", "exit"),
+      link.replace("reload", "reload?x"),
+      null,
+    ]) {
+      draw("StatusLine", { text });
+      expect(draw("AbovePrompt", {})).toBe("stock");
+    }
+    draw("StatusLine", { text: link, isManaged: true });
+    expect(draw("AbovePrompt", {})).toBe("stock");
+    draw("StatusLine", { text: status + " · " + link });
+    expect(stock).toHaveBeenLastCalledWith(expect.objectContaining({ props: { text: status } }));
+    expect(host.process.run).not.toHaveBeenCalled();
+    host.process.run.mockResolvedValue({ exitCode: 0 });
+    await draw("AbovePrompt", {}).onPress();
+    await vi.waitFor(() => expect(host.command.run).toHaveBeenCalledWith({ command: "reload-plugins", args: "" }));
+    draw("StatusLine", { text: status });
+    expect(draw("AbovePrompt", {})).toBe("stock");
+  });
+
+  it("keeps auto settings with the other mod and never exits on a failed or successful reload", async () => {
+    const { dispatch, host } = await terminal();
+    expect(await dispatch("command.run", "reload", { args: "auto off" })).toBe("stock");
+    expect(host.process.run).not.toHaveBeenCalled();
+    host.process.run.mockResolvedValueOnce({ exitCode: 1 }).mockResolvedValueOnce({ exitCode: 0 });
+    await dispatch("command.run", "reload", { args: "" });
+    expect(host.ui.toast).toHaveBeenCalled();
+    expect(host.command.run).not.toHaveBeenCalled();
+    await dispatch("command.run", "reload", { args: "" });
+    expect(host.command.run.mock.calls).toEqual([[{ command: "reload-plugins", args: "" }]]);
+    expect(host.clock.after).toHaveBeenCalledTimes(1);
   });
 });
