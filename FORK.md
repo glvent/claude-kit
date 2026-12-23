@@ -55,13 +55,13 @@ Use the following command to keep the experiment on this release even after inst
 tweakcc skin run --binary ~/.local/share/claude/versions/2.1.357 --filter
 ```
 
-The plugin never receives the native effort hint, the context countdown or the title inside the prompt rule. With `--filter`, the launcher starts Claude in a local pseudoterminal and mirrors the visible screen in memory with scrollback disabled. It passes keyboard and mouse input through and changes the display only. It writes no session recording. Omit `--filter` to return to direct terminal handling. Plain `claude` remains on 2.1.337.
+The plugin has no render hooks for the native effort hint, context countdown, title inside the prompt rule, login reminder or pinned prompt. With `--filter`, the launcher starts Claude in a local pseudoterminal and mirrors the visible screen in memory with scrollback disabled. It passes keyboard and mouse input through and changes the display only. It writes no session recording. Omit `--filter` to return to direct terminal handling. Plain `claude` remains on 2.1.337.
 
 The filter is experimental. It recognizes the English fullscreen layout on 2.1.357 and may miss a redraw or introduce input latency. Other layouts, terminals without RGB styling and very small windows can keep the native details. Each filter reads `skin.disabledFeatures` when the launcher starts. Restart the filtered session after changing those settings. Print mode, pipes, help and version checks bypass filtering.
 
 ### Styling coverage in 2.1.357
 
-The plugin has a full or partial implementation for 41 of the 47 enabled entries in `skin/claude-skin.config.ts`. Adding `--filter` brings coverage to 44 of 47. The count includes approximations and one artifact filter tested with simulated labels. On 2.1.337, `skin doctor` reports 45 registered names because `colorSwatch` and `codeKinds` chain onto the same Markdown slots as `flow`. Tabs are disabled in this configuration.
+The plugin has a full or partial implementation for 41 of the 47 enabled entries in `skin/claude-skin.config.ts`. Adding `--filter` brings coverage to 46 of 47. The count includes approximations and simulated tests of artifact and update labels. On 2.1.337, `skin doctor` reports 45 registered names because `colorSwatch` and `codeKinds` chain onto the same Markdown slots as `flow`. Tabs are disabled in this configuration.
 
 | Area | Feature names | Behavior in the plugin |
 | --- | --- | --- |
@@ -82,8 +82,9 @@ The plugin has a full or partial implementation for 41 of the 47 enabled entries
 | Filtered effort hint | `effortHint` | Hides the effort level and `/effort` reminder immediately above the prompt. Command output and errors remain available. |
 | Filtered countdown | `compactNotice` | Hides the percentage until auto-compact and “auto-compact next”. The low-context warning when auto-compaction is off stays visible. |
 | Filtered session title | `sessionBanner` | Continues the prompt rule across a duplicate title when the header or footer already names the session. Keeps a lone title and distinct agent labels. Disabled for `--agent`. |
-| Native notifications | `promptOverlay` | Login, update and API key notices remain native. |
-| Native views | `suggestions`, `stickyPrompt` | Claude owns suggestion count, wrapping and the pinned prompt. |
+| Filtered notifications | `promptOverlay` | Hides the standalone “Not logged in · run /login” reminder and recognized update progress and success messages immediately above the prompt. Explicit authentication, API key and update failures remain visible. |
+| Filtered pinned prompt | `stickyPrompt` | Uses the sent prompt's dim glyph on the native dark or light band while “Jump to bottom” is visible. Keeps the one-row height, native truncation and click-to-scroll. Adding the original two padding rows would cover transcript text. |
+| Native suggestions | `suggestions` | Claude still controls suggestion count and wrapping. |
 | Session picker | `resume` | Search field, compact striped rows and right-aligned metadata in a fullscreen pane. Model picker striping and Claude's advanced session tools stay native. |
 | Reload | `quietReload`, `commandLinks` | In-place skin and plugin reload avoids the exit hint. The status link moves to a button because the terminal status row cannot host buttons. Normal exits and binary restarts keep their own messages. |
 
@@ -93,7 +94,9 @@ Tests with a real reload button verified both panel shortcuts across a resize. S
 
 The optional terminal filter was tested with the installed 2.1.357 executable and local model fixtures. Checks covered startup before synchronized updates, effort changes, renaming, a scrolled header, multiline input, resizing and exit. Synthetic token usage triggered Claude's own countdown, imminent auto-compaction and low-context warning. The screen tests verified that the last warning stayed visible with auto-compaction off.
 
-The comparison used the actual installed executables with a disposable configuration, a local response fixture and a real file read. The checks exercised pairing, mode changes, title changes, scrolling, resizing, prompts, code folds, single and grouped tools, and opening and closing a PNG preview. The terminal test renderer showed the preview's dimensions and alternate text. Image pixels, pasted thumbnails and live account responses were not verified. A separate launch used isolated copies of the seven local mods. Tests also covered session selection, filtering 200 rows, cancellation, the native fallback and applying a changed pairing setting from the status button while keeping the conversation.
+Signed-out test sessions verified the login reminder with filtering on and off. Update labels were simulated to avoid installing an update. Dark and light fullscreen sessions verified the pinned glyph, resizing and clicking the prompt to scroll back. A separate check included isolated copies of all seven local mods and the local status line.
+
+The comparison used the actual installed executables with a disposable configuration, a local response fixture and a real file read. The checks exercised pairing, mode changes, title changes, scrolling, resizing, prompts, code folds, single and grouped tools, and opening and closing a PNG preview. The terminal test renderer showed the preview's dimensions and alternate text. Image pixels, pasted thumbnails and live account responses were not verified. Tests also covered session selection, filtering 200 rows, cancellation, the native fallback and applying a changed pairing setting from the status button while keeping the conversation.
 
 The plugin has no binary slots and cannot apply native behavior or system prompt rewrites. Native `--apply` rejects these source-free builds before touching the backup. The 76 patch groups and 45 registered names in `skin doctor` refer to the 2.1.337 installation. Keep it and the matching backup in place for full fidelity.
 

@@ -9,19 +9,62 @@ import { space } from "../tokens/space.ts";
 // "Context low" warning, an effort error or text in a command response.
 const effort = /^(?:[○◐●◉◈]|effort:) (?:low|medium|high|xhigh|max)(?: · ultracode)? · \/effort$/u;
 const compact = /^(?:\d{1,2}% until auto-compact|auto-compact next)$/;
+// Missing credentials use the login reminder too. Keep explicit key,
+// account, gateway and installation failures, even at this same position.
+const overlays = new Set([
+  "Not logged in · run /login",
+  "Checking for updates…",
+  "Updating…",
+  "Auto-updating…",
+  "✓ Update installed",
+  "✓ Update installed · Restart to update",
+  "✓ Update installed · /restart to apply",
+  "✓ Update installed · restart to apply",
+]);
 const start = "\x1b[?2026h";
 const end = "\x1b[?2026l";
 const rule = "─";
 const save = "\x1b7";
 const restore = "\x1b8";
 
+function channels(n: number) {
+  return (n >> 16) + ";" + ((n >> 8) & 255) + ";" + (n & 255);
+}
+
 function rgb(n: number) {
-  return "\x1b[0;38;2;" + (n >> 16) + ";" + ((n >> 8) & 255) + ";" + (n & 255) + "m";
+  return "\x1b[0;38;2;" + channels(n) + "m";
+}
+
+// Only replace the chevron. The native single-row band already uses the
+// sent prompt background and handles truncation, hover and click-to-scroll.
+function pinnedChevron(term: Terminal, top: number) {
+  const buf = term.buffer.active;
+  const band = buf.getLine(0);
+  if (!band || !/^❯ \S/u.test(band.translateToString(true))) return;
+  const first = band.getCell(0);
+  if (!first?.isBgRGB() || !first.isFgRGB() || first.isInverse()) return;
+  const bg = first.getBgColor();
+  // Native userMessageBackground and inactive pairs on dark and light.
+  const inactive = bg === 0x323232 ? 0xa8a8a8 : bg === 0xf0f0f0 ? 0x5f5f5f : undefined;
+  if (inactive === undefined) return;
+  const jump = " Jump to bottom (click) ↓ ";
+  const x = Math.round((term.cols - jump.length) / 2);
+  const row = buf.getLine(top - 2);
+  if (row?.translateToString(false, x, x + jump.length) !== jump || row.getCell(x)?.getBgColor() !== bg) return;
+  for (let col = 1; col < term.cols; col++) {
+    const cell = band.getCell(col);
+    if (!cell?.isBgRGB() || cell.getBgColor() !== bg) return;
+  }
+  const at = "\x1b[1;1H";
+  const background = "\x1b[48;2;" + channels(bg) + "m";
+  return {
+    hide: at + rgb(inactive) + background + glyph.prompt,
+    undo: at + rgb(first.getFgColor()) + background + "❯",
+  };
 }
 
 // Locate the real prompt between two full-width rules at the foot of
-// the alternate screen. Only the right-aligned notice immediately above
-// it and a duplicate neutral session title are eligible for masking.
+// the alternate screen. Unknown views and dialogs pass through unchanged.
 function paint(term: Terminal, disabled: ReadonlySet<string>) {
   const buf = term.buffer.active;
   const { rows, cols } = term;
@@ -37,14 +80,18 @@ function paint(term: Terminal, disabled: ReadonlySet<string>) {
   const bar = row(top);
   const title = /^─{8,} (.+) ─$/u.exec(bar)?.[1];
   if (bar !== line && (!title || widthOf(bar) !== cols)) return;
-  let hide = "";
-  let undo = "";
+  const pin = disabled.has("stickyPrompt") ? undefined : pinnedChevron(term, top);
+  let hide = pin?.hide ?? "";
+  let undo = pin?.undo ?? "";
   function cover(y: number, x: number, text: string, replacement: string) {
     const cell = buf.getLine(y)?.getCell(x);
-    if (!cell?.isFgRGB() || !cell.isBgDefault() || cell.isInverse() || /[\x00-\x1f\x7f-\x9f]/.test(text)) return;
-    const at = "\x1b[" + (y + 1) + ";" + (x + 1) + "H" + rgb(cell.getFgColor());
+    if (!cell?.isBgDefault() || cell.isInverse() || /[\x00-\x1f\x7f-\x9f]/.test(text)) return;
+    // The update checker may use dim text without an explicit foreground.
+    if (!cell.isFgRGB() && !(cell.isFgDefault() && cell.isDim() && overlays.has(text))) return;
+    const style = cell.isFgRGB() ? rgb(cell.getFgColor()) : "\x1b[0m";
+    const at = "\x1b[" + (y + 1) + ";" + (x + 1) + "H" + style;
     hide += at + replacement;
-    undo += at + text;
+    undo += at + (cell.isDim() ? "\x1b[2m" : "") + (cell.isBold() ? "\x1b[1m" : "") + text;
   }
   if (title && !disabled.has("sessionBanner")) {
     const label = take(title, space.titleMax);
@@ -63,7 +110,9 @@ function paint(term: Terminal, disabled: ReadonlySet<string>) {
   if (
     notice.length === cols - 2 &&
     notice.startsWith("  ") &&
-    ((!disabled.has("effortHint") && effort.test(text)) || (!disabled.has("compactNotice") && compact.test(text)))
+    ((!disabled.has("effortHint") && effort.test(text)) ||
+      (!disabled.has("compactNotice") && compact.test(text)) ||
+      (!disabled.has("promptOverlay") && overlays.has(text)))
   ) {
     cover(top - 1, notice.length - text.length, text, " ".repeat(text.length));
   }
