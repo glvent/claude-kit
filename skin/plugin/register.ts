@@ -11,7 +11,7 @@ import { glyph } from "../src/tokens/glyph.ts";
 import { space } from "../src/tokens/space.ts";
 import { cut, moreLines, unwrap } from "../src/features/tidy/fold.ts";
 import { QUIET } from "../src/features/tidy/commands.ts";
-import { pictures, viewer, type Picture } from "./images.ts";
+import { pictures, rowKey, viewer, withoutImageLabels, type Picture } from "./images.ts";
 import { decodeBase64, pngSize } from "../src/features/tidy/images/png.ts";
 import { tools } from "./tools.ts";
 import { heading, type Heading } from "./header.ts";
@@ -166,6 +166,24 @@ export function register(on: Parameters<Register>[0]) {
       );
     });
   }
+  // Filtering a natively collapsed band also unbinds its reopen shortcut.
+  // Toggle the rows while the band stays expanded, using an unbound chord.
+  if (enabled("panelMarker")) {
+    let hidden = false;
+    let available = false;
+    on("ui.render", { component: "AbovePromptList", surface: "terminal" }, (_$, e, next) => {
+      available = !!e.props.rows.length && !e.props.isCollapsed && !e.props.hasSurvey;
+      if (!e.props.rows.length) hidden = false;
+      if (!available || !hidden) return next(e);
+      return next({ ...e, props: { ...e.props, rows: [] } });
+    });
+    on("ui.key", { component: "Prompt", key: "ctrl+x g" }, ($, e, next) => {
+      if (!available) return next(e);
+      hidden = !hidden;
+      $.ui.invalidate("ui.render");
+      return {};
+    });
+  }
   let marker = false;
   if (enabled("commandLinks")) {
     on("ui.render", { component: "StatusLine", surface: "terminal" }, ($, e, next) => {
@@ -257,12 +275,24 @@ export function register(on: Parameters<Register>[0]) {
   let firstPrompt: string | undefined;
   let away = false;
   const images = new Map<string, string>();
+  const imageCounts = new Map<string, number>();
+  if (enabled("imageRow")) {
+    on("session.append", { door: "prompt" }, async (_$, e, next) => {
+      const result = await next(e);
+      if (e.origin.kind === "composer" && result.message?.type === "user" && !result.message.isMeta) {
+        const count = result.message.content.filter((block) => block.type === "image").length;
+        if (count && result.uuid) keep(imageCounts, rowKey(result.uuid), count);
+      }
+      return result;
+    });
+  }
   let picture: Picture | undefined;
-  if (enabled("header") || enabled("tidyImages")) {
+  if (enabled("header") || enabled("tidyImages") || enabled("imageRow")) {
     on("classic.SessionStart", async ($, e, next) => {
       const result = await next(e);
       if (e.source !== "compact") {
         images.clear();
+        imageCounts.clear();
         picture = undefined;
         open.clear();
         promptOverrides.clear();
@@ -346,6 +376,13 @@ export function register(on: Parameters<Register>[0]) {
   on("ui.render", { component: "PromptHint", surface: "terminal" }, ($, e, next) => {
     shell = e.props.isShellMode === true;
     let hint = e.props.hint;
+    // PromptHint flattens the icon/title or the accessible label into
+    // a dot-separated segment. Leave all other footer text intact.
+    if (enabled("artifactsPill"))
+      hint = hint
+        .split(" · ")
+        .filter((part) => !/^(?:(?:⧉|artifact) .{1,24}|\d+ artifacts)$/u.test(part))
+        .join(" · ");
     if (enabled("agentsHint")) hint = hint.replace(/(?: · )?← for agents/g, "");
     if (enabled("interruptHint")) hint = hint.replace(/esc to interrupt/gi, "");
     if (enabled("shellHint")) hint = hint.replace(/! for shell mode/gi, "");
@@ -446,7 +483,7 @@ export function register(on: Parameters<Register>[0]) {
       return { text: folded ? "Long prompts are folded." : "Long prompts are unfolded.", isTextDisplayOnly: true };
     });
   }
-  if (enabled("tidyPrompts") || enabled("header") || enabled("taskNotice") || enabled("tidyImages"))
+  if (enabled("tidyPrompts") || enabled("header") || enabled("taskNotice") || enabled("tidyImages") || enabled("imageRow"))
     on("ui.render", { component: "UserMessage", surface: "terminal" }, ($, e, next) => {
       const { text, isExpanded, origin } = e.props;
       if (isExpanded) return next(e);
@@ -484,11 +521,14 @@ export function register(on: Parameters<Register>[0]) {
           }
         }
       }
-      if (!enabled("tidyPrompts")) return next(e);
-      const refs = [...new Set(Array.from(text.matchAll(/\[Image #(\d+)\]/g), (m) => m[1]!))];
-      if (refs.length && (!enabled("tidyImages") || origin.kind !== "composer" || refs.some((id) => !images.has(id))))
-        return next(e);
-      const full = unwrap(text);
+      const countInRow = origin.kind === "composer" ? imageCounts.get(rowKey(e.requestId)) : undefined;
+      const display = countInRow ? withoutImageLabels(text, countInRow) : text;
+      const ids = [...new Set(Array.from(text.matchAll(/\[Image #(\d+)\]/g), (m) => m[1]!))];
+      const refs = enabled("tidyImages") && origin.kind === "composer" && ids.every((id) => images.has(id)) ? ids : [];
+      if (!display && text && (!refs.length || !enabled("tidyPrompts"))) return Box({});
+      if (!enabled("tidyPrompts") || (ids.length && !refs.length && display === text))
+        return next(display === text ? e : { ...e, props: { ...e.props, text: display } });
+      const full = unwrap(display);
       const fold = cut(full, (e.viewport?.columns ?? 80) - 3);
       const expanded = promptOverrides.has(e.requestId) ? folded : !folded;
       const shown = expanded ? full : fold.text;
@@ -507,27 +547,28 @@ export function register(on: Parameters<Register>[0]) {
                   source: { file: images.get(id)!, format: "png" },
                   columns: 15,
                   rows: 5,
-                  alt: "[Image #" + id + "]",
+                  alt: display === text ? "[Image #" + id + "]" : "Preview " + id,
                 }),
               }),
             ),
           }),
         );
-      children.push(
-        Box({
-          children: [
-            Text({ color: color.foldDim, children: glyph.sentPrompt + " " }),
-            Box({
-              flexShrink: 1,
-              children: Text({
-                children: name
-                  ? [Text({ color: color.commandName, bold: true, children: name }), shown.slice(name.length)]
-                  : shown,
+      if (display || !count)
+        children.push(
+          Box({
+            children: [
+              Text({ color: color.foldDim, children: glyph.sentPrompt + " " }),
+              Box({
+                flexShrink: 1,
+                children: Text({
+                  children: name
+                    ? [Text({ color: color.commandName, bold: true, children: name }), shown.slice(name.length)]
+                    : shown,
+                }),
               }),
-            }),
-          ],
-        }),
-      );
+            ],
+          }),
+        );
       if (fold.hidden)
         children.push(
           Button({

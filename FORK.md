@@ -48,7 +48,7 @@ The generated plugin uses a fixed Node executable and the checkout's `skin/src/p
 
 ### Styling coverage in 2.1.357
 
-The plugin has a full or partial implementation for 38 of the 47 enabled entries in `skin/claude-skin.config.ts`. Nine still use Claude's own interface. This counts features with a matching hook, not visual parity. On 2.1.337, `skin doctor` reports 45 registered names because `colorSwatch` and `codeKinds` chain onto the same Markdown slots as `flow`. Tabs are disabled in this configuration.
+The plugin has a full or partial implementation for 41 of the 47 enabled entries in `skin/claude-skin.config.ts`. Six still use Claude's own interface. The count includes approximations and one artifact filter tested with simulated labels. On 2.1.337, `skin doctor` reports 45 registered names because `colorSwatch` and `codeKinds` chain onto the same Markdown slots as `flow`. Tabs are disabled in this configuration.
 
 | Area | Feature names | Behavior in the plugin |
 | --- | --- | --- |
@@ -63,12 +63,17 @@ The plugin has a full or partial implementation for 38 of the 47 enabled entries
 | Folding | `tidyTools`, `tidyPrompts` | Click successful calls and groups for details, paging or folding. Errors, interruptions, mixed groups and expanded tool transcripts stay native. Long sent prompts have fold controls. `/fold-prompts all` and `/fold-prompts none` reset individual choices. The plugin starts from the native store's default and saves later choices separately. |
 | Images | `tidyImages` and the image option of `codePanel` | Click PNG chips in replies to open a full preview pane. Escape closes it. The plugin checks a referenced file only after the click. Both enabled image styles use chips in replies. Saved numbered PNG attachments can supply sent thumbnails. Draft previews, other formats and the custom dimmed backdrop remain unavailable. A terminal without graphics support shows alternate text. |
 | Turn feedback | `tidySpinner`, `tidyDuration` | Hides the spinner and shows the short elapsed time. Waiting and expanded rows stay native. |
-| Native prompt and footer | `effortHint`, `panelMarker`, `imageRow`, `compactNotice`, `promptOverlay`, `sessionBanner`, `artifactsPill` | No matching render site for the original gates. The plugin leaves these rows, warnings and controls to Claude. |
+| Panel | `panelMarker` | At the prompt, press Ctrl+X then G to hide or restore the plugin rows without leaving a marker. The native Ctrl+X Ctrl+A and click controls keep their marker. Removing it after native collapse also disables the native reopen shortcut. Surveys stay visible. |
+| Sent images | `imageRow` | Claude owns the attachment row. For new pastes the plugin removes duplicate labels at the edges of the displayed prompt, keeping Claude's row. It matches stored image counts by message ID and leaves the model input, saved transcript, expanded view, ambiguous references and resumed history alone. |
+| Artifact footer | `artifactsPill` | Filters icon, title and count segments exposed through `PromptHint`. The hook replaces the entire hint with text when it changes, so remaining pills on that line can lose click handling. Separate native controls are outside its reach. |
+| Native prompt and footer | `effortHint`, `compactNotice`, `promptOverlay`, `sessionBanner` | No matching render site for the original gates. The plugin leaves these rows, warnings and controls to Claude. |
 | Native views | `suggestions`, `stickyPrompt` | Claude owns suggestion count, wrapping and the pinned prompt. |
 | Session picker | `resume` | Search field, compact striped rows and right-aligned metadata in a fullscreen pane. Model picker striping and Claude's advanced session tools stay native. |
 | Reload | `quietReload`, `commandLinks` | In-place skin and plugin reload avoids the exit hint. The status link moves to a button because the terminal status row cannot host buttons. Normal exits and binary restarts keep their own messages. |
 
 In the 2.1.357 fullscreen tests, `BesidePrompt` reported 40 floating columns and eight rows above the prompt in both 96- and 154-column terminals. A full-width test was clipped at the same boundary. The plugin avoids painting over a fragment of the rules or covering transcript text.
+
+Tests with a real reload button verified both panel shortcuts across a resize. Single and multiple PNG pastes showed each label once and kept the original text and image blocks in the transcript. A disposable plugin supplied single and multiple artifact labels to the terminal's hint chain with the filter on and off. The isolated session required a login for live artifacts, so actual account-specific pill formatting remains unverified.
 
 The comparison used the actual installed executables with a disposable configuration, a local response fixture and a real file read. The checks exercised pairing, mode changes, title changes, scrolling, resizing, prompts, code folds, single and grouped tools, and opening and closing a PNG preview. The terminal test renderer showed the preview's dimensions and alternate text. Image pixels, pasted thumbnails and live account responses were not verified. A separate launch used isolated copies of the seven local mods. Tests also covered session selection, filtering 200 rows, cancellation, the native fallback and applying a changed pairing setting from the status button while keeping the conversation.
 

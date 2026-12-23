@@ -2,6 +2,24 @@ import { fitImage } from "../src/features/tidy/images/png.ts";
 import type { ElementTable } from "claude-code";
 import { color } from "../src/tokens/color.ts";
 
+// In 2.1.357 a rendered text block uses its message UUID with the last
+// segment replaced by the block index. Never match by prompt text alone.
+export function rowKey(id: string) {
+  return id.replace(/-[0-9a-f]{12}$/i, "");
+}
+
+// Claude draws one immutable row per attachment. Remove only redundant
+// labels at the edges of a confirmed image prompt, preserving prose that
+// names an image and prompts with ambiguous or repeated references.
+export function withoutImageLabels(text: string, count: number) {
+  if (!count) return text;
+  const labels = text.match(/\[Image #\d+\]/g);
+  if (labels?.length !== count || new Set(labels).size !== count) return text;
+  const parts = text.split(/(\[Image #\d+\])/);
+  const prose = parts.filter((part, index) => index % 2 === 0 && part.trim());
+  return prose.length > 1 ? text : (prose[0] ?? "").trim();
+}
+
 // Only explicit local PNG paths. A URL, a parent traversal, or an arbitrary
 // string in a tool response must never cause a file read.
 export function pictures(text: string) {

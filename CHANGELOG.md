@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Run Claude Code 2.1.357 with native plugin styling and protect the full 2.1.337 skin backup (local) - @glvent
 - Restore more of the local terminal styling with Claude Code 2.1.357 plugin hooks (local) - @glvent
 - Add a compact session picker, clickable reload control and in-place skin reload for Claude Code 2.1.357 (local) - @glvent
+- Filter artifact hints, add a marker-free panel toggle and deduplicate pasted image labels in plugin sessions (local) - @glvent
 
 ## [v4.5.0](https://github.com/Piebald-AI/tweakcc/releases/tag/v4.5.0) - 2026-12-01
 

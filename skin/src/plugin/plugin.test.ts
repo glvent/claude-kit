@@ -147,7 +147,7 @@ async function terminal(disabledFeatures: string[] = []) {
     store: { set: vi.fn(async () => undefined) },
     prompt: { read: async () => ({ text: "hello" }), paint: vi.fn() },
   };
-  const stock = vi.fn(() => "stock");
+  const stock = vi.fn((): unknown => "stock");
   function dispatch(event: string, match: string, props: object) {
     const entry = on.mock.calls.find(
       ([key, matcher]) => key === event && (!match || [matcher.component, matcher.command, matcher.key].includes(match)),
@@ -157,10 +157,85 @@ async function terminal(disabledFeatures: string[] = []) {
   function draw(component: string, props: object, requestId = "one", columns = 96) {
     return dispatch("ui.render", component, { requestId, props, viewport: { columns, rows: 30, isFullscreen: true } });
   }
-  return { draw, dispatch, host, stock };
+  return { draw, dispatch, host, stock, on };
 }
 
 describe("plugin terminal rendering", () => {
+  it("filters artifact segments and their separators only in the hint row", async () => {
+    const { draw, stock } = await terminal();
+    for (const hint of ["⧉ Budget · ? for shortcuts", "? for shortcuts · 2 artifacts", "artifact Chart · ? for shortcuts"]) {
+      draw("PromptHint", { hint });
+      expect(stock).toHaveBeenLastCalledWith(expect.objectContaining({ props: { hint: "? for shortcuts" } }));
+    }
+    draw("PromptHint", { hint: "Left · ⧉ Budget · Right" });
+    expect(stock).toHaveBeenLastCalledWith(expect.objectContaining({ props: { hint: "Left • Right" } }));
+    expect(draw("PromptHint", { hint: "⧉ 3" })).toEqual({ type: "Box" });
+    const hint = "Failed to open 2 artifacts";
+    draw("PromptHint", { hint });
+    expect(stock).toHaveBeenLastCalledWith(expect.objectContaining({ props: { hint } }));
+  });
+
+  it("toggles the settled panel rows with Ctrl+X G and leaves surveys and native collapse alone", async () => {
+    const { draw, dispatch, stock, host } = await terminal();
+    const rows = [{ plugin: "alpha" }, { plugin: "beta" }];
+    const toggle = () => dispatch("ui.key", "ctrl+x g", { component: "Prompt", key: "ctrl+x g" });
+    const panel = (props = {}) => draw("AbovePromptList", { rows, ...props });
+    expect(toggle()).toBe("stock");
+    panel();
+    expect(toggle()).toEqual({});
+    expect(host.ui.invalidate).toHaveBeenCalledWith("ui.render");
+    panel();
+    expect(stock).toHaveBeenLastCalledWith(expect.objectContaining({ props: { rows: [] } }));
+    for (const state of [{ hasSurvey: true }, { isCollapsed: true }]) {
+      panel(state);
+      expect(stock).toHaveBeenLastCalledWith(expect.objectContaining({ props: { rows, ...state } }));
+      expect(toggle()).toBe("stock");
+    }
+    panel();
+    toggle();
+    panel();
+    expect(stock).toHaveBeenLastCalledWith(expect.objectContaining({ props: { rows } }));
+  });
+
+  it("deduplicates confirmed image labels without changing the prompt or unrelated rows", async () => {
+    const { draw, dispatch, stock } = await terminal();
+    const origin = { kind: "composer" };
+    const id = "e64ff14c-495f-49f4-91e3-000000000000";
+    const text = "[Image #2] [Image #3] Compare these";
+    const stored = {
+      uuid: "e64ff14c-495f-49f4-91e3-ecae1680a475",
+      message: { type: "user", content: [{ type: "text", text }, { type: "image" }, { type: "image" }] },
+    };
+    stock.mockReturnValueOnce(stored);
+    expect(await dispatch("session.append", "", { origin })).toBe(stored);
+    const render = (value: string) => draw("UserMessage", { text: value, origin }, id);
+    const tree = JSON.stringify(render(text));
+    expect(tree).toContain("Compare these");
+    expect(tree).not.toContain("[Image");
+    expect(stored.message.content[0]?.text).toBe(text);
+    expect(render("[Image #2] [Image #3]")).toEqual({ type: "Box" });
+    expect(render("Compare [Image #2] against [Image #3]")).toBe("stock");
+    expect(render("[Image #3]")).toBe("stock");
+    expect(render("[Image #3] [Image #3]")).toBe("stock");
+    expect(draw("UserMessage", { text, origin }, "another")).toBe("stock");
+    expect(draw("UserMessage", { text, origin, isExpanded: true }, id)).toBe("stock");
+    expect(draw("UserMessage", { text, origin: { kind: "bridge" } }, id)).toBe("stock");
+    await dispatch("classic.SessionStart", "", { source: "resume" });
+    expect(render(text)).toBe("stock");
+  });
+
+  it("honors independent opt-outs for the panel, image rows and artifacts", async () => {
+    const { draw, stock, on } = await terminal(["panelMarker", "imageRow", "artifactsPill"]);
+    expect(
+      on.mock.calls.some(
+        ([key, matcher]) => key === "session.append" || matcher.component === "AbovePromptList" || matcher.key === "ctrl+x g",
+      ),
+    ).toBe(false);
+    const hint = "⧉ Budget";
+    draw("PromptHint", { hint });
+    expect(stock).toHaveBeenCalledWith(expect.objectContaining({ props: { hint } }));
+  });
+
   it("keeps command labels valid without duplicating the host description", async () => {
     const { draw } = await terminal();
     expect(draw("CommandRow", { name: "help", description: "Open help" })).toEqual({
