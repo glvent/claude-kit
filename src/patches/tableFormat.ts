@@ -76,6 +76,11 @@ const TABLE_BORDERS_PATTERN_SPACED =
 // The formatted code looks like:
 //   if ((R.push(...N(S, !1)), g < A.rows.length - 1)) R.push(T("middle"));
 // We need to remove the condition and the push of T("middle") to remove inter-row separators
+//
+// CC 2.1.335 precomputes the middle rule (`_=W("middle")`) and pushes it after
+// the header row (F===0) and after every body row except the last:
+//   U.forEach((H,F)=>{if(D.push(...z(H,F===0)),F===0||F<c.length)D.push(_)})
+// Only the `||F<c.length` part is dropped, so the header rule stays.
 
 // Minified pattern (no extra parens, no spaces; `.rows` optional for hoisted-array form)
 const INTER_ROW_SEP_PATTERN_MINIFIED =
@@ -84,6 +89,12 @@ const INTER_ROW_SEP_PATTERN_MINIFIED =
 // Formatted pattern (extra parens, spaces, optional semicolon; `.rows` optional for hoisted-array form)
 const INTER_ROW_SEP_PATTERN_FORMATTED =
   /if\s*\(\s*\(\s*([$\w]+)\.push\(\.\.\.([$\w]+)\(([$\w]+)\s*,\s*!1\)\)\s*,\s*([$\w]+)\s*<\s*([$\w]+)(?:\.rows)?\.length\s*-\s*1\s*\)\s*\)\s*([$\w]+)\.push\(([$\w]+)\("middle"\)\)\s*;?/g;
+
+// CC 2.1.335 shape: keep the rule after the header row, drop it between body rows
+const INTER_ROW_SEP_PATTERN_HEADER_MINIFIED =
+  /if\(([$\w]+)\.push\(\.\.\.([$\w]+)\(([$\w]+),([$\w]+)===0\)\),\4===0\|\|\4<([$\w]+)(?:\.rows)?\.length\)/g;
+const INTER_ROW_SEP_PATTERN_HEADER_FORMATTED =
+  /if\s*\(\s*\(\s*([$\w]+)\.push\(\s*\.\.\.([$\w]+)\(\s*([$\w]+)\s*,\s*([$\w]+)\s*===\s*0\s*\)\s*\)\s*,\s*\4\s*===\s*0\s*\|\|\s*\4\s*<\s*([$\w]+)(?:\.rows)?\.length\s*\)\s*\)/g;
 
 // Patterns to remove T("top") and T("bottom") pushes for clean format
 // Minified: R.push(T("top")),R.push(...  ->  R.push(...
@@ -163,6 +174,20 @@ function removeInterRowSeparators(content: string): {
     '$1.push(...$2($3,!1))'
   );
   if (result !== beforeFormatted) {
+    success = true;
+  }
+
+  // CC 2.1.335: header rule is pushed by the same condition; keep it
+  const beforeHeader = result;
+  result = result.replace(
+    INTER_ROW_SEP_PATTERN_HEADER_MINIFIED,
+    'if($1.push(...$2($3,$4===0)),$4===0)'
+  );
+  result = result.replace(
+    INTER_ROW_SEP_PATTERN_HEADER_FORMATTED,
+    'if(($1.push(...$2($3,$4===0)),$4===0))'
+  );
+  if (result !== beforeHeader) {
     success = true;
   }
 

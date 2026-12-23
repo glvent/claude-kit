@@ -99,6 +99,7 @@ export function MiscView({ onSubmit }: MiscViewProps) {
     enableVoiceConciseOutput: true,
     enableChannelsMode: false,
     disableCtrlZSuspend: false,
+    autoClosePairs: false,
     subscriptionFeaturesWithCustomAuth: false,
     skipSkillShellValidation: false,
     skipTrustDialog: false,
@@ -860,6 +861,19 @@ export function MiscView({ onSubmit }: MiscViewProps) {
             ensureMisc();
             settings.misc!.disableCtrlZSuspend =
               !settings.misc!.disableCtrlZSuspend;
+          });
+        },
+      },
+      {
+        id: 'autoClosePairs',
+        title: 'Auto-close pairs',
+        description:
+          'Typing a quote or opening bracket in the prompt inserts its closing pair; typing the closer steps over it, and Backspace in an empty pair deletes both.',
+        getValue: () => settings.misc?.autoClosePairs ?? false,
+        toggle: () => {
+          updateSettings(settings => {
+            ensureMisc();
+            settings.misc!.autoClosePairs = !settings.misc!.autoClosePairs;
           });
         },
       },

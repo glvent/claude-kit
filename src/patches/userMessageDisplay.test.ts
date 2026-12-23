@@ -65,6 +65,98 @@ describe('writeUserMessageDisplay on CC 2.1.295', () => {
   });
 });
 
+// Trimmed from real Claude Code 2.1.335 chunks: the user prompt row
+// (chunk-1d3ntk3z, function DT), Ink's Box/Text (chunk-dtykwfbm; only the `var`
+// aliases `g` and `n` are exported, the component functions are not) and a
+// chalk consumer (padded with ten `Ie.dim(`/`Ie.bold(` calls, as the real
+// modules have dozens) importing chalk's `Ie` from chunk-4snkd465.
+const graph335 = {
+  '/user.js':
+    'import{g,n}from"/ink.js";import{e}from"/jsx.js";function DT(d){let W=E(36),{addMargin:a,param:m,isTranscriptMode:c,isExpanded:p,isOwnWords:h,timestamp:M,messageId:T,origin:b,followsSpeakerLabel:w,followsInboundLabel:P}=d,{text:N}=m,V=w===void 0?!1:w,G=P===void 0?!1:P,H=Of(T),je=Ye,so=ke;if(!N){return i(Error("No content found in user prompt message")),null}if(G){let Ae;if(W[20]!==N)Ae=e(tB,{text:N}),W[20]=N,W[21]=Ae;else Ae=W[21];return Ae}if(V){let Ae;if(W[22]!==H||W[23]!==so||W[24]!==Te)Ae=e(g,{flexDirection:"column",flexGrow:1,backgroundColor:"userMessageBackground",children:e(mRo,{text:so,bodyOnly:!0,awaitingModel:H,markLinks:Te})}),W[22]=H,W[23]=so,W[24]=Te,W[25]=Ae;else Ae=W[25];return Ae}const Ae=a?1:0,Je=je?void 0:"userMessageBackground",be=je?0:1,ro=je?M:void 0;let me;if(W[26]!==H||W[27]!==so||W[28]!==ro||W[29]!==je)me=e(mRo,{text:so,useBriefLayout:je,timestamp:ro,awaitingModel:H}),W[26]=H,W[27]=so,W[28]=ro,W[29]=je,W[30]=me;else me=W[30];let yo;if(W[31]!==Ae||W[32]!==Je||W[33]!==be||W[34]!==me)yo=e(g,{flexDirection:"column",marginTop:Ae,backgroundColor:Je,paddingRight:be,children:me}),W[31]=Ae,W[32]=Je,W[33]=be,W[34]=me,W[35]=yo;else yo=W[35];return yo}',
+  '/ink.js':
+    'function e2(h){"use no memo";if(h.borderColor===void 0&&h.borderTopColor===void 0&&h.borderBottomColor===void 0&&h.borderLeftColor===void 0&&h.borderRightColor===void 0&&h.backgroundColor===void 0)return qRs(h);let b=Ns(wge).resolvedTheme;return qRs({...h,borderColor:cYe(h.borderColor,b),borderTopColor:cYe(h.borderTopColor,b),borderBottomColor:cYe(h.borderBottomColor,b),borderLeftColor:cYe(h.borderLeftColor,b),borderRightColor:cYe(h.borderRightColor,b),backgroundColor:cYe(h.backgroundColor,b)})}var g=e2;K();K();var mKn=un(!1),Aie=un(!1);function t2(h){"use no memo";let{color:b,backgroundColor:x,dimColor:A}=h;if(!b&&!x&&!A)return Wu(h,void 0,void 0,void 0);let P=Ns(wge).resolvedTheme,H=A&&!Ns(mKn)?P.inactive:void 0;return Wu(h,H??cYe(b,P),cYe(x,P),H)}var n=yS(t2);K();export{g,n};',
+  '/tool.js':
+    'import{Ie}from"/chalk.js";function f(a){return[Ie.dim(a),Ie.bold(a),Ie.dim(a),Ie.bold(a),Ie.dim(a),Ie.bold(a),Ie.dim(a),Ie.bold(a),Ie.dim(a),Ie.bold(a)]}',
+  '/chalk.js': 'var Ie={};export{Ie};',
+  '/jsx.js': 'var e=()=>{};export{e};',
+};
+
+const onGraph335 = (c: UserMessageDisplayConfig) => {
+  const sources = new Map(Object.entries(graph335));
+  const out = applyPatchImplementationsToGraph(
+    sources,
+    { p: { fn: s => writeUserMessageDisplay(s, c) } },
+    [{ id: 'p', name: 'p', group: PatchGroup.MISC_CONFIGURABLE }]
+  );
+  return { sources, result: out.results[0] };
+};
+
+describe('writeUserMessageDisplay on CC 2.1.335', () => {
+  const custom: UserMessageDisplayConfig = {
+    ...config,
+    format: ' \x1b[38;2;240;168;74m>\x1b[39m {} ',
+    styling: [],
+    foregroundColor: 'rgb(255,255,255)',
+  };
+
+  it('finds the aliased Ink Box/Text and replaces the memoised prompt row', () => {
+    const { sources, result } = onGraph335(custom);
+    expect(result).toMatchObject({ applied: true, failed: false });
+    const user = sources.get('/user.js')!;
+    expect(user).toContain(
+      'me=e(globalThis.__tweakccExports.ink_js__g,{children:e(globalThis.__tweakccExports.ink_js__n,{children:globalThis.__tweakccExports.chalk_js__Ie.rgb(255,255,255)(` \x1b[38;2;240;168;74m>\x1b[39m ${(typeof so=="object"?so.head+"\\n\\u2026 +"+so.hiddenChars+" chars\\n"+so.tail:so)} `)})}),W[26]=H'
+    );
+    expect(user).not.toContain('e(mRo,{text:so,useBriefLayout');
+  });
+
+  it('drops the theme background of the prompt Box, not the speaker-label branch', () => {
+    const user = onGraph335(custom).sources.get('/user.js')!;
+    expect(user).toContain('Je=je?void 0:void 0,');
+    expect(user).toContain(
+      'flexGrow:1,backgroundColor:"userMessageBackground"'
+    );
+  });
+
+  it('keeps the theme background for the default background', () => {
+    const user = onGraph335({
+      ...custom,
+      backgroundColor: 'default',
+    }).sources.get('/user.js')!;
+    expect(user).toContain('Je=je?void 0:"userMessageBackground"');
+  });
+});
+
+// CC 2.1.337: Ink's Box/Text lost the `"use no memo"` directive.
+describe('writeUserMessageDisplay on CC 2.1.337', () => {
+  it('finds the aliased Ink Box/Text without the "use no memo" directive', () => {
+    const sources = new Map(
+      Object.entries({
+        ...graph335,
+        '/ink.js': graph335['/ink.js'].replaceAll('"use no memo";', ''),
+      })
+    );
+    const out = applyPatchImplementationsToGraph(
+      sources,
+      {
+        p: {
+          fn: s =>
+            writeUserMessageDisplay(s, {
+              ...config,
+              format: ' {} ',
+              styling: [],
+              foregroundColor: 'rgb(255,255,255)',
+            }),
+        },
+      },
+      [{ id: 'p', name: 'p', group: PatchGroup.MISC_CONFIGURABLE }]
+    );
+    expect(out.results[0]).toMatchObject({ applied: true, failed: false });
+    expect(sources.get('/user.js')).toContain(
+      'me=e(globalThis.__tweakccExports.ink_js__g,{children:e(globalThis.__tweakccExports.ink_js__n,'
+    );
+  });
+});
+
 describe('user-message-display enablement (#567)', () => {
   const configWith = (userMessageDisplay: UserMessageDisplayConfig) => ({
     ccVersion: '2.1.295',

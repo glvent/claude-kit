@@ -149,6 +149,7 @@ export interface MiscConfig {
   enableVoiceConciseOutput: boolean;
   enableChannelsMode: boolean;
   disableCtrlZSuspend: boolean;
+  autoClosePairs: boolean;
   subscriptionFeaturesWithCustomAuth: boolean;
   skipSkillShellValidation: boolean;
   skipTrustDialog: boolean;

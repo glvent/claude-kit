@@ -281,3 +281,37 @@ describe('agentsMd CC 2.1.295', () => {
     expect((await read('/proj/AGENTS.md', 'Project')).info).toBeNull();
   });
 });
+
+describe('agentsMd CC 2.1.335', () => {
+  // Real excerpts of /$bunfs/root/chunk-c78wyyay.js from CC 2.1.335: the per-file
+  // reader (six parameters) and the project walk's file list (with the extra-names spread).
+  const reader335 =
+    'async function owt(e,n,r,g,h,y){try{let E,R=!1;if(h){let F=await h(e,oTn);return F===void 0?{info:null,includePaths:[]}:nwt(F,e,n,r)}if(g){let F=await Lss(g);switch(F.kind){case"absent":return{info:null,includePaths:[]};case"error":return bjn(F.code,e),{info:null,includePaths:[]};case"skipped":R=F.isDirectory,E=null;break;case"content":E=F.content;break}}else{let F=ne();E=await Jv(y?{...F,readFile:y}:F,e,oTn,(z)=>{R=z.isDirectory()})}if(E===null){if(t(`[CLAUDE.md] skipping ${e}: not a regular file or exceeds ${oTn} byte limit`),!R)yjn();return{info:null,includePaths:[]}}return nwt(E,e,n,r)}catch(E){return Dss(E,e),{info:null,includePaths:[]}}}';
+  const projectFiles335 =
+    'let rn=nn.map((ns)=>{let Bs=AXt(ns,Ut),oi=Je&&!Bs,Ts=FS(ns,"CLAUDE.local.md");return{dir:ns,project:oi,projectFiles:oi?[FS(ns,"CLAUDE.md"),FS(ns,".claude","CLAUDE.md"),...uAa(ns)].filter((zr)=>!Ce(zr,"Project")):[],rulesDir:oi?FS(ns,".claude","rules"):void 0,localFile:dt&&!Ce(Ts,"Local")?Ts:void 0}})';
+
+  it('adds the prologue to the six-parameter reader', () => {
+    const result = writeAgentsMd(reader335, altNames)!;
+    expect(result).toContain(
+      'async function owt(e,n,r,g,h,y,tweakccAltPass){if(!tweakccAltPass&&'
+    );
+    expect(result).toContain(
+      'await owt(e.slice(0,-9)+tweakccAlt,n,r,g,h,y,!0)'
+    );
+  });
+
+  it('keeps the extra-names spread in the project walk list', () => {
+    const result = writeAgentsMd(reader335 + projectFiles335, altNames)!;
+    expect(result).toContain(
+      'projectFiles:oi?(()=>{let tweakccBase=[FS(ns,"CLAUDE.md"),FS(ns,".claude","CLAUDE.md"),...uAa(ns)];'
+    );
+    expect(result).toContain('FS(ns,tweakccAlt)');
+    expect(result).toContain('tweakccAltPass');
+  });
+
+  it('patches the project walk alone', () => {
+    const result = writeAgentsMd(projectFiles335, altNames)!;
+    expect(result).toContain('tweakccBase');
+    expect(result).not.toContain('tweakccAltPass');
+  });
+});

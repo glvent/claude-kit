@@ -6,6 +6,7 @@ import {
   showDiff,
 } from './index';
 import { isDeepStrictEqual } from 'node:util';
+import { isGraphContextActive, resolveAcrossGraph } from './graphContext';
 import { DEFAULT_SETTINGS } from '../defaultSettings';
 import { UserMessageDisplayConfig } from '../types';
 
@@ -119,6 +120,16 @@ import { UserMessageDisplayConfig } from '../types';
  *    return $;
  *  }
  *  ```
+ *
+ * CC 2.1.335: same memoized child as 2.1.21/2.1.295 (`me=e(mRo,{text:so,useBriefLayout:je,
+ * timestamp:ro,awaitingModel:H})`, handled by the memoized-child pattern below); what changed
+ * is Ink. Text and Box are no longer found by the older finders: Text is
+ * `function t2(h){"use no memo";let{color:b,backgroundColor:x,dimColor:A}=h;...}var n=yS(t2);`
+ * and Box is `function e2(h){"use no memo";if(h.borderColor===void 0&&...)return qRs(h);...}var g=e2;`,
+ * and only the `var` aliases (`n`, `g`) are exported. See findInk335Component.
+ *
+ * CC 2.1.337: the same components without the `"use no memo"` directive
+ * (`function $N(h){let{color:b,...}=h;...}var o=QS($N);`), so the directive is optional.
  */
 
 /**
@@ -131,17 +142,40 @@ export const isUserMessageDisplayCustomized = (
 ): config is UserMessageDisplayConfig =>
   !!config && !isDeepStrictEqual(config, DEFAULT_SETTINGS.userMessageDisplay);
 
+/**
+ * CC 2.1.335 Ink components. The component functions are not exported; a `var`
+ * alias is, so the finders return the alias (`var n=yS(t2)` / `var g=e2`).
+ */
+const INK_335_PATTERNS = {
+  text: /\bfunction ([$\w]+)\(([$\w]+)\)\{(?:"use no memo";)?let\{color:[$\w]+,backgroundColor:[$\w]+,dimColor:[$\w]+\}=\2;.{0,400}?\}var ([$\w]+)=(?:[$\w]+\(\1\)|\1)[;,]/,
+  box: /\bfunction ([$\w]+)\(([$\w]+)\)\{(?:"use no memo";)?if\(\2\.borderColor===void 0&&.{0,600}?\}var ([$\w]+)=\1[;,]/,
+};
+
+const findInk335Component = (
+  fileContents: string,
+  kind: keyof typeof INK_335_PATTERNS
+): string | undefined => {
+  const find = (source: string) => source.match(INK_335_PATTERNS[kind])?.[3];
+  const local = find(fileContents);
+  if (local) return local;
+  return isGraphContextActive()
+    ? resolveAcrossGraph(`ink335:${kind}`, find)
+    : undefined;
+};
+
 export const writeUserMessageDisplay = (
   oldFile: string,
   config: UserMessageDisplayConfig
 ): string | null => {
-  const textComponent = findTextComponent(oldFile);
+  const textComponent =
+    findInk335Component(oldFile, 'text') ?? findTextComponent(oldFile);
   if (!textComponent) {
     console.error('patch: userMessageDisplay: failed to find Text component');
     return null;
   }
 
-  const boxComponent = findBoxComponent(oldFile);
+  const boxComponent =
+    findInk335Component(oldFile, 'box') ?? findBoxComponent(oldFile);
 
   const chalkVar = findChalkVar(oldFile);
   if (!chalkVar) {
@@ -309,10 +343,16 @@ export const writeUserMessageDisplay = (
 
   // The parent Box paints the theme's userMessageBackground; keep it only for
   // the 'default' background (null = none, custom = painted by chalk).
+  // CC 2.1.335 has an earlier `"userMessageBackground"` in a followsSpeakerLabel
+  // branch; the one for the Box we replace is the last before the match.
+  const bgToken = '"userMessageBackground"';
+  const bgIndex = match[1].lastIndexOf(bgToken);
   const prefix =
-    config.backgroundColor === 'default'
+    config.backgroundColor === 'default' || bgIndex === -1
       ? match[1]
-      : match[1].replace('"userMessageBackground"', 'void 0');
+      : match[1].slice(0, bgIndex) +
+        'void 0' +
+        match[1].slice(bgIndex + bgToken.length);
   const replacement = prefix + `${replacementPrefix}${elementTree}`;
 
   const startIndex = match.index;

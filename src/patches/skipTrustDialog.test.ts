@@ -89,3 +89,106 @@ describe('writeSkipTrustDialog', () => {
     expect(writeSkipTrustDialog('function a(){}')).toBeNull();
   });
 });
+
+// Excerpt of the trust dialog in Claude Code 2.1.335 (module chunk-ha2w115v.js):
+// the accept handler with three branches and the early return after the
+// blocked-state hook. Everything else is replaced by stubs that record calls.
+const CHUNK_2335 =
+  'function zs(i){let{onDone:k,props:{a,H,oe,Wt,sr},ye}=i,Xt;' +
+  'Xt=function f(dr){let hr=RI();if(c("onboarding_trust_dialog"),l("tengu_trust_dialog_accept",{isHomeDir:hr,hasMcpServers:Q}),' +
+  'H!==null)yG(!0);else if(a)yG(!0),sKt(!0);else if(oe!==void 0&&oe!==Pq())Cds(oe,ye);else Wk(Qs,ye);k()};' +
+  'let Jt=Wt&&!sr,Lt;if(f4n(Lt),Jt){return queueMicrotask(k),null}' +
+  'return"dialog"}';
+
+describe('writeSkipTrustDialog (CC 2.1.335)', () => {
+  const run = async (
+    source: string,
+    props: Record<string, unknown>
+  ): Promise<{ rendered: unknown; calls: string[] }> => {
+    const calls: string[] = [];
+    const rec =
+      (name: string) =>
+      (...args: unknown[]) =>
+        calls.push(`${name}(${args.map(a => JSON.stringify(a)).join(',')})`);
+    const zs = new Function(
+      'RI',
+      'c',
+      'l',
+      'Q',
+      'yG',
+      'sKt',
+      'Pq',
+      'Cds',
+      'Wk',
+      'Qs',
+      'f4n',
+      `${source};return zs;`
+    )(
+      () => false,
+      () => {},
+      () => {},
+      false,
+      rec('yG'),
+      rec('sKt'),
+      () => 'shown-key',
+      rec('Cds'),
+      rec('Wk'),
+      'Qs',
+      () => {}
+    );
+    const rendered = zs({
+      onDone: () => calls.push('onDone'),
+      ye: 'storage',
+      props,
+    });
+    await new Promise(resolve => queueMicrotask(() => resolve(undefined)));
+    return { rendered, calls };
+  };
+
+  const patched = writeSkipTrustDialog(CHUNK_2335)!;
+
+  it('patches the early return and carries the three accept branches', () => {
+    expect(patched).toContain(
+      'if(f4n(Lt),!0){return queueMicrotask(()=>{/* tweakcc:skip-trust-dialog */if(H!==null)yG(!0);else if(a)yG(!0),sKt(!0);else if(oe!==void 0&&oe!==Pq())Cds(oe,ye);else Wk(Qs,ye);k()}),null}'
+    );
+  });
+
+  it('saves project trust and closes without drawing (executes)', async () => {
+    const { rendered, calls } = await run(patched, {
+      a: false,
+      H: null,
+      oe: undefined,
+    });
+    expect(rendered).toBeNull();
+    expect(calls).toEqual(['Wk("Qs","storage")', 'onDone']);
+  });
+
+  it('trusts the named repository when one is shown (executes)', async () => {
+    const { calls } = await run(patched, { a: false, H: null, oe: 'repo-key' });
+    expect(calls).toEqual(['Cds("repo-key","storage")', 'onDone']);
+  });
+
+  it('trusts the session in the home directory (executes)', async () => {
+    const { calls } = await run(patched, { a: true, H: null, oe: undefined });
+    expect(calls).toEqual(['yG(true)', 'sKt(true)', 'onDone']);
+  });
+
+  it('trusts the session when already trusted by an outer state (executes)', async () => {
+    const { calls } = await run(patched, { a: false, H: {}, oe: undefined });
+    expect(calls).toEqual(['yG(true)', 'onDone']);
+  });
+
+  it('draws the dialog when unpatched (executes)', async () => {
+    const { rendered, calls } = await run(CHUNK_2335, {
+      a: false,
+      H: null,
+      oe: undefined,
+    });
+    expect(rendered).toBe('dialog');
+    expect(calls).toEqual([]);
+  });
+
+  it('is idempotent', () => {
+    expect(writeSkipTrustDialog(patched)).toBe(patched);
+  });
+});

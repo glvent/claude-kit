@@ -9,6 +9,11 @@ import { showDiff } from './index';
  * Supports two code patterns across CC versions:
  *
  * CC <=2.1.69 (sync): Function uses readFileSync/existsSync/statSync directly
+ * CC 2.1.335 natively loads AGENTS.md (built-in "agents_md" plugin, default mode
+ * "claude-md-or-agents-md": only where the project has no CLAUDE.md), but only the
+ * fixed names AGENTS.md and .claude/AGENTS.md; this patch still adds the user's own
+ * alternative names (the native plugin skips files already in the list).
+ *
  * CC >=2.1.83 (async): File reading is split into jh1 (async reader) and XB9 (processor)
  *   The async reader catches ENOENT/EISDIR errors and returns {info:null,includePaths:[]}
  */
@@ -95,6 +100,8 @@ const injectRerouteIntoCatch = (
  * CC 2.1.2xx batch-reads each directory's project instruction files from a
  * fixed list and never calls the per-file reader for them:
  *   projectFiles:Nn?[qu(yn,"CLAUDE.md"),qu(yn,".claude","CLAUDE.md")].filter(…):[]
+ * CC 2.1.335 appends a spread of extra names to that list (`,...uAa(yn)`, empty by
+ * default); it is kept in the base list.
  * When neither CLAUDE.md exists in a directory, add the first alternative
  * name that does, so it is loaded into context exactly like CLAUDE.md.
  */
@@ -103,11 +110,13 @@ const writeAgentsMdProjectFiles = (
   altNames: string[]
 ): string | null => {
   const pattern =
-    /projectFiles:([$\w]+)\?\[([$\w]+)\(([$\w]+),"CLAUDE\.md"\),\2\(\3,"\.claude","CLAUDE\.md"\)\]/;
+    /projectFiles:([$\w]+)\?\[([$\w]+)\(([$\w]+),"CLAUDE\.md"\),\2\(\3,"\.claude","CLAUDE\.md"\)((?:,\.\.\.[$\w]+\([$\w]+\))?)\]/;
   const m = file.match(pattern);
   if (!m || m.index === undefined) return null;
-  const [whole, cond, join, dir] = m;
-  const base = `[${join}(${dir},"CLAUDE.md"),${join}(${dir},".claude","CLAUDE.md")]`;
+  const [whole, cond, join, dir, extra] = m;
+  // `extra` is CC 2.1.335's `,...uAa(dir)` (names from the extra-instruction-files
+  // list), kept as part of the base list.
+  const base = `[${join}(${dir},"CLAUDE.md"),${join}(${dir},".claude","CLAUDE.md")${extra}]`;
   const replacement =
     `projectFiles:${cond}?(()=>{let tweakccBase=${base};` +
     `try{let tweakccFs=import.meta.require("fs");` +
@@ -130,6 +139,9 @@ const writeAgentsMdProjectFiles = (
  *     …if(g===null){t(`[CLAUDE.md] skipping ${e}: …`);…}return GJe(g,e,n,r)}catch(g){return awn(g,e),{info:null,includePaths:[]}}}
  * CC 2.1.295 adds a fifth (held-read) parameter:
  *   async function EOe(e,n,r,s,h){try{let y,S=!1;if(h){…}if(s){…case"absent":…}…}
+ * CC 2.1.335 adds a sixth (readFile override) parameter, and the project walk's
+ * file list gains a spread of extra names (`[…"CLAUDE.md"),…(".claude","CLAUDE.md"),...uAa(dir)]`):
+ *   async function owt(e,n,r,g,h,y){try{let E,R=!1;if(h){…}if(g){…}…}catch(E){return Dss(E,e),{info:null,includePaths:[]}}}
  * Add a prologue instead: read CLAUDE.md as before and, when that yields no
  * info, try each alternative name in the same directory.
  */
@@ -138,7 +150,7 @@ const writeAgentsMdPrologue = (
   altNames: string[]
 ): string | null => {
   const pattern =
-    /async function ([$\w]+)\(([$\w]+),((?:[$\w]+,){2,3}[$\w]+)\)\{(?=try\{[^]{0,1200}?`\[CLAUDE\.md\] skipping \$\{\2\}[^]{0,400}?\}catch\([$\w]+\)\{return [$\w]+\([$\w]+,\2\),\{info:null,includePaths:\[\]\}\}\})/;
+    /async function ([$\w]+)\(([$\w]+),((?:[$\w]+,){2,4}[$\w]+)\)\{(?=try\{[^]{0,1200}?`\[CLAUDE\.md\] skipping \$\{\2\}[^]{0,400}?\}catch\([$\w]+\)\{return [$\w]+\([$\w]+,\2\),\{info:null,includePaths:\[\]\}\}\})/;
   const m = file.match(pattern);
   if (!m || m.index === undefined) return null;
   const [head, fn, path, args] = m;

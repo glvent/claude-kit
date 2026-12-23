@@ -95,6 +95,7 @@ import { writeChannelsMode } from './channelsMode';
 import { writeSkipDevChannelsDialog } from './skipDevChannelsDialog';
 import { writeSkipTrustDialog } from './skipTrustDialog';
 import { writeDisableCtrlZSuspend } from './disableCtrlZSuspend';
+import { writeAutoClosePairs } from './autoClosePairs';
 import {
   writeSubscriptionFeaturesWithCustomAuth,
   writeSubscriptionFeaturesWithCustomAuthModules,
@@ -551,6 +552,13 @@ const PATCH_DEFINITIONS = [
     name: 'Disable Ctrl-Z suspend',
     group: PatchGroup.MISC_CONFIGURABLE,
     description: 'Ctrl-Z will no longer suspend Claude Code',
+  },
+  {
+    id: 'auto-close-pairs',
+    name: 'Auto-close pairs',
+    group: PatchGroup.MISC_CONFIGURABLE,
+    description:
+      'Typing a quote or opening bracket in the prompt inserts its closing pair',
   },
   {
     id: 'skip-skill-shell-validation',
@@ -1056,6 +1064,10 @@ export const buildPatchImplementations = (
     'disable-ctrl-z': {
       fn: c => writeDisableCtrlZSuspend(c),
       condition: !!config.settings.misc?.disableCtrlZSuspend,
+    },
+    'auto-close-pairs': {
+      fn: c => writeAutoClosePairs(c),
+      condition: !!config.settings.misc?.autoClosePairs,
     },
     'skip-skill-shell-validation': {
       fn: c => writeSkipSkillShellValidation(c),
