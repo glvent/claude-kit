@@ -1,24 +1,28 @@
 // This entry runs in Claude Code's function hook sandbox. It uses only
 // declarative UI and edit hooks. All imports are bundled before launch.
-import type { Register, RenderElement, ToolGroupCall } from "claude-code";
+import type { EngineInterface, Register, RenderElement, PromptDecoration, Timer } from "claude-code";
 import type { PluginOptions } from "../src/plugin/build.ts";
 import { compileRules, highlights, pairEdit } from "../src/plugin/input.ts";
 import { duration } from "../src/features/tidy/duration.ts";
-import { prose } from "./prose.ts";
+import { panel } from "./code.ts";
+import { prose, tint } from "./prose.ts";
 import { color } from "../src/tokens/color.ts";
 import { glyph } from "../src/tokens/glyph.ts";
 import { space } from "../src/tokens/space.ts";
 import { cut, moreLines, unwrap } from "../src/features/tidy/fold.ts";
 import { QUIET } from "../src/features/tidy/commands.ts";
-import { summarize, plural } from "../src/features/tidy/tools/summary.ts";
-import { take } from "../src/text/cells.ts";
+import { pictures, viewer, type Picture } from "./images.ts";
+import { decodeBase64, pngSize } from "../src/features/tidy/images/png.ts";
+import { tools } from "./tools.ts";
+import { heading, type Heading } from "./header.ts";
+import { iconOf, keep, labelOf, noticeOf } from "../src/features/tidy/tools/layout.ts";
 
 declare const __OPTIONS__: PluginOptions;
 const opts = __OPTIONS__;
 const enabled = (key: string) => !opts.disabled.includes(key);
 const rules = compileRules(opts.highlights);
 
-function decorate(text: string) {
+function decorate(text: string): PromptDecoration[] {
   const runs = highlights(text, rules);
   const map = opts.icons;
   if (map && enabled("flowMentions"))
@@ -32,25 +36,80 @@ function decorate(text: string) {
       if (!name) continue;
       const id = map.fileNames[name] ?? map.fileExtensions[name.split(".").pop()!];
       const entry = id && map.icons[id];
-      if (entry) run.color = entry[1];
+      if (entry) run.color = tint(entry[1]);
     }
-  return runs;
+  const base: PromptDecoration[] = [];
+  const backgroundColor = enabled("promptBar") ? color.promptBackground : undefined;
+  if (text && backgroundColor) base.push({ start: 0, end: text.length, backgroundColor });
+  return [...base, ...runs];
 }
 
-function toolLine(call: ToolGroupCall) {
-  const { tag, label, stat } = summarize(call.tool, call.input, call.output, call.isErrored);
-  const icon = glyph.tool[tag as keyof typeof glyph.tool] ?? glyph.toolOther;
-  const counts = stat ? " +" + stat.added + " " + glyph.removed + stat.removed : "";
-  return icon + " " + tag + " " + label.replace(/\s+/g, " ") + counts;
+function modeIcon(mode: string): PromptDecoration[] {
+  const icon = Object.hasOwn(glyph.mode, mode) ? glyph.mode[mode as keyof typeof glyph.mode] : undefined;
+  return icon
+    ? [
+        {
+          start: 0,
+          end: 0,
+          virtualText: icon + " ",
+          color: color.promptChevron,
+          ...(enabled("promptBar") && { backgroundColor: color.promptBackground }),
+        },
+      ]
+    : [];
+}
+
+// Read only a PNG header, after the user clicks its chip. The terminal
+// decodes the file itself. No image data enters the conversation.
+function preview($: EngineInterface, path: string, select: (pic: Picture) => void) {
+  return async () => {
+    try {
+      const file = path.startsWith("~/") ? (await $.env.get("HOME")) + path.slice(1) : path;
+      const stat = await $.fs.stat(file, { resolve: true });
+      if (stat.kind !== "file" || !stat.realPath?.toLowerCase().endsWith(".png")) throw new Error("Missing PNG");
+      const header = await $.fs.read(stat.realPath, { as: "bytes", length: 24 });
+      const size = pngSize(decodeBase64(header.base64));
+      if (!size) throw new Error("Invalid PNG");
+      select({ path: stat.realPath, ...size });
+      await $.ui.open({ id: "skin-image", title: path.split("/").pop(), focus: true, placement: "full", closeOnEscape: true });
+    } catch {
+      $.ui.toast("Cannot preview this PNG.");
+    }
+  };
 }
 
 export function register(on: Parameters<Register>[0]) {
+  let mode = "";
+  let shell = false;
+  let pending: Timer | undefined;
+  const paint = rules.length || enabled("promptBar") || enabled("modeIcon");
+  if (enabled("modeIcon")) {
+    on("state.set", { plugin: "engine", key: "mode" }, async ($, e, next) => {
+      const result = await next(e);
+      mode = typeof e.value === "string" ? e.value : "";
+      pending?.cancel();
+      const box = await $.prompt.read();
+      if (box.text) await $.prompt.paint({ text: box.text, decorations: modeIcon(shell ? "" : mode) });
+      return result;
+    });
+  }
   // Keep every other mod in the edit chain and preserve its cursor changes.
-  if (opts.autoClose || rules.length)
+  if (opts.autoClose || paint)
     on("prompt.edit", async ($, e, next) => {
       const pair = opts.autoClose && pairEdit(e);
       const result = await next(pair ? { ...e, inputText: pair.inputText, end: pair.end } : e);
-      if (!pair && !rules.length) return result;
+      if (!pair && !paint) return result;
+      // Virtual text returned by prompt.edit cannot be replaced on Shift+Tab.
+      // Paint only the mode separately once the host has committed this edit.
+      // The host rejects stale text, so a later edit always wins.
+      if (enabled("modeIcon") && result.text !== e.text && mode) {
+        pending?.cancel();
+        const text = result.text;
+        if (text)
+          pending = $.clock.after(16, async () => {
+            await $.prompt.paint({ text, decorations: modeIcon(shell ? "" : mode) });
+          });
+      }
       const matched =
         pair &&
         result.cursor === e.start + pair.inputText.length &&
@@ -61,43 +120,100 @@ export function register(on: Parameters<Register>[0]) {
         decorations: [...(result.decorations ?? []), ...decorate(result.text)],
       };
     });
-  if (rules.length)
+  if (paint)
     on("prompt.change", async ($, e, next) => {
       const result = await next(e);
-      await $.prompt.paint({ text: e.text, decorations: decorate(e.text) });
+      pending?.cancel();
+      await $.prompt.paint({ text: e.text, decorations: [...decorate(e.text), ...modeIcon(shell ? "" : mode)] });
       return result;
     });
 
-  let firstTurn = true;
-  if (enabled("header"))
-    on("turn.complete", ($, e, next) => {
-      if (firstTurn) {
-        firstTurn = false;
+  const open = new Set<string>();
+  const promptOverrides = new Set<string>();
+  const session: Heading = { directory: "", title: "", branch: "" };
+  let firstPrompt: string | undefined;
+  let away = false;
+  const images = new Map<string, string>();
+  let picture: Picture | undefined;
+  if (enabled("header") || enabled("tidyImages")) {
+    on("classic.SessionStart", async ($, e, next) => {
+      const result = await next(e);
+      if (e.source !== "compact") {
+        images.clear();
+        picture = undefined;
+        open.clear();
+        promptOverrides.clear();
+        firstPrompt = undefined;
+        away = false;
+        session.title = result.sessionTitle || e.session_title || "";
         $.ui.invalidate("ui.render");
       }
-      return next(e);
+      return result;
     });
+    on("classic.UserPromptSubmit", async ($, e, next) => {
+      const result = await next(e);
+      if (e.source && e.source !== "user") return result;
+      const title = result.sessionTitle || e.session_title;
+      if (title) session.title = title;
+      // Inline thumbnails come only from attachments saved by Claude.
+      if (enabled("tidyImages")) {
+        for (const item of e.attachments ?? []) {
+          const path = item.file_path;
+          const id = path?.match(/\/images\/(\d+)\.png$/)?.[1];
+          if (id && path && item.type === "image" && item.media_type === "image/png") keep(images, id, path);
+        }
+      }
+      if (title || e.attachments?.length) $.ui.invalidate("ui.render");
+      return result;
+    });
+  }
+  if (enabled("header")) {
+    on("command.run", { command: "rename" }, async ($, e, next) => {
+      const result = await next(e);
+      if (e.args.trim() && !e.args.startsWith("-")) {
+        session.title = e.args.trim();
+        $.ui.invalidate("ui.render");
+      }
+      return result;
+    });
+    on("turn.complete", async ($, e, next) => {
+      const result = await next(e);
+      const path = await $.session.cwd().catch(() => ".");
+      const copy = await $.vcs.detect({ path }).catch(() => undefined);
+      if (copy !== undefined) session.branch = copy?.branch ?? "";
+      $.ui.invalidate("ui.render");
+      return result;
+    });
+    // The terminal clips floating cells to the right edge near the prompt.
+    // Reuse the empty mode slot while the first prompt is out of view.
+    on("ui.render", { component: "SessionMode", surface: "terminal" }, ($, e, next) => {
+      const columns = e.viewport?.columns ?? 0;
+      if (
+        !away ||
+        !session.directory ||
+        !e.viewport?.isFullscreen ||
+        e.props.modes.length ||
+        columns < 60 ||
+        e.viewport.rows < space.headerMinRows
+      )
+        return next(e);
+      return heading($.ui.resolve(e), session, Math.floor(columns / 2));
+    });
+  }
   if (enabled("header") || opts.hideLogo)
     on("ui.render", { component: "Welcome", surface: "terminal" }, async ($, e, next) => {
       if (!e.props.isLive) return next(e);
-      const { Box, Text } = $.ui.resolve(e);
-      if (!enabled("header") || (e.viewport?.rows ?? 24) < space.headerMinRows) return Box({});
-      const dir = e.props.cwd.split(/[\\/]/).pop() || e.props.cwd;
-      const branch = await $.env.get("TWEAKCC_SKIN_BRANCH");
-      const label = e.props.agent || ((await $.session.turns()) ? e.props.model || "Claude Code" : "New chat");
-      return Box({
+      const ui = $.ui.resolve(e);
+      if (!enabled("header") || (e.viewport?.rows ?? 24) < space.headerMinRows) return ui.Box({});
+      if (!session.directory) session.branch = (await $.env.get("TWEAKCC_SKIN_BRANCH")) || "";
+      session.directory = e.props.cwd.split(/[\\/]/).pop() || e.props.cwd;
+      session.agent = e.props.agent;
+      return ui.Box({
+        height: 1,
+        // Fullscreen reserves one blank row above the welcome site.
+        marginTop: e.viewport?.isFullscreen ? -1 : 0,
         paddingLeft: space.headerInset,
-        children: [
-          Text({ color: color.directory, children: take(dir, space.directoryMax) }),
-          Text({ dimColor: true, children: " " + glyph.crumb + " " }),
-          Text({ color: color.title, bold: true, children: take(label, space.titleMax) }),
-          ...(branch
-            ? [
-                Text({ color: color.branchDivider, children: " " + glyph.titleDivider + " " + glyph.gitBranch + " " }),
-                Text({ color: color.branch, wrap: "truncate-end", children: branch }),
-              ]
-            : []),
-        ],
+        children: heading(ui, session, (e.viewport?.columns ?? 80) - space.headerInset),
       });
     });
   if (enabled("placeholder"))
@@ -105,35 +221,38 @@ export function register(on: Parameters<Register>[0]) {
       next({ ...e, props: { ...e.props, text: "" } }),
     );
   on("ui.render", { component: "PromptHint", surface: "terminal" }, ($, e, next) => {
+    shell = e.props.isShellMode === true;
     let hint = e.props.hint;
     if (enabled("agentsHint")) hint = hint.replace(/(?: · )?← for agents/g, "");
     if (enabled("interruptHint")) hint = hint.replace(/esc to interrupt/gi, "");
     if (enabled("shellHint")) hint = hint.replace(/! for shell mode/gi, "");
     if (enabled("modeLabel")) hint = hint.replace(/\s*\(shift\+tab to cycle\)/gi, "").replace(/ permissions\b/g, "");
+    if (enabled("pasteHint")) hint = hint.replace(/paste again to expand/gi, "");
+    if (enabled("pastingHint")) hint = hint.replace(/pasting(?:\.{3}|…)/gi, "");
+    if (enabled("footerRow"))
+      hint = hint
+        .split(" · ")
+        .filter((part) => part.trim())
+        .join(" " + glyph.footerSeparator + " ");
     if (hint === e.props.hint) return next(e);
     hint = hint.trim().replace(/^[·•] | [·•]$/g, "");
     if (!hint) return $.ui.resolve(e).Box({});
-    if (enabled("footerRow")) hint = hint.replaceAll(" · ", " " + glyph.footerSeparator + " ");
     return next({ ...e, props: { ...e.props, hint } });
   });
 
-  if (enabled("agentSummary") || enabled("agentRowHover"))
+  if (enabled("agentSummary") || enabled("agentRowHover") || enabled("agentIcons"))
     on("ui.render", { component: "AgentRow", surface: "terminal" }, async ($, e, next) => {
       const body = enabled("agentSummary") ? e.props.body?.replace(/\*\*|`/g, "") : e.props.body;
-      const row = await next(body === e.props.body ? e : { ...e, props: { ...e.props, body } });
+      const name = enabled("agentSummary") ? e.props.label.replace(/\*\*|`/g, "") : e.props.label;
+      const label = enabled("agentIcons") && e.props.status === "completed" ? glyph.agentDone + " " + name : name;
+      const row = await next(body === e.props.body && label === e.props.label ? e : { ...e, props: { ...e.props, body, label } });
       if (!enabled("agentRowHover") || e.props.isHidden) return row;
-      return $.ui.resolve(e).Box({ width: "100%", hover: { backgroundColor: color.agentRowHover }, children: row });
+      return $.ui.resolve(e).Box({ key: "agent", width: "100%", hover: { backgroundColor: color.agentRowHover }, children: row });
     });
   if (enabled("slashName"))
     on("ui.render", { component: "CommandRow", surface: "terminal" }, ($, e) => {
       const { Text } = $.ui.resolve(e);
-      return Text({
-        wrap: "truncate-end",
-        children: [
-          Text({ color: color.commandName, bold: true, children: "/" + e.props.name }),
-          Text({ dimColor: true, children: "  " + e.props.description }),
-        ],
-      });
+      return Text({ color: color.commandName, bold: true, children: "/" + e.props.name });
     });
   if (enabled("tidySpinner")) on("ui.render", { component: "Spinner", surface: "terminal" }, ($, e) => $.ui.resolve(e).Box({}));
   if (enabled("tidyDuration"))
@@ -142,6 +261,7 @@ export function register(on: Parameters<Register>[0]) {
       const { Box, Text } = $.ui.resolve(e);
       return Box({
         marginTop: 1,
+        paddingLeft: enabled("insetMessages") ? space.messageInset : 0,
         children: Text({ dimColor: true, children: glyph.thought + " Thought for " + duration(e.props.durationMs) }),
       });
     });
@@ -151,22 +271,113 @@ export function register(on: Parameters<Register>[0]) {
       return $.ui.resolve(e).Box({});
     });
 
-  // Each fold has an accessible path back to the unmodified engine drawing.
-  const open = new Set<string>();
-  if (enabled("tidyPrompts"))
+  const select = (pic: Picture) => {
+    picture = pic;
+  };
+  if (enabled("tidyImages") || (opts.images && enabled("codePanel")))
+    on("ui.render", { component: "Pane", surface: "terminal", requestId: "skin-image" }, ($, e, next) => {
+      if (!picture) return next(e);
+      return viewer($.ui.resolve(e), picture, e.props.bodyColumns, e.props.scroll.bodyRows);
+    });
+  let folded = opts.foldPrompts;
+  if (enabled("tidyPrompts") || enabled("modeIcon"))
+    on("session.start", async ($, e, next) => {
+      if (!e.isInteractive || e.surface !== "terminal") return next(e);
+      if (enabled("modeIcon")) mode = (await $.state.get({ plugin: "engine", key: "mode" }).catch(() => undefined))?.value ?? "";
+      const result = await next(e);
+      if (!enabled("tidyPrompts")) return result;
+      const stored = await $.store.get("isFoldedByDefault").catch(() => undefined);
+      folded = typeof stored === "boolean" ? stored : opts.foldPrompts;
+      await $.command.register({
+        name: "fold-prompts",
+        description: "Fold or unfold long sent prompts",
+        argumentHint: "[all|none]",
+        isTerminalOnly: true,
+      });
+      $.ui.invalidate("ui.render");
+      return result;
+    });
+  if (enabled("tidyPrompts")) {
+    on("command.run", { command: "fold-prompts" }, async ($, e) => {
+      const arg = e.args.trim().toLowerCase();
+      folded = arg === "all" || (arg !== "none" && !folded);
+      promptOverrides.clear();
+      $.ui.invalidate("ui.render");
+      await $.store.set("isFoldedByDefault", folded).catch(() => undefined);
+      return { text: folded ? "Long prompts are folded." : "Long prompts are unfolded.", isTextDisplayOnly: true };
+    });
+  }
+  if (enabled("tidyPrompts") || enabled("header") || enabled("taskNotice") || enabled("tidyImages"))
     on("ui.render", { component: "UserMessage", surface: "terminal" }, ($, e, next) => {
       const { text, isExpanded, origin } = e.props;
-      if (isExpanded || !["composer", "bridge"].includes(origin.kind) || /\[Image #\d+\]/.test(text)) return next(e);
-      const { Box, Text, Button } = $.ui.resolve(e);
+      if (isExpanded) return next(e);
+      const { Box, Text, Button, Image } = $.ui.resolve(e);
+      if (enabled("taskNotice") && origin.kind === "task-notification" && e.props.task) {
+        const task = noticeOf(text, e.props.task);
+        if (task.isBad || e.props.task.status !== "completed" || !task.label) return next(e);
+        return Box({
+          paddingLeft: enabled("insetMessages") ? space.messageInset : 0,
+          children: Text({
+            wrap: "truncate-end",
+            children: [
+              Text({ color: color.toolRail, children: glyph.railLast + glyph.railStem + " " }),
+              Text({ color: color.toolIcon, children: iconOf(task.tag) }),
+              Text({ color: color.toolLabel, children: labelOf(task.tag, task.label) }),
+              Text({ color: color.toolNumber, children: "  " + task.tail }),
+            ],
+          }),
+        });
+      }
+      if (!["composer", "bridge"].includes(origin.kind)) return next(e);
+      // A transient placeholder precedes the committed prompt on some turns.
+      if (
+        enabled("header") &&
+        e.viewport?.isFullscreen &&
+        e.props.onScreen !== undefined &&
+        !e.requestId.startsWith("placeholder")
+      ) {
+        firstPrompt ??= e.requestId;
+        if (firstPrompt === e.requestId) {
+          const hidden = !e.props.onScreen || e.props.onScreen.first > 0;
+          if (hidden !== away) {
+            away = hidden;
+            $.ui.invalidate("ui.render");
+          }
+        }
+      }
+      if (!enabled("tidyPrompts")) return next(e);
+      const refs = [...new Set(Array.from(text.matchAll(/\[Image #(\d+)\]/g), (m) => m[1]!))];
+      if (refs.length && (!enabled("tidyImages") || origin.kind !== "composer" || refs.some((id) => !images.has(id))))
+        return next(e);
       const full = unwrap(text);
-      const fold = cut(full, (e.viewport?.columns ?? 80) - 6);
-      const expanded = open.has(e.requestId);
+      const fold = cut(full, (e.viewport?.columns ?? 80) - 3);
+      const expanded = promptOverrides.has(e.requestId) ? folded : !folded;
       const shown = expanded ? full : fold.text;
       const name = enabled("commandGold") && shown.match(/^\/[\w:-]+(?=\s|$)/)?.[0];
-      const children: RenderElement[] = [
+      const children: RenderElement[] = [];
+      const count = Math.min(6, refs.length, Math.floor((e.viewport?.columns ?? 80) / 16));
+      if (count)
+        children.push(
+          Box({
+            children: refs.slice(0, count).map((id) =>
+              Button({
+                key: "img-" + id,
+                plain: true,
+                onPress: preview($, images.get(id)!, select),
+                children: Image({
+                  source: { file: images.get(id)!, format: "png" },
+                  columns: 15,
+                  rows: 5,
+                  alt: "[Image #" + id + "]",
+                }),
+              }),
+            ),
+          }),
+        );
+      children.push(
         Box({
           children: [
-            Text({ color: color.sentPromptChevron, children: glyph.sentPrompt + " " }),
+            Text({ color: color.foldDim, children: glyph.sentPrompt + " " }),
             Box({
               flexShrink: 1,
               children: Text({
@@ -177,7 +388,7 @@ export function register(on: Parameters<Register>[0]) {
             }),
           ],
         }),
-      ];
+      );
       if (fold.hidden)
         children.push(
           Button({
@@ -185,26 +396,43 @@ export function register(on: Parameters<Register>[0]) {
             plain: true,
             label: expanded ? glyph.promptOpen + " fold" : glyph.promptFolded + " " + moreLines(fold.hidden),
             onPress: () => {
-              if (expanded) open.delete(e.requestId);
-              else open.add(e.requestId);
+              if (!promptOverrides.delete(e.requestId)) promptOverrides.add(e.requestId);
               $.ui.invalidate("ui.render");
             },
           }),
         );
       return Box({
         flexDirection: "column",
-        paddingX: space.promptPadX,
+        paddingRight: space.promptPadX,
         paddingY: 1,
         marginTop: 1,
         backgroundColor: color.promptBackground,
+        ...(fold.hidden && { key: "prompt", hover: { backgroundColor: color.promptBackgroundHover } }),
         children,
       });
     });
   if (enabled("replyBullet") || enabled("insetMessages"))
     on("ui.render", { component: "AssistantMessage", surface: "terminal" }, ($, e, next) => {
-      if (e.props.isSummary || /^(?: {0,3})(?:```|~~~)/m.test(e.props.text)) return next(e);
+      const text = e.props.text;
+      const fences = text.match(/^ {0,3}(?:```|~~~)/gm);
+      if (
+        e.props.isSummary ||
+        (fences && (fences.length % 2 || !enabled("codePanel") || text.length > 12000 || text.split("\n").length > 100))
+      )
+        return next(e);
       const ui = $.ui.resolve(e);
       const { Box, Text } = ui;
+      const chips =
+        opts.images && enabled("codePanel")
+          ? pictures(text).map((path, i) =>
+              ui.Button({
+                key: "picture-" + i,
+                plain: true,
+                onPress: preview($, path, select),
+                children: Text({ color: color.thumbBorder, children: "[" + path.split("/").pop() + "]" }),
+              }),
+            )
+          : [];
       const lead = enabled("replyBullet") && e.props.isFirstOfReply;
       return Box({
         marginTop: e.props.isFirstOfReply ? 1 : 0,
@@ -215,7 +443,25 @@ export function register(on: Parameters<Register>[0]) {
             flexGrow: 1,
             flexShrink: 1,
             flexDirection: "column",
-            children: prose(ui, e.props.text, e.props.isFirstOfReply, opts),
+            children: [
+              prose(ui, text, e.props.isFirstOfReply, opts, (e.viewport?.columns ?? 80) - 6, (token, index) => {
+                const id = "fence:" + e.requestId + ":" + index;
+                return panel(
+                  ui,
+                  token.text,
+                  token.lang?.split(/\s/)[0] || "",
+                  (e.viewport?.columns ?? 80) - 6,
+                  enabled("codeTheme"),
+                  open.has(id),
+                  () => {
+                    if (!open.delete(id)) open.add(id);
+                    $.ui.invalidate("ui.render");
+                  },
+                  "code-fold-" + index,
+                );
+              }),
+              ...chips,
+            ],
           }),
         ],
       });
@@ -223,72 +469,54 @@ export function register(on: Parameters<Register>[0]) {
   if (enabled("codePanel"))
     on("ui.render", { component: "CodeBlock", surface: "terminal" }, ($, e, next) => {
       if (!e.props.isClosed) return next(e);
-      const { Box, Code } = $.ui.resolve(e);
-      const { source, language } = e.props;
-      return Box({
-        paddingX: space.codePanelPadX,
-        backgroundColor: color.codePanel,
-        children: Code({ source, language, ...(source.split("\n").length >= space.codeNumberedLines && { startLine: 1 }) }),
-      });
+      const id = "code:" + e.requestId;
+      return panel(
+        $.ui.resolve(e),
+        e.props.source,
+        e.props.language,
+        (e.viewport?.columns ?? 80) - 6,
+        enabled("codeTheme"),
+        open.has(id),
+        () => {
+          if (!open.delete(id)) open.add(id);
+          $.ui.invalidate("ui.render");
+        },
+      );
     });
   if (enabled("tidyTools")) {
-    on("ui.render", { component: "ToolUse", surface: "terminal" }, async ($, e, next) => {
+    const inset = enabled("insetMessages") ? space.messageInset : 0;
+    const pages = new Map<string, number>();
+    const hasBody = new Map<string, boolean>();
+    on("ui.render", { component: "ToolProgress", surface: "terminal" }, ($, e, next) =>
+      e.props.kind === "background_hint" ? next({ ...e, props: { ...e.props, hint: "" } }) : next(e),
+    );
+    on("ui.render", { component: "ToolUse", surface: "terminal" }, ($, e, next) => {
       const call = e.props;
       if (call.isExpanded || call.isErrored || call.isInterrupted || call.isRunning) return next(e);
-      const { Box, Text, Button } = $.ui.resolve(e);
-      const expanded = open.has(e.requestId);
-      return Box({
-        marginTop: 1,
-        paddingLeft: space.messageInset,
-        flexDirection: "column",
-        children: [
-          Button({
-            key: "tool",
-            plain: true,
-            onPress: () => {
-              if (expanded) open.delete(e.requestId);
-              else open.add(e.requestId);
-              $.ui.invalidate("ui.render");
-            },
-            children: Text({
-              color: color.toolLabel,
-              wrap: "truncate-end",
-              children: (expanded ? glyph.runOpen : glyph.runFolded) + " " + toolLine(call),
-            }),
-          }),
-          ...(expanded ? [await next(e)] : []),
-        ],
-      });
+      keep(hasBody, call.tool_use_id, call.output !== undefined);
+
+      return tools($.ui.resolve(e), [call], e.requestId, e.viewport?.columns ?? 80, inset, open, pages, () =>
+        $.ui.invalidate("ui.render"),
+      );
     });
     on("ui.render", { component: "ToolResult", surface: "terminal" }, ($, e, next) =>
-      e.props.isExpanded || e.props.isErrored || open.has(e.props.tool_use_id) ? next(e) : $.ui.resolve(e).Box({}),
+      e.props.isExpanded || e.props.isErrored || (open.has(e.props.tool_use_id) && !hasBody.get(e.props.tool_use_id))
+        ? next(e)
+        : $.ui.resolve(e).Box({}),
     );
-    on("ui.render", { component: "ToolGroup", surface: "terminal" }, async ($, e, next) => {
+    on("ui.render", { component: "ToolGroup", surface: "terminal" }, ($, e, next) => {
       const { calls, isActive, isExpanded } = e.props;
-      if (!e.props.isCallsOnly || isExpanded || isActive || calls.some((c) => c.isErrored || c.isInterrupted)) return next(e);
-      const { Box, Button } = $.ui.resolve(e);
-      const expanded = open.has(e.requestId);
-      return Box({
-        flexDirection: "column",
-        paddingLeft: space.messageInset,
-        marginTop: 1,
-        children: [
-          Button({
-            key: "group",
-            plain: true,
-            label:
-              (calls.length === 1 ? toolLine(calls[0]!) : glyph.toolRun + " " + plural(calls.length, "tool call")) +
-              " " +
-              (expanded ? glyph.runOpen : glyph.runFolded),
-            onPress: () => {
-              if (expanded) open.delete(e.requestId);
-              else open.add(e.requestId);
-              $.ui.invalidate("ui.render");
-            },
-          }),
-          ...(expanded ? [await next({ ...e, props: { ...e.props, isExpanded: true } })] : []),
-        ],
-      });
+      if (
+        !e.props.isCallsOnly ||
+        isExpanded ||
+        isActive ||
+        !calls.length ||
+        calls.some((c) => c.isRunning || c.isErrored || c.isInterrupted)
+      )
+        return next(e);
+      return tools($.ui.resolve(e), calls, e.requestId, e.viewport?.columns ?? 80, inset, open, pages, () =>
+        $.ui.invalidate("ui.render"),
+      );
     });
   }
 }

@@ -7,6 +7,8 @@ import { compileRules, type Highlight } from "./input.ts";
 
 export type PluginOptions = {
   disabled: string[];
+  images: boolean;
+  foldPrompts: boolean;
   autoClose: boolean;
   hideLogo: boolean;
   highlights: Highlight[];
@@ -20,7 +22,7 @@ export type PluginOptions = {
 // Only drawing options are compiled into the mod. Never copy a user's full
 // config, prompts, paths or credentials into the hook sandbox.
 export function optionsFor(paths: Paths): PluginOptions {
-  const { disabledFeatures: disabled } = skinSettings(paths);
+  const { disabledFeatures: disabled, images } = skinSettings(paths);
   const { settings = {} } = fs.existsSync(paths.tweakccConfig) ? JSON.parse(fs.readFileSync(paths.tweakccConfig, "utf8")) : {};
   const highlights: Highlight[] = (settings.inputPatternHighlighters ?? []).map(
     ({ regex, regexFlags, foregroundColor, backgroundColor, styling, enabled }: Highlight) => ({
@@ -38,8 +40,17 @@ export function optionsFor(paths: Paths): PluginOptions {
     (!disabled.includes("flowMentions") || !disabled.includes("flow")) && fs.existsSync(map)
       ? JSON.parse(fs.readFileSync(map, "utf8"))
       : undefined;
+  let foldPrompts = true;
+  try {
+    const store = JSON.parse(fs.readFileSync(path.join(paths.home, "store.json"), "utf8"));
+    foldPrompts = store.isFoldedByDefault !== false;
+  } catch {
+    // A missing or unreadable store has the native default.
+  }
   return {
     disabled,
+    foldPrompts,
+    images: images !== false,
     highlights,
     autoClose: settings.misc?.autoClosePairs === true,
     hideLogo: settings.misc?.hideStartupBanner === true || settings.misc?.hideStartupClawd === true,

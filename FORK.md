@@ -40,15 +40,32 @@ The 2.1.357 Apple Silicon build contains seven empty JavaScript records. Its UI 
 
 The launcher builds a local plugin in `~/.tweakcc/claude-skin/plugin/` and supplies it through `--plugin-dir` for that process. It uses the existing Claude settings, theme, status line and enabled plugins. Changes to tweakcc's input highlighters, `misc.autoClosePairs`, banner preferences and `skin.disabledFeatures` take effect on the next launch. Use `CLAUDE_SKIN=0 tweakcc skin run` to launch without the plugin. Restart this launcher manually to pick up changes. The shell's native `/reload` handoff remains specific to plain `claude`.
 
-| Area | Plugin behavior |
-| --- | --- |
-| Header | Compact welcome row with the folder, agent or model, and launch-time Git branch. The row scrolls with the conversation. |
-| Input | Pair insertion, closer skipping and paired backspace in the main prompt, prompt highlights, file mention colors and hidden placeholder. Claude draws the input border, mode indicator, cursor and effort hint. |
-| Conversation | Sent prompt boxes and folding, compact tool calls and groups, shortened turn durations, quiet spinner and successful command output, and selected footer hints. Expanded views, errors and permission dialogs stay with Claude. |
-| Replies | Inset rows, bullets, simple prose tiers, list markers, hex swatches, Flow icons for recognized paths and code panels. Rich Markdown uses Claude's renderer. |
-| Other views | Command colors and agent summary cleanup. Claude still owns picker layouts, the resume screen, image viewing and sticky UI. |
+### Styling coverage in 2.1.357
 
-The plugin has no binary slots and cannot apply native behavior or system prompt rewrites. Native `--apply` rejects these source-free builds before touching the backup. The 76 patch groups and 45 registered features in `skin doctor` refer to the 2.1.337 installation. Keep it and the matching backup in place for full fidelity.
+The plugin has a full or partial implementation for 35 of the 47 enabled entries in `skin/claude-skin.config.ts`. Twelve still use Claude's own interface. This counts features with a matching hook, not visual parity. On 2.1.337, `skin doctor` reports 45 registered names because `colorSwatch` and `codeKinds` chain onto the same Markdown slots as `flow`. Tabs are disabled in this configuration.
+
+| Area | Feature names | Behavior in the plugin |
+| --- | --- | --- |
+| Session | `header` | Directory, session title or agent, and branch. Reads title updates at startup and prompt submission and follows explicit `/rename`. Refreshes the Git branch after turns. When the first prompt scrolls away, the title moves to the empty right footer in fullscreen at 60 columns and 15 rows or more. Claude's own mode labels take priority. No permanent top row, pull request badge or shimmer. |
+| Input | `promptBar`, `modeIcon`, `placeholder`, `flowMentions` | Hides the example, tints typed characters and file mentions, and uses virtual text for the current permission icon in a nonempty draft. A mode change refreshes that icon without editing the draft. Claude draws the empty space, cursor, pointer and rules. Pair insertion, paired deletion and closer skipping are separate tweakcc settings. |
+| Hints | `agentsHint`, `interruptHint`, `shellHint`, `pasteHint`, `pastingHint`, `modeLabel`, `footerRow` | Filters matching English hints and uses the configured separator within the hint row. The separate mode pill, status line, paste notices outside the hint row and footer layout remain native. |
+| Commands | `slashName`, `commandGold`, `commandOutput`, `tidyCommands` | Colors command labels and leading commands in ordinary sent prompts. Claude marks customized menu labels with a plugin indicator. Hides successful output according to the feature switches. Error rows and built-in command echoes remain available to Claude. |
+| Agents | `agentIcons`, `agentSummary`, `agentRowHover`, `taskNotice` | Adds a completion glyph to finished agent labels, strips formatting marks, styles hover and draws completed task summaries as tool rows. Native bullets, unread state and failed tasks remain with the host. |
+| Messages | `insetMessages`, `replyBullet`, `listMarker`, `textTiers`, `hangingIndent` | Insets replies, tools and durations. Restores the first-line dot, dim list markers, bright headings and bold text, subdued italics, quotes and asides. Plain wrapped paragraphs get a hanging indent. Complex blocks such as linked text, tables and nested lists use Claude's Markdown renderer. |
+| Inline content | `flow`, `colorSwatch`, `codeKinds` | Tints recognized file paths and draws their Flow glyphs. File existence checks and file links are omitted. Supports hex and RGB swatches, commands, flags, calls, types and constants. |
+| Code | `codePanel`, `codeTheme` | Panels for standalone inline code and fences. Fences show language, line numbers when they fit, and a fold control after five lines. Small JavaScript, TypeScript, JSON, Bash and Python blocks use the skin palette. Other languages and large blocks keep native highlighting. |
+| Folding | `tidyTools`, `tidyPrompts` | Click successful calls and groups for details, paging or folding. Errors, interruptions, mixed groups and expanded tool transcripts stay native. Long sent prompts have fold controls. `/fold-prompts all` and `/fold-prompts none` reset individual choices. The plugin starts from the native store's default and saves later choices separately. |
+| Images | `tidyImages` and the image option of `codePanel` | Click PNG chips in replies to open a full preview pane. Escape closes it. The plugin checks a referenced file only after the click. Both enabled image styles use chips in replies. Saved numbered PNG attachments can supply sent thumbnails. Draft previews, other formats and the custom dimmed backdrop remain unavailable. A terminal without graphics support shows alternate text. |
+| Turn feedback | `tidySpinner`, `tidyDuration` | Hides the spinner and shows the short elapsed time. Waiting and expanded rows stay native. |
+| Native prompt and footer | `effortHint`, `panelMarker`, `imageRow`, `compactNotice`, `promptOverlay`, `sessionBanner`, `artifactsPill` | No matching render site for the original gates. The plugin leaves these rows, warnings and controls to Claude. |
+| Native views | `suggestions`, `stickyPrompt`, `resume` | Claude owns the suggestion count and wrapping, pinned prompt and picker layout. |
+| Native integration | `quietReload`, `commandLinks` | The exit hint and special reload links depend on the native handoff. Restart the plugin launcher to pick up changes. |
+
+In the 2.1.357 fullscreen tests, `BesidePrompt` reported 40 floating columns and eight rows above the prompt in both 96- and 154-column terminals. A full-width test was clipped at the same boundary. The plugin avoids painting over a fragment of the rules or covering transcript text.
+
+The comparison used the actual installed executables with a disposable configuration, a local response fixture and a real file read. The checks exercised pairing, mode changes, title changes, scrolling, resizing, prompts, code folds, single and grouped tools, and opening and closing a PNG preview. The terminal test renderer showed the preview's dimensions and alternate text. Image pixels, pasted thumbnails and live account responses were not verified. A separate launch used isolated copies of the seven local mods.
+
+The plugin has no binary slots and cannot apply native behavior or system prompt rewrites. Native `--apply` rejects these source-free builds before touching the backup. The 76 patch groups and 45 registered names in `skin doctor` refer to the 2.1.337 installation. Keep it and the matching backup in place for full fidelity.
 
 Plugin entry points live in `skin/plugin/`, with build, launcher, prompt edits and validation in `skin/src/plugin/`. Reuse shared tokens and pure helpers. Claude statically checks its hook declarations, so keep the top-level `register` function and literal event names intact. Never commit the generated hook bundle, local configuration or Claude's generated declarations.
 

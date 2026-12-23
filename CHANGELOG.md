@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Integrate the skin with native apply, configuration, verification, reload and restore (local) - @glvent
 - Document upstream merges and pin the compatible native test toolchain (local) - @glvent
 - Run Claude Code 2.1.357 with native plugin styling and protect the full 2.1.337 skin backup (local) - @glvent
+- Restore more of the local terminal styling with Claude Code 2.1.357 plugin hooks (local) - @glvent
 
 ## [v4.5.0](https://github.com/Piebald-AI/tweakcc/releases/tag/v4.5.0) - 2026-12-01
 

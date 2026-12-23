@@ -71,7 +71,8 @@ export async function checkPlugin(paths: Paths, binary: string, log: (line: stri
       until: header ? "New chat" : "❯",
       waitMs: 8000,
       settleMs: 850,
-      keys: options.autoClose ? ["("] : [],
+      // Exercise CommandRow validation before clearing the draft for the pair check.
+      keys: ["/hel", "\x15", ...(options.autoClose ? ["("] : [])],
     });
     const text = screen.text.join("\n");
     if (

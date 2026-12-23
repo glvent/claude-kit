@@ -57,6 +57,16 @@ describe("Claude plugin edits", () => {
 });
 
 describe("Claude plugin installation", () => {
+  it("seeds the plugin fold preference from the existing native store", () => {
+    const paths = resolvePaths({ TWEAKCC_CONFIG_DIR: temp() });
+    fs.mkdirSync(paths.home);
+    const file = path.join(paths.home, "store.json");
+    fs.writeFileSync(file, JSON.stringify({ isFoldedByDefault: false }));
+    expect(optionsFor(paths).foldPrompts).toBe(false);
+    fs.writeFileSync(file, "{");
+    expect(optionsFor(paths).foldPrompts).toBe(true);
+  });
+
   it("chooses the highest executable release, including app bundle links", () => {
     const dir = temp();
     fs.writeFileSync(path.join(dir, "2.1.9"), "", { mode: 0o700 });
@@ -81,7 +91,7 @@ describe("Claude plugin installation", () => {
     const root = await plugin(paths, path.join(dir, "plugin"), opts);
     const entry = path.join(root, "hooks/register.js");
     const code = fs.readFileSync(entry, "utf8");
-    expect(code).toContain("function register(on)");
+    expect(code).toMatch(/function register\(on\d*\)/);
     expect(code).not.toMatch(/not-for-hooks|node:fs|process\.env/);
     const { register } = await import(/* @vite-ignore */ pathToFileURL(entry).href);
     const on = vi.fn();
@@ -105,5 +115,160 @@ describe("Claude plugin installation", () => {
       { isCallsOnly: true, calls: [{ isErrored: true }] },
     ])
       expect(await tools({}, { props }, stock)).toBe("stock");
+  });
+});
+
+// Run the exact bundled registration against a minimal terminal. Constructor
+// props stay inspectable, so tests can press controls and redraw the same site.
+async function terminal(disabledFeatures: string[] = []) {
+  const dir = temp();
+  const paths = resolvePaths({ TWEAKCC_CONFIG_DIR: dir });
+  fs.writeFileSync(paths.tweakccConfig, JSON.stringify({ skin: { disabledFeatures } }));
+  const root = await plugin(paths, path.join(dir, "plugin"));
+  const { register } = await import(/* @vite-ignore */ pathToFileURL(path.join(root, "hooks/register.js")).href);
+  const on = vi.fn();
+  register(on);
+  const elements = Object.fromEntries(
+    ["Box", "Text", "Code", "Button", "Markdown", "Image"].map((type) => [
+      type,
+      (props: Record<string, unknown>) => ({ type, ...props }),
+    ]),
+  );
+  const host = {
+    ui: { resolve: () => elements, invalidate: vi.fn(), open: vi.fn(), toast: vi.fn() },
+    env: { get: async () => "main" },
+    fs: { stat: vi.fn(), read: vi.fn() },
+    store: { set: vi.fn(async () => undefined) },
+    prompt: { read: async () => ({ text: "hello" }), paint: vi.fn() },
+  };
+  const stock = vi.fn(() => "stock");
+  function dispatch(event: string, match: string, props: object) {
+    const entry = on.mock.calls.find(
+      ([key, matcher]) => key === event && (!match || [matcher.component, matcher.command, matcher.key].includes(match)),
+    )!;
+    return entry.at(-1)(host, props, stock);
+  }
+  function draw(component: string, props: object, requestId = "one", columns = 96) {
+    return dispatch("ui.render", component, { requestId, props, viewport: { columns, rows: 30, isFullscreen: true } });
+  }
+  return { draw, dispatch, host };
+}
+
+describe("plugin terminal rendering", () => {
+  it("keeps command labels valid without duplicating the host description", async () => {
+    const { draw } = await terminal();
+    expect(draw("CommandRow", { name: "help", description: "Open help" })).toEqual({
+      type: "Text",
+      bold: true,
+      color: "#ff9e64",
+      children: "/help",
+    });
+  });
+
+  it("follows a rename and yields the footer to real labels and narrow windows", async () => {
+    const { draw, dispatch } = await terminal();
+    const welcome = { isLive: true, cwd: "/tmp/project" };
+    await draw("Welcome", welcome);
+    await dispatch("command.run", "rename", { args: "Science" });
+    expect(JSON.stringify(await draw("Welcome", welcome))).toContain("Science");
+    const prompt = { text: "hi", origin: { kind: "composer" }, onScreen: null };
+    draw("UserMessage", prompt, "placeholder:1");
+    expect(draw("SessionMode", { modes: [] })).toBe("stock");
+    draw("UserMessage", prompt);
+    expect(JSON.stringify(draw("SessionMode", { modes: [] }))).toContain("Science");
+    expect(draw("SessionMode", { modes: ["memory paused"] })).toBe("stock");
+    expect(draw("SessionMode", { modes: [] }, "mode", 45)).toBe("stock");
+    draw("UserMessage", { ...prompt, onScreen: { first: 0 } });
+    expect(draw("SessionMode", { modes: [] })).toBe("stock");
+  });
+
+  it("paints a mode change without inserting or editing text", async () => {
+    const { dispatch, host } = await terminal();
+    await dispatch("state.set", "mode", { value: "plan" });
+    expect(host.prompt.paint).toHaveBeenCalledWith({
+      text: "hello",
+      decorations: [expect.objectContaining({ start: 0, end: 0, virtualText: expect.any(String) })],
+    });
+  });
+
+  it("renders inline colors, headings, code kinds and Markdown link fallbacks", async () => {
+    const { draw } = await terminal();
+    const text = "## Result\n\n- **Done** with `git status --short`\n- rgb(255, 0, 4) and #123\n\n[Docs](https://example.org)";
+    const tree = JSON.stringify(draw("AssistantMessage", { text, isFirstOfReply: true }));
+    expect(tree).toContain('"bold":true');
+    expect(tree).toContain("#e0af68");
+    expect(tree).toContain('"backgroundColor":"rgb(255,0,4)"');
+    expect(tree).not.toContain("rgb(17,34,51)");
+    expect(tree).toContain('"type":"Markdown"');
+    expect(tree).toContain("https://example.org");
+  });
+
+  it("keeps live fences native and folds finished panels independently", async () => {
+    const { draw } = await terminal();
+    const code = { source: "const x = 3;\nb\nc\nd\ne\nlastLine", language: "js", isClosed: true };
+    expect(draw("CodeBlock", { ...code, isClosed: false })).toBe("stock");
+    const block = draw("CodeBlock", code);
+    expect(JSON.stringify(block)).toContain("#bb9af7");
+    expect(JSON.stringify(block)).not.toContain("lastLine");
+    block.children[0].onPress();
+    expect(JSON.stringify(draw("CodeBlock", code))).toContain("lastLine");
+    expect(JSON.stringify(draw("CodeBlock", code, "two"))).not.toContain("lastLine");
+  });
+
+  it("leaves errors, live work and the expanded transcript to Claude", async () => {
+    const { draw } = await terminal();
+    for (const reason of ["isExpanded", "isRunning", "isErrored", "isInterrupted"])
+      expect(draw("ToolUse", { [reason]: true })).toBe("stock");
+    expect(draw("ToolResult", { isErrored: true })).toBe("stock");
+    expect(draw("CommandOutput", { isErrored: true })).toBe("stock");
+    expect(draw("UserMessage", { isExpanded: true })).toBe("stock");
+    expect(draw("UserMessage", { text: "[Image #3]", origin: { kind: "composer" } })).toBe("stock");
+  });
+
+  it("pages long tool groups and toggles just the clicked result", async () => {
+    const { draw } = await terminal();
+    const group = {
+      isCallsOnly: true,
+      calls: Array.from({ length: 13 }, (_, i) => ({
+        tool: "Read",
+        input: { file_path: "src/a" + i + ".ts" },
+        output: { file: { content: "sample-" + i } },
+      })),
+    };
+    draw("ToolGroup", group).children[0].onPress();
+    const rows = draw("ToolGroup", group).children;
+    expect(rows[1].label).toContain("1 earlier");
+    rows[1].onPress();
+    const first = draw("ToolGroup", group);
+    expect(JSON.stringify(first)).toContain("src/a0.ts");
+    first.children[1].onPress();
+    const opened = JSON.stringify(draw("ToolGroup", group));
+    expect(opened).toContain("sample-0");
+    expect(opened).not.toContain("sample-1");
+  });
+
+  it("resets per-message choices when the fold command changes the default", async () => {
+    const { draw, dispatch, host } = await terminal();
+    const prompt = { origin: { kind: "composer" }, text: "one\ntwo\nthree\nfour\nfive\nsix" };
+    const folded = draw("UserMessage", prompt);
+    expect(folded.key).toBe("prompt");
+    folded.children.at(-1).onPress();
+    expect(JSON.stringify(draw("UserMessage", prompt))).toContain("six");
+    await dispatch("command.run", "fold-prompts", { args: "all" });
+    expect(JSON.stringify(draw("UserMessage", prompt))).not.toContain("six");
+    expect(host.store.set).toHaveBeenCalledWith("isFoldedByDefault", true);
+  });
+
+  it("reads a PNG header only after a click on a local file", async () => {
+    const { draw, host } = await terminal();
+    const tree = draw("AssistantMessage", { text: "./graphic.png and https://example.org/remote.png and ../other.png" });
+    const chips = tree.children[1].children.slice(1);
+    expect(chips).toHaveLength(1);
+    expect(host.fs.stat).not.toHaveBeenCalled();
+    host.fs.stat.mockResolvedValue({ kind: "file", realPath: "/tmp/graphic.png" });
+    host.fs.read.mockResolvedValue({ base64: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAAB" });
+    await chips[0].onPress();
+    expect(host.fs.read).toHaveBeenCalledWith("/tmp/graphic.png", { as: "bytes", length: 24 });
+    expect(host.ui.open).toHaveBeenCalledWith(expect.objectContaining({ placement: "full", closeOnEscape: true }));
   });
 });
