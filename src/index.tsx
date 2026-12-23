@@ -4,6 +4,7 @@ import { Command, Option } from 'commander';
 import chalk from 'chalk';
 
 import App from './ui/App';
+import { runSkin } from './skin';
 import {
   CONFIG_FILE,
   readConfigFile,
@@ -315,6 +316,16 @@ const main = async () => {
   // =========================================================================
 
   program
+    .command('skin')
+    .description(
+      'Manage the integrated Claude Code skin (skin --help for commands)'
+    )
+    .helpOption(false)
+    .allowUnknownOption()
+    .argument('[args...]')
+    .action(runSkin);
+
+  program
     .command('unpack')
     .argument('<output-js-path>', 'path to write extracted JS')
     .argument('[binary-path]', 'path to native binary (default: auto-detect)')
@@ -458,6 +469,10 @@ async function handleApplyMode(
       ccVersion: ccInstInfo.version,
     });
 
+    if (ccInstInfo.nativeInstallationPath && !patchFilter)
+      console.log(
+        '  Includes the integrated skin, its UI hooks and local bundle.'
+      );
     if (!skipConfirmation) {
       if (!process.stdin.isTTY) {
         console.error(

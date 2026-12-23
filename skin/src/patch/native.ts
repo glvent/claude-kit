@@ -1,20 +1,14 @@
-// tweakcc's module extract and repack for the native binary. It lives in
-// tweakcc's dist dir under a hashed file name, so it is found by pattern.
-import fs from "node:fs";
+// The fork exports a stable reader for the slot fixture generator.
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
 export type NativeModule = { name: string; contents: Buffer; encoding: number; loader: number };
 export type Native = {
-  extractNativeInstallationModules(binary: string): { modules: NativeModule[] } | null;
-  repackNativeInstallationModuleGraph(source: string, changed: Map<string, Buffer>, out: string): void;
+  extractNativeInstallationModules(binary: string): Promise<{ modules: NativeModule[] } | null>;
 };
 
 export async function loadNative(tweakccDist: string): Promise<Native> {
-  const dist = fs.realpathSync(tweakccDist);
-  const file = fs.readdirSync(dist).find((f) => /^nativeInstallation-.*\.mjs$/.test(f));
-  if (!file) throw new Error(`no nativeInstallation-*.mjs in ${dist}`);
-  return (await import(pathToFileURL(path.join(dist, file)).href)) as Native;
+  return import(pathToFileURL(path.join(tweakccDist, "lib/index.mjs")).href);
 }
 
 export function decode(m: NativeModule): string {

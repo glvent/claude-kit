@@ -1,4 +1,5 @@
 import fs from 'node:fs/promises';
+import { pathToFileURL } from 'node:url';
 
 import { APPLIED_RECORD_FILE, ensureConfigDir } from './config';
 import { doesFileExist, hashFileInChunks } from './utils';
@@ -15,6 +16,7 @@ export interface AppliedBinary {
   size: number;
   mtimeMs: number;
   appliedAt: string;
+  skinFingerprint?: string;
 }
 
 export interface AppliedRecord {
@@ -66,7 +68,8 @@ export const sha256File = async (filePath: string): Promise<string> =>
  */
 export const recordAppliedBinary = async (
   binaryPath: string,
-  version: string
+  version: string,
+  skinFingerprint?: string
 ): Promise<AppliedBinary> => {
   const key = await fs.realpath(binaryPath);
   const stat = await fs.stat(key);
@@ -76,6 +79,7 @@ export const recordAppliedBinary = async (
     size: stat.size,
     mtimeMs: stat.mtimeMs,
     appliedAt: new Date().toISOString(),
+    ...(skinFingerprint ? { skinFingerprint } : {}),
   };
   const binaries: Record<string, AppliedBinary> = {};
   for (const [file, previous] of Object.entries(
@@ -91,6 +95,13 @@ export const recordAppliedBinary = async (
 /** Forgets every recorded binary (after an explicit restore). */
 export const clearAppliedRecord = async (): Promise<void> => {
   await fs.rm(APPLIED_RECORD_FILE, { force: true });
+  // SessionStart and /reload both respect an explicit restore.
+  const hold = new URL(
+    './claude-skin/state.json',
+    pathToFileURL(APPLIED_RECORD_FILE)
+  );
+  await fs.mkdir(new URL('.', hold), { recursive: true });
+  await fs.writeFile(hold, JSON.stringify({ version: 1, held: true }));
 };
 
 /**

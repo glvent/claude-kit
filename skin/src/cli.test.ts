@@ -32,7 +32,7 @@ describe("cli", () => {
     for (const argv of [[], ["--help"], ["-h"], ["apply", "--help"], ["build", "-h"]]) {
       const t = setup();
       expect(await run(argv, t.env)).toBe(0);
-      expect(t.out.join("\n")).toContain("usage: claude-skin");
+      expect(t.out.join("\n")).toContain("usage: tweakcc skin");
       expect(t.commands.apply).not.toHaveBeenCalled();
     }
   });
@@ -41,7 +41,7 @@ describe("cli", () => {
     for (const argv of [["frob"], ["apply", "--nope"], ["up", "extra"], ["build", "--fast"], ["check", "--binary"]]) {
       const t = setup();
       expect(await run(argv, t.env)).toBe(2);
-      expect(t.err.join("\n")).toContain("usage: claude-skin");
+      expect(t.err.join("\n")).toContain("usage: tweakcc skin");
     }
   });
 

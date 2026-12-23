@@ -21,14 +21,14 @@ export type Commands = {
 
 export type Env = { paths: () => Paths; commands: Commands; out: Log; err: Log };
 
-const USAGE = `usage: claude-skin <command> [flags]
+const USAGE = `usage: tweakcc skin <command> [flags]
 
 commands:
   apply [--strict] [--out <path>]   patch the installed binary, or write a patched copy to <path>
   build                             bundle the features into bundle.cjs
   up                                build and apply only what is stale
-  check [--binary <path>]           dry-run every anchor; writes nothing
-  restore                           reinstall the unpatched base and hold it
+  check [--binary <path>]           test both patch layers on a temporary copy
+  restore                           restore stock Claude Code and hold it
   sync [--dry-run]                  write the tokens to tweakcc's config.json and tokens.sh
   snap [flags]                      capture a frame of the Claude Code screen
     --binary <path>  --cols <n>  --rows <n>  --keys <string> (repeatable)

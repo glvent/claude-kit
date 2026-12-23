@@ -233,12 +233,8 @@ export async function scaffold(
 
 /** The stock modules apply would patch, and the version they come from. */
 async function stockModules(paths: Paths): Promise<{ set: ModuleSet; version: string }> {
-  const [{ chooseSource }, { readState }, { extractModules }] = await Promise.all([
-    import("../install/base.ts"),
-    import("../install/state.ts"),
-    import("../patch/engine.ts"),
-  ]);
-  const { source } = await chooseSource(paths, readState(paths));
+  const { extractModules } = await import("../patch/engine.ts");
+  const source = fs.existsSync(paths.baseBin) ? paths.baseBin : paths.binary;
   const set = await extractModules(source, paths.tweakccDist);
   const version = /(\d+\.\d+\.\d+)/.exec(fs.realpathSync(paths.binary))?.[1] ?? "the installed version";
   return { set, version };

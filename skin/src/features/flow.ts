@@ -155,7 +155,7 @@ export function icons(map: IconMap, stat: (file: string) => "file" | "dir" | nul
   };
 }
 
-const DEFAULT_MAP = path.join(os.homedir(), ".tweakcc/flow-icons/map.json");
+const DEFAULT_MAP = path.join(process.env.TWEAKCC_CONFIG_DIR || path.join(os.homedir(), ".tweakcc"), "flow-icons/map.json");
 
 const stat = (file: string): "file" | "dir" | null => {
   try {

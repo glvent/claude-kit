@@ -124,6 +124,7 @@ import {
   writePreventUnsupportedUpdates,
   writePreventUnsupportedUpdatesModules,
 } from './preventUnsupportedUpdates';
+import { beginSkin, type SkinSession } from '../skin';
 import { writeKeepPatchedBinary } from './keepPatchedBinary';
 
 export { showDiff, showPositionalDiff, globalReplace } from './patchDiffing';
@@ -1095,7 +1096,11 @@ export const buildPatchImplementations = (
       condition: !!config.settings.misc?.preventUpdateToUnsupportedVersions,
     },
     'keep-patched-binary': {
-      fn: c => writeKeepPatchedBinary(c, APPLIED_RECORD_FILE),
+      fn: c =>
+        writeKeepPatchedBinary(
+          c,
+          process.env.TWEAKCC_PREVIEW_RECORD || APPLIED_RECORD_FILE
+        ),
       condition:
         !!ccInstInfo.nativeInstallationPath &&
         (config.settings.misc?.keepPatchedBinaryOnUpdate ?? true),
@@ -1245,6 +1250,30 @@ export const applyCustomization = async (
   ccInstInfo: ClaudeCodeInstallationInfo,
   patchFilter?: string[] | null
 ): Promise<ApplyCustomizationResult> => {
+  const binary = ccInstInfo.nativeInstallationPath;
+  // Explicit filters retain upstream semantics. A full native apply has one
+  // owner for locking, staging and publishing the combined result.
+  const skin =
+    binary && !patchFilter
+      ? await beginSkin(binary, ccInstInfo.version)
+      : undefined;
+  let failure: unknown;
+  try {
+    return await applyWithSkin(config, ccInstInfo, patchFilter, skin);
+  } catch (error) {
+    failure = error;
+    throw error;
+  } finally {
+    skin?.close(failure);
+  }
+};
+
+const applyWithSkin = async (
+  config: TweakccConfig,
+  ccInstInfo: ClaudeCodeInstallationInfo,
+  patchFilter?: string[] | null,
+  skin?: SkinSession
+): Promise<ApplyCustomizationResult> => {
   let content = '';
   // Code-split native builds (CC 2.1.2xx+) ship thousands of Bun modules; the
   // patchable source is spread across them instead of one claude.js.
@@ -1252,8 +1281,10 @@ export const applyCustomization = async (
   let pathToExtractFrom = '';
 
   if (ccInstInfo.nativeInstallationPath) {
-    // For native installations: restore the binary, then extract to memory
-    await restoreNativeBinaryFromBackup(ccInstInfo);
+    // Full installs read the validated backup without replacing the active binary.
+    const restored = await restoreNativeBinaryFromBackup(ccInstInfo, !!skin);
+    if (skin && !restored)
+      throw new Error('A matching native backup is required');
 
     // Extract from backup if it exists, otherwise from the native installation
     let backupExists = false;
@@ -1275,6 +1306,10 @@ export const applyCustomization = async (
     const graph = await extractNativeInstallationModules(pathToExtractFrom);
     if (graph && graph.modules.length > 1) {
       nativeGraph = graph;
+    } else if (skin) {
+      throw new Error(
+        'This native build has no supported module graph. The installed binary was left alone.'
+      );
     } else {
       const claudeJsBuffer =
         await extractClaudeJsFromNativeInstallation(pathToExtractFrom);
@@ -1397,6 +1432,28 @@ export const applyCustomization = async (
     );
     if (subscriptionResult) allResults.push(subscriptionResult);
 
+    if (skin) {
+      const details = await skin.rewrite(graphSources);
+      allResults.push({
+        id: 'skin',
+        name: 'Claude Code skin',
+        group: PatchGroup.FEATURES,
+        applied: true,
+        details,
+      });
+      if (
+        allResults.some(r => r.failed) &&
+        process.env.TWEAKCC_SKIN_STRICT !== '0'
+      )
+        throw new Error(
+          'Failed patches: ' +
+            allResults
+              .filter(r => r.failed)
+              .map(r => r.name)
+              .join(', ')
+        );
+    }
+
     const replacements = changedModuleSources(nativeGraph, graphSources);
     for (const [name, contents] of replacements)
       assertPatchedModuleParses(name, contents.toString('utf8'), () =>
@@ -1410,16 +1467,19 @@ export const applyCustomization = async (
       textPromptSources
     ))
       replacements.set(name, contents);
-    if (replacements.size > 0) {
-      await repackNativeInstallationModuleGraph(
+    const repack = (file: string) =>
+      repackNativeInstallationModuleGraph(
         pathToExtractFrom,
         replacements,
-        ccInstInfo.nativeInstallationPath!
+        file
       );
-    }
+    if (skin) await skin.install(repack);
+    else if (replacements.size > 0)
+      await repack(ccInstInfo.nativeInstallationPath!);
     await recordAppliedBinary(
       ccInstInfo.nativeInstallationPath!,
-      ccInstInfo.version
+      ccInstInfo.version,
+      skin?.fingerprint
     );
     const updatedConfig = await updateConfigFile(cfg => {
       cfg.changesApplied = !allResults.some(result => result.failed);

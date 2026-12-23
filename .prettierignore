@@ -1,2 +1,5 @@
 # Extracted prompts data - preserve original formatting
 data/prompts/
+
+# Skin uses its own formatter and isolated dependencies.
+skin/

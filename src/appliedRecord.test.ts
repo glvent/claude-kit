@@ -58,6 +58,18 @@ describe('applied record', () => {
     expect(await isRecordedBinary(record, binary)).toBe(false);
   });
 
+  it('keeps the skin fingerprint on the final binary record only', async () => {
+    await recordAppliedBinary(binary, '2.1.296', 'combined');
+    const key = await fs.realpath(binary);
+    expect((await readAppliedRecord())!.binaries[key].skinFingerprint).toBe(
+      'combined'
+    );
+    await recordAppliedBinary(binary, '2.1.296');
+    expect(
+      (await readAppliedRecord())!.binaries[key].skinFingerprint
+    ).toBeUndefined();
+  });
+
   it('drops entries for binaries that no longer exist', async () => {
     const old = path.join(dir, '2.1.295');
     await fs.writeFile(old, 'old');

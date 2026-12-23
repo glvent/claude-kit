@@ -26,6 +26,14 @@ import { tidyPrompts } from "./src/features/tidy/prompts.tsx";
 import { tidyTools } from "./src/features/tidy/tools/index.tsx";
 import { tidyDuration, tidySpinner } from "./src/features/tidy/turn.tsx";
 
+import { tabs } from "./src/features/tabs.ts";
+import type { SkinSettings } from "./src/settings.ts";
+
+declare const __TWEAKCC_SKIN__: SkinSettings;
+const options: SkinSettings = typeof __TWEAKCC_SKIN__ === "undefined"
+  ? { tabs: false, images: "chips", disabledFeatures: [] }
+  : __TWEAKCC_SKIN__;
+
 export default defineConfig({
   features: [
     effortHint(),
@@ -50,8 +58,8 @@ export default defineConfig({
     interruptHint(),
     shellHint(),
     footerRow(),
-    // Session tabs are off for now. To turn them on, drop `tabs: false` and add `tabs()` from src/features/tabs.ts.
-    header({ tabs: false }),
+    ...(options.tabs ? [tabs()] : []),
+    header({ tabs: options.tabs }),
     stickyPrompt(),
     promptBar(),
     modeIcon(),
@@ -68,7 +76,7 @@ export default defineConfig({
     // After flow too: it curls the hover underline of command links as well.
     commandLinks(),
     insetMessages(),
-    codePanel({ images: "chips" }),
+    codePanel({ images: options.images }),
     replyBullet(),
     listMarker(),
     // After listMarker: it colors the numbers that listMarker leaves alone.
@@ -84,5 +92,5 @@ export default defineConfig({
     tidySpinner(),
     tidyDuration(),
     tidyCommands(),
-  ],
+  ].filter(feature => !options.disabledFeatures.includes(feature.name)),
 });

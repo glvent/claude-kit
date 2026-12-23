@@ -108,9 +108,9 @@ export type State = {
   version: 1;
   /** The install path this state describes. */
   binary: string | null;
-  /** The installed binary as claude-skin last wrote it. A different file there is fresh from tweakcc. */
+  /** The native binary recorded by the unified apply. */
   installed: FileStamp | null;
-  /** `base.bin`: the tweakcc-only binary every apply starts from. */
+  /** Reserved for compatibility with pre-integration state files. */
   base: FileStamp | null;
   /** Fingerprint of the patch sources at the last apply. */
   patchFingerprint: string | null;

@@ -125,7 +125,8 @@ export const restoreClijsFromBackup = async (
  * so patches can be re-applied from a clean state.
  */
 export const restoreNativeBinaryFromBackup = async (
-  ccInstInfo: ClaudeCodeInstallationInfo
+  ccInstInfo: ClaudeCodeInstallationInfo,
+  validateOnly = false
 ): Promise<boolean> => {
   if (!ccInstInfo.nativeInstallationPath) {
     debug(
@@ -151,6 +152,8 @@ export const restoreNativeBinaryFromBackup = async (
       `Native backup is Claude Code ${backupVersion}, but the installed binary is ${installedVersion}. Reinstall the latest Claude Code release and create a matching pristine backup before applying patches.`
     );
   }
+
+  if (validateOnly) return true;
 
   debug(
     `Restoring native binary from backup to ${ccInstInfo.nativeInstallationPath}`

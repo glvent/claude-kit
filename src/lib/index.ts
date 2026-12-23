@@ -125,3 +125,6 @@ export const helpers = {
   globalReplace,
   showDiff,
 };
+
+// Stable API for the fork's skin fixture generator.
+export { extractNativeInstallationModules } from '../nativeInstallationLoader';

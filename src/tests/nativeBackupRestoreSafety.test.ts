@@ -37,6 +37,21 @@ describe('native backup restore safety', () => {
     extractVersion.mockResolvedValueOnce('2.1.150');
   });
 
+  it('validates the source without replacing the working installation during apply', async () => {
+    await expect(
+      restoreNativeBinaryFromBackup(
+        {
+          nativeInstallationPath: '/versions/2.1.150',
+          version: '2.1.150',
+          source: 'path',
+        },
+        true
+      )
+    ).resolves.toBe(true);
+    expect(readFile).not.toHaveBeenCalled();
+    expect(replaceFileBreakingHardLinks).not.toHaveBeenCalled();
+  });
+
   it('refuses to restore a native backup from another Claude version', async () => {
     await expect(
       restoreNativeBinaryFromBackup({

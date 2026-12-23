@@ -8,6 +8,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## Unreleased
 
 - Preserve the local Claude Code 2.1.337 fixes and automatic pair insertion (local) - @glvent
+- Import the complete local skin history and its fallback patches (local) - @glvent
+- Integrate the skin with native apply, configuration, verification, reload and restore (local) - @glvent
+- Document upstream merges and pin the compatible native test toolchain (local) - @glvent
 
 ## [v4.5.0](https://github.com/Piebald-AI/tweakcc/releases/tag/v4.5.0) - 2026-12-01
 

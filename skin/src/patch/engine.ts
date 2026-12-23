@@ -18,7 +18,7 @@ import { applyPatches, loadPatches } from "./worker.ts";
 
 export async function extractModules(binary: string, tweakccDist: string): Promise<ModuleSet> {
   const native = await loadNative(tweakccDist);
-  const graph = native.extractNativeInstallationModules(binary);
+  const graph = await native.extractNativeInstallationModules(binary);
   if (!graph) throw new Error(`no module graph in ${binary}`);
   const loaded = graph.modules.filter((m) => m.loader === 1);
   return { names: loaded.map((m) => m.name), sources: loaded.map(decode) };

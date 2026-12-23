@@ -37,14 +37,14 @@ function tempPaths(): Paths {
 }
 
 import { describe, expect, it } from "vitest";
-import { recordApplied, requireFreeSpace, smoke, swapIn, versionOf } from "./swap.ts";
+import { requireFreeSpace, smoke, swapIn, versionOf } from "./swap.ts";
 
 function script(dir: string, body: string): string {
   const f = path.join(dir, `s${Math.random().toString(36).slice(2)}.sh`);
   fs.writeFileSync(f, `#!/bin/sh\n${body}\n`, { mode: 0o755 });
   return f;
 }
-const stamp = { sha256: "abc", size: 7, mtimeMs: 42 };
+
 
 describe("swap", () => {
   it("requireFreeSpace throws naming megabytes when short", () => {
@@ -78,25 +78,5 @@ describe("swap", () => {
     swapIn(p, p.nextBin);
     expect(fs.readFileSync(p.binary, "utf8")).toBe("new");
     expect(fs.existsSync(p.nextBin)).toBe(false);
-  });
-
-  it("recordApplied updates an existing entry only", () => {
-    const p = tempPaths();
-    fs.writeFileSync(p.appliedJson, JSON.stringify({ binaries: {} }));
-    expect(recordApplied(p, stamp)).toMatch(/no applied\.json entry/);
-    expect(JSON.parse(fs.readFileSync(p.appliedJson, "utf8"))).toEqual({ binaries: {} });
-
-    fs.writeFileSync(p.appliedJson, JSON.stringify({ binaries: { [p.binary]: { keep: 1 } } }));
-    expect(recordApplied(p, stamp)).toBeNull();
-    const text = fs.readFileSync(p.appliedJson, "utf8");
-    expect(text.endsWith("}\n")).toBe(true);
-    const entry = JSON.parse(text).binaries[p.binary];
-    expect(entry).toMatchObject({ keep: 1, ...stamp });
-    expect(Date.parse(entry.appliedAt)).not.toBeNaN();
-  });
-
-  it("recordApplied warns when applied.json is missing", () => {
-    const p = tempPaths();
-    expect(recordApplied(p, stamp)).toMatch(/applied\.json/);
   });
 });

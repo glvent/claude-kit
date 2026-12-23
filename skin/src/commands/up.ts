@@ -73,7 +73,7 @@ export function styleApply(lines: string[], st: Style): string[] {
     const failed = /^claude-skin: failed: (.*)$/.exec(line);
     const skip = /^skipped ([^:]+): (.*)$/.exec(line);
     if (done) head.push(row(st, "ok", "patches", "applied", [done[1] as string]));
-    else if (failed) head.push(row(st, "fail", "patches", "failed", ["the UI is unpatched"]), ...explain(st, failed[1] as string));
+    else if (failed) head.push(row(st, "fail", "patches", "failed", ["see the apply report"]), ...explain(st, failed[1] as string));
     else if (skip) skipped.push([skip[1] as string, skip[2] as string]);
     else warnings.push(tidy(line.replace(/^claude-skin: /, "")));
   }
@@ -111,25 +111,23 @@ export async function up(paths: Paths, opts: { log: Log; style?: Style }): Promi
   };
   const state = readState(paths);
   if (state.held) {
-    log(row(st, "warn", "patches", "held by `claude-skin restore`", ["run `claude-skin apply` to patch again"]));
+    log(row(st, "warn", "patches", "held by `tweakcc --restore`", ["run `tweakcc --apply` to patch again"]));
     return close(0);
   }
-  // A failed build must not stop the apply check; it only makes `up` fail at the end.
-  let buildFailed = false;
-  if (builtFingerprint(paths) !== bundleFingerprint(paths)) {
+  // When both are stale the native transaction stages the bundle. A failed
+  // native pass must leave the working bundle in place.
+  const current = state.binary === paths.binary &&
+    state.patchFingerprint === patchFingerprint(paths) &&
+    await matchesStamp(paths.binary, state.installed, { quick: true });
+  if (current) {
+    if (builtFingerprint(paths) === bundleFingerprint(paths)) return 0;
     const { build } = await import("./build.ts");
     const lines: string[] = [];
-    const code = await build(paths, { log: (l) => lines.push(l) });
-    buildFailed = code !== 0;
+    const code = await build(paths, { log: line => lines.push(line) });
     for (const l of styleBuild(lines, code, st)) log(l);
+    return close(code);
   }
-  if (
-    state.binary === paths.binary &&
-    state.patchFingerprint === patchFingerprint(paths) &&
-    (await matchesStamp(paths.binary, state.installed, { quick: true }))
-  )
-    return close(buildFailed ? 1 : 0);
-  log(dim(st, row({ ...st, color: false }, "wait", "patches", PATCHING, ["about 20s"])));
+  log(dim(st, row({ ...st, color: false }, "wait", "patches", PATCHING, ["combined apply"])));
   const { apply } = await import("./apply.ts");
   const lines: string[] = [];
   const code = await apply(paths, { strict: false, out: null, log: (l) => lines.push(l) });
@@ -137,5 +135,5 @@ export async function up(paths: Paths, opts: { log: Log; style?: Style }): Promi
   // On a terminal the result takes the place of the waiting row.
   if (st.tty && rows.length) rows[0] = `\x1b[1A\x1b[2K${rows[0]}`;
   for (const l of rows) log(l);
-  return close(code === 0 && buildFailed ? 1 : code);
+  return close(code);
 }

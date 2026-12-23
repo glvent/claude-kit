@@ -3,8 +3,10 @@ import fs from "node:fs";
 import path from "node:path";
 import type { Paths } from "../paths.ts";
 
+import { skinSettings } from "../settings.ts";
+
 const BANNER = "// claude-skin bundle ";
-const FIXED = ["claude-skin.config.ts", "src/bundle.ts", "src/config.ts"];
+const FIXED = ["claude-skin.config.ts", "src/bundle.ts", "src/config.ts", "src/settings.ts", "src/commands/build.ts"];
 const DIRS = ["src/host", "src/features", "src/components", "src/tokens", "src/text", "src/runtime"];
 
 const skipped = (rel: string) => /\.(?:test|preview)\.tsx?$/.test(rel) || rel === "src/host/testing.tsx" || rel === "src/host/preview.tsx";
@@ -27,7 +29,7 @@ function walk(dir: string, out: string[]): void {
 export function bundleFingerprint(paths: Paths): string {
   const files = FIXED.map((f) => path.join(paths.repo, f));
   for (const d of DIRS) walk(path.join(paths.repo, d), files);
-  const lines: string[] = [];
+  const lines: string[] = [JSON.stringify(skinSettings(paths))];
   for (const file of files) {
     const rel = path.relative(paths.repo, file).split(path.sep).join("/");
     if (skipped(rel)) continue;
@@ -71,6 +73,7 @@ export async function build(paths: Paths, opts: { log: (line: string) => void })
       bundle: true,
       format: "cjs",
       platform: "node",
+      define: { __TWEAKCC_SKIN__: JSON.stringify(skinSettings(paths)) },
       jsx: "automatic",
       minify: false,
       logLevel: "silent",

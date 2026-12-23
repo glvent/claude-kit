@@ -19,7 +19,7 @@ export type Paths = {
   tweakccConfig: string;
   /** RGB triples for the status line script, written by `sync`. */
   tokensSh: string;
-  /** The patches the legacy adapter runs, read in place so edits there keep working until M4 ends. */
+  /** Fallback patches tracked in this checkout. */
   legacyDir: string;
   /** Claude-skin's output dir. `CLAUDE_SKIN_HOME`, default `<tweakcc>/claude-skin`. */
   home: string;
@@ -35,7 +35,7 @@ export type Paths = {
   lock: string;
   /** The reload mod shows this file as a toast. `CLAUDE_SKIN_PATCH_ERROR`. */
   patchError: string;
-  /** tweakcc's `dist` dir, which holds the native extract and repack. `CLAUDE_SKIN_TWEAKCC_DIST`. */
+  /** The parent checkout’s compiled CLI and library. `CLAUDE_SKIN_TWEAKCC_DIST`. */
   tweakccDist: string;
   /** `<legacyDir>/index.mjs`. */
   legacyIndex: string;
@@ -44,29 +44,31 @@ export type Paths = {
 export function resolvePaths(env: NodeJS.ProcessEnv = process.env): Paths {
   const home = os.homedir();
   const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-  const tweakcc = env.CLAUDE_SKIN_TWEAKCC_DIR || path.join(home, ".tweakcc");
+  const tweakcc = env.CLAUDE_SKIN_TWEAKCC_DIR || env.TWEAKCC_CONFIG_DIR || path.join(home, ".tweakcc");
   const out = env.CLAUDE_SKIN_HOME || path.join(tweakcc, "claude-skin");
-  const link = env.CLAUDE_SKIN_BINARY || path.join(home, ".local/bin/claude");
+  const tweakccConfig = path.join(tweakcc, "config.json");
+  const configured = fs.existsSync(tweakccConfig) ? JSON.parse(fs.readFileSync(tweakccConfig, "utf8")).ccInstallationPath : null;
+  const link = env.CLAUDE_SKIN_BINARY || env.TWEAKCC_CC_INSTALLATION_PATH || configured || path.join(home, ".local/bin/claude");
   const claudeDir = env.CLAUDE_SKIN_CLAUDE_DIR || env.CLAUDE_CONFIG_DIR || path.join(home, ".claude");
   return {
     repo,
     binary: fs.existsSync(link) ? fs.realpathSync(link) : link,
     tweakcc,
     claudeDir,
-    tweakccConfig: path.join(tweakcc, "config.json"),
+    tweakccConfig,
     tokensSh: path.join(out, "tokens.sh"),
     appliedJson: path.join(tweakcc, "applied.json"),
-    legacyDir: path.join(tweakcc, "custom-patches"),
+    legacyDir: path.join(repo, "legacy"),
     home: out,
-    baseBin: path.join(out, "base.bin"),
+    baseBin: path.join(tweakcc, "native-binary.backup"),
     nextBin: path.join(out, "next.bin"),
     stateJson: path.join(out, "state.json"),
     reportJson: path.join(out, "report.json"),
     bundle: path.join(out, "bundle.cjs"),
     runtimeLog: path.join(out, "runtime.log"),
     lock: path.join(out, "apply.lock"),
-    patchError: env.CLAUDE_SKIN_PATCH_ERROR || path.join(home, ".claude/state/reload/patch-error"),
-    tweakccDist: env.CLAUDE_SKIN_TWEAKCC_DIST || "/opt/homebrew/lib/node_modules/tweakcc/dist",
-    legacyIndex: path.join(tweakcc, "custom-patches/index.mjs"),
+    patchError: env.CLAUDE_SKIN_PATCH_ERROR || path.join(claudeDir, "state/reload/patch-error"),
+    tweakccDist: env.CLAUDE_SKIN_TWEAKCC_DIST || path.resolve(repo, "../dist"),
+    legacyIndex: path.join(repo, "legacy/index.mjs"),
   };
 }

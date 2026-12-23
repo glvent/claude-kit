@@ -10,8 +10,16 @@ export function emptyState(): State {
 
 export function readState(paths: Paths): State {
   try {
+    const entry = JSON.parse(fs.readFileSync(paths.appliedJson, "utf8")).binaries?.[paths.binary];
+    if (entry) return {
+      ...emptyState(), binary: paths.binary, installed: entry,
+      patchFingerprint: entry.skinFingerprint ?? null,
+    };
+  } catch {}
+  try {
+    // A hold is the only state that survives an explicit restore.
     const raw = JSON.parse(fs.readFileSync(paths.stateJson, "utf8"));
-    if (raw && typeof raw === "object" && raw.version === 1) return { ...emptyState(), ...raw };
+    if (raw && typeof raw === "object" && raw.version === 1 && raw.held) return { ...emptyState(), ...raw };
   } catch {}
   return emptyState();
 }
@@ -65,10 +73,14 @@ function walk(dir: string, out: string[]): void {
   }
 }
 
-/** Stats only, so `up` can call it on every reload. */
+/** Only native settings and patch inputs invalidate the binary. */
 export function patchFingerprint(paths: Paths): string {
   const lines: string[] = [];
   const files: string[] = [];
+  if (paths.tweakccConfig && fs.existsSync(paths.tweakccConfig)) {
+    const { settings } = JSON.parse(fs.readFileSync(paths.tweakccConfig, "utf8"));
+    lines.push(JSON.stringify(settings ?? {}));
+  }
   for (const dir of ["src/patch", "src/runtime"]) {
     const root = path.join(paths.repo, dir);
     if (fs.existsSync(root)) walk(root, files);
@@ -83,7 +95,7 @@ export function patchFingerprint(paths: Paths): string {
     const s = fs.statSync(f);
     lines.push(`${f} ${s.size} ${s.mtimeMs}`);
   }
-  for (const f of [path.join(paths.tweakccDist, "..", "package.json"), path.join(paths.tweakcc, "flow-icons/map.json")]) {
+  for (const f of [path.join(paths.tweakccDist, "index.mjs"), path.join(paths.tweakcc, "flow-icons/map.json"), path.join(paths.repo, "src/integrate.ts")]) {
     try {
       const s = fs.statSync(f);
       lines.push(`${f} ${s.size} ${s.mtimeMs}`);

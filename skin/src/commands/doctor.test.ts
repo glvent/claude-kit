@@ -62,14 +62,14 @@ describe("diagnose", () => {
     fs.rmSync(paths.bundle);
     const got = await lines();
     expect(got.some((l) => l.startsWith("fail binary:") && l.includes("no claude-skin runtime"))).toBe(true);
-    expect(got.some((l) => l.startsWith("fail bundle:") && l.includes("claude-skin build"))).toBe(true);
+    expect(got.some((l) => l.startsWith("fail bundle:") && l.includes("tweakcc skin build"))).toBe(true);
   });
 
   it("fails a bundle with another ABI, and warns of one older than its sources", async () => {
     fs.writeFileSync(paths.bundle, bundle(ABI + 1));
     builtFingerprint.mockReturnValue("old");
     const got = await lines();
-    expect(got).toContain("warn bundle: older than its sources; run `claude-skin build`");
+    expect(got).toContain("warn bundle: older than its sources; run `tweakcc skin build`");
     expect(got.some((l) => l.startsWith(`fail bundle: ABI ${ABI + 1}`))).toBe(true);
   });
 
@@ -80,7 +80,7 @@ describe("diagnose", () => {
     const got = await lines();
     expect(got).toContain("warn bundle: feature one left out; missing slots: x");
     expect(got).toContain("warn last run: skipped a: p: gone");
-    expect(got.some((l) => l.startsWith("warn binary: changed since claude-skin installed it"))).toBe(true);
+    expect(got.some((l) => l.startsWith("warn binary: changed since the last combined apply"))).toBe(true);
   });
 
   it("shows runtime log entries since the install, but not left-out lines", async () => {

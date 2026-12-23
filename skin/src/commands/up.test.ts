@@ -38,7 +38,7 @@ describe("up", () => {
     expect(await up(paths, { log, style: plain })).toBe(0);
     expect(log.mock.calls.map(([l]) => l)).toEqual([
       "",
-      "  ! patches   held by `claude-skin restore` · run `claude-skin apply` to patch again",
+      "  ! patches   held by `tweakcc --restore` · run `tweakcc --apply` to patch again",
       "",
     ]);
     expect(apply).not.toHaveBeenCalled();
@@ -63,7 +63,7 @@ describe("up", () => {
     const log = vi.fn();
     apply.mockResolvedValueOnce(1);
     expect(await up(paths, { log, style: plain })).toBe(1);
-    expect(log).toHaveBeenCalledWith("  … patches   applying · about 20s");
+    expect(log).toHaveBeenCalledWith("  … patches   applying · combined apply");
     expect(apply).toHaveBeenCalledWith(paths, { strict: false, out: null, log: expect.any(Function) });
   });
 
@@ -73,7 +73,7 @@ describe("up", () => {
     expect(build).not.toHaveBeenCalled();
   });
 
-  it("builds when the bundle is stale or missing, before checking the apply state", async () => {
+  it("builds only the bundle when it is stale or missing on a current install", async () => {
     for (const built of ["old", null]) {
       readState.mockReturnValue(state());
       builtFingerprint.mockReturnValue(built);
@@ -91,12 +91,13 @@ describe("up", () => {
     expect(build).not.toHaveBeenCalled();
   });
 
-  it("still applies after a failed build, and returns 1", async () => {
+  it("lets the combined apply stage a stale bundle before publishing either file", async () => {
     readState.mockReturnValue(state({ patchFingerprint: "old" }));
     builtFingerprint.mockReturnValue(null);
-    build.mockResolvedValue(1);
+    apply.mockResolvedValueOnce(1);
     expect(await up(paths, { log: vi.fn(), style: plain })).toBe(1);
-    expect(apply).toHaveBeenCalled();
+    expect(build).not.toHaveBeenCalled();
+    expect(apply).toHaveBeenCalledOnce();
   });
 
   it("returns 1 after a failed build even when nothing needs applying", async () => {
@@ -118,7 +119,7 @@ describe("up", () => {
     expect(await up(paths, { log: (l) => lines.push(l), style: { color: false, tty: true } })).toBe(3);
     expect(lines).toEqual([
       "",
-      "  … patches   applying · about 20s",
+      "  … patches   applying · combined apply",
       "\x1b[1A\x1b[2K  ✓ patches   applied · 18.2s",
       "    ! tidyTools  anchor not found",
       "",
@@ -139,7 +140,7 @@ describe("styleApply", () => {
       "    ! custom-patches differ",
     ]);
     expect(styleApply(summarize(report({ error: "boom", warnings: [] })), plain)).toEqual([
-      "  ✗ patches   failed · the UI is unpatched",
+      "  ✗ patches   failed · see the apply report",
       "              boom",
       "    ! b  anchor not found",
     ]);
@@ -160,11 +161,11 @@ describe("styleBuild", () => {
   });
 
   it("puts each sentence of an error on its own line, paths from ~", () => {
-    const err = `${process.env.HOME}/bin/claude is not the binary tweakcc patched. Run \`tweakcc --apply -y\`, then \`claude-skin apply\`.`;
+    const err = `${process.env.HOME}/bin/claude changed while applying. Run \`tweakcc --apply -y\`.`;
     expect(styleApply([`claude-skin: failed: ${err}`], plain)).toEqual([
-      "  ✗ patches   failed · the UI is unpatched",
-      "              ~/bin/claude is not the binary tweakcc patched.",
-      "              Run `tweakcc --apply -y`, then `claude-skin apply`.",
+      "  ✗ patches   failed · see the apply report",
+      "              ~/bin/claude changed while applying.",
+      "              Run `tweakcc --apply -y`.",
     ]);
   });
 });

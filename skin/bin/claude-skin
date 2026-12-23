@@ -1,4 +1,0 @@
-#!/usr/bin/env node
-// Node 22.18+ runs TypeScript by stripping types, so there is no build step.
-const { main } = await import("../src/cli.ts");
-process.exitCode = await main(process.argv.slice(2));

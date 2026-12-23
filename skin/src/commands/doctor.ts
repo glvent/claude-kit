@@ -56,27 +56,27 @@ export async function diagnose(paths: Paths): Promise<Finding[]> {
     add("fail", "binary", `cannot read ${paths.binary}: ${e instanceof Error ? e.message : String(e)}`);
   }
   if (embedded === null && out.length === 0)
-    add("fail", "binary", `${paths.binary} carries no claude-skin runtime, so no slot calls the bundle; run \`claude-skin apply\``);
+    add("fail", "binary", `${paths.binary} carries no claude-skin runtime, so no slot calls the bundle; run \`tweakcc --apply\``);
   else if (embedded && embedded.abi !== ABI)
-    add("fail", "binary", `its runtime has ABI ${embedded.abi} and the repo has ${ABI}; run \`claude-skin apply\``);
+    add("fail", "binary", `its runtime has ABI ${embedded.abi} and the repo has ${ABI}; run \`tweakcc --apply\``);
   else if (embedded) add("ok", "binary", `runtime ABI ${embedded.abi}, ${embedded.slots.length} slots, ${embedded.host.length} host bindings`);
 
-  if (state.held) add("warn", "binary", "held at the base by `claude-skin restore`; `claude-skin up` leaves it alone until `claude-skin apply`");
+  if (state.held) add("warn", "binary", "held at the base by `tweakcc --restore`; `tweakcc skin up` leaves it alone until `tweakcc --apply`");
   else if (embedded) {
     if (state.binary !== paths.binary || !(await matchesStamp(paths.binary, state.installed, { quick: true })))
-      add("warn", "binary", "changed since claude-skin installed it (a Claude Code update or `tweakcc --apply`); run `claude-skin up`");
+      add("warn", "binary", "changed since the last combined apply; run `tweakcc skin up`");
     else if (state.patchFingerprint !== patchFingerprint(paths))
-      add("warn", "binary", "the patch sources changed since the last apply; run `claude-skin up`");
+      add("warn", "binary", "the patch sources changed since the last apply; run `tweakcc skin up`");
   }
 
   // The bundle, and how it fits the binary.
-  if (!fs.existsSync(paths.bundle)) add("fail", "bundle", `no bundle at ${paths.bundle}, so every slot draws stock; run \`claude-skin build\``);
+  if (!fs.existsSync(paths.bundle)) add("fail", "bundle", `no bundle at ${paths.bundle}, so every slot draws stock; run \`tweakcc skin build\``);
   else {
-    if (builtFingerprint(paths) !== bundleFingerprint(paths)) add("warn", "bundle", "older than its sources; run `claude-skin build`");
+    if (builtFingerprint(paths) !== bundleFingerprint(paths)) add("warn", "bundle", "older than its sources; run `tweakcc skin build`");
     if (embedded) {
       try {
         const fit = bundleFit(paths.bundle, embedded);
-        if (fit.abi !== embedded.abi) add("fail", "bundle", `ABI ${fit.abi}, the binary's runtime has ${embedded.abi}, so it is not loaded; run \`claude-skin up\``);
+        if (fit.abi !== embedded.abi) add("fail", "bundle", `ABI ${fit.abi}, the binary's runtime has ${embedded.abi}, so it is not loaded; run \`tweakcc skin up\``);
         else {
           add("ok", "bundle", `${fit.registered.length} features register`);
           for (const line of fit.leftOut) add("warn", "bundle", line);
@@ -98,6 +98,7 @@ export async function diagnose(paths: Paths): Promise<Finding[]> {
       const skipped = report.features.filter((f) => f.status === "skipped");
       const applied = report.features.length - skipped.length;
       add(skipped.length ? "warn" : "ok", "last run", `${when}: ${applied}/${report.features.length} features`);
+      for (const warning of report.warnings) add("warn", "last run", warning);
       for (const f of skipped) add("warn", "last run", `skipped ${f.name}: ${f.reason ?? "skipped"}`);
     }
   }
@@ -111,7 +112,7 @@ export async function diagnose(paths: Paths): Promise<Finding[]> {
 
   // The runtime log since the install. "Left out" lines are skipped: the bundle
   // check above works them out for this binary, and the log also holds them
-  // for every other binary that ran, such as `claude-skin snap` of an old one.
+  // for every other binary that ran, such as `tweakcc skin snap` of an old one.
   const since = state.installed?.mtimeMs ?? 0;
   const logged = logSince(paths.runtimeLog, since).filter((e) => !/^feature \S+ left out;/.test(e.message));
   if (logged.length === 0) add("ok", "runtime log", "nothing logged since the install");
@@ -127,6 +128,6 @@ export async function doctor(paths: Paths, opts: { log: (line: string) => void }
   for (const f of found) opts.log(`${f.level} ${f.what}: ${f.detail}`);
   const fails = found.filter((f) => f.level === "fail").length;
   const warns = found.filter((f) => f.level === "warn").length;
-  opts.log(`claude-skin: ${fails} failed, ${warns} warnings`);
+  opts.log(`tweakcc skin: ${fails} failed, ${warns} warnings`);
   return fails ? 1 : 0;
 }

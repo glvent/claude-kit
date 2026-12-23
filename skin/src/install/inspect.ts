@@ -50,9 +50,9 @@ export function bundleFit(bundle: string, embedded: Pick<Embedded, "slots" | "ho
   const g = globalThis as { __claudeSkinHost?: object };
   g.__claudeSkinHost ??= {};
   const require = createRequire(bundle);
-  delete require.cache[bundle];
+  delete require.cache[require.resolve(bundle)];
   const loaded = require(bundle) as Bundle;
-  delete require.cache[bundle];
+  delete require.cache[require.resolve(bundle)];
   const leftOut: string[] = [];
   const registered = new Set<string>();
   loaded.register({

@@ -1,11 +1,8 @@
 {
-  "name": "claude-skin",
+  "name": "@local/tweakcc-skin",
   "private": true,
   "version": "0.0.0",
   "type": "module",
-  "bin": {
-    "claude-skin": "bin/claude-skin"
-  },
   "devDependencies": {
     "@types/node": "^24.19.2",
     "@types/react": "19.3.3",

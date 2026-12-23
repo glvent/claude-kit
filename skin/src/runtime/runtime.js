@@ -12,7 +12,7 @@ globalThis.__claudeSkin ??= ((ABI, SLOTS, HOST) => {
   const builtin = (name) => process.getBuiltinModule(name);
   const fs = builtin("node:fs");
   const path = builtin("node:path");
-  const dir = process.env.CLAUDE_SKIN_HOME || path.join(builtin("node:os").homedir(), ".tweakcc", "claude-skin");
+  const dir = process.env.CLAUDE_SKIN_HOME || path.join(process.env.TWEAKCC_CONFIG_DIR || path.join(builtin("node:os").homedir(), ".tweakcc"), "claude-skin");
 
   const log = (message) => {
     try {
