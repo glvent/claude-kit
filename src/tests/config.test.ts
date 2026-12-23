@@ -23,6 +23,7 @@ import {
 } from '../config';
 
 vi.mock('node:fs/promises');
+vi.mock('../aot', () => ({ isAotBuild: vi.fn().mockResolvedValue(false) }));
 vi.mock('node:child_process', () => ({
   execSync: vi.fn(),
 }));

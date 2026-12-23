@@ -7,6 +7,7 @@ type Log = (line: string) => void;
 
 /** The command functions, so tests can dispatch without running the engine. */
 export type Commands = {
+  launch(paths: Paths, args: string[], err: Log): Promise<number>;
   apply(paths: Paths, opts: { strict: boolean; out: string | null; log: Log }): Promise<number>;
   build(paths: Paths, opts: { log: Log }): Promise<number>;
   up(paths: Paths, opts: { log: Log }): Promise<number>;
@@ -24,10 +25,11 @@ export type Env = { paths: () => Paths; commands: Commands; out: Log; err: Log }
 const USAGE = `usage: tweakcc skin <command> [flags]
 
 commands:
+  run [--binary <path>] [--] [args] run the latest installed Claude Code with plugin styling
   apply [--strict] [--out <path>]   patch the installed binary, or write a patched copy to <path>
   build                             bundle the features into bundle.cjs
   up                                build and apply only what is stale
-  check [--binary <path>]           test both patch layers on a temporary copy
+  check [--binary <path>]           test native patches or the AOT plugin in isolation
   restore                           restore stock Claude Code and hold it
   sync [--dry-run]                  write the tokens to tweakcc's config.json and tokens.sh
   snap [flags]                      capture a frame of the Claude Code screen
@@ -92,6 +94,9 @@ export async function run(argv: string[], env: Env): Promise<number> {
       return 0;
     }
     switch (cmd) {
+      case "run":
+        if (rest[0] === "--binary" && !rest[1]) throw new UsageError("--binary needs a value");
+        return await env.commands.launch(env.paths(), rest, env.err);
       case "apply": {
         const f = parseFlags(rest, { bool: ["--strict"], value: ["--out"] });
         return await env.commands.apply(env.paths(), {
@@ -186,6 +191,7 @@ export async function main(argv: string[]): Promise<number> {
   return run(argv, {
     paths: () => resolvePaths(),
     commands: {
+      launch: lazy(() => import("./plugin/launch.ts"), "launch"),
       apply: lazy(() => import("./commands/apply.ts"), "apply"),
       build: lazy(() => import("./commands/build.ts"), "build"),
       up: lazy(() => import("./commands/up.ts"), "up"),

@@ -2,6 +2,8 @@ import path from 'path';
 import fs from 'node:fs/promises';
 import which from 'which';
 
+import { isAotBuild } from './aot';
+
 import {
   debug,
   isDebug,
@@ -386,6 +388,16 @@ export async function extractVersion(
   filePath: string,
   kind: InstallationKind
 ): Promise<string> {
+  // Detect even version-named AOT executables before startup rotates backups.
+  if (kind === 'native-binary' && (await isAotBuild(filePath))) {
+    throw new InstallationDetectionError(
+      'Claude Code is compiled ahead of time and has no JavaScript to patch. ' +
+        'Use `tweakcc skin run --binary "' +
+        filePath +
+        '"` for plugin styling.'
+    );
+  }
+
   // First, try extracting version from filename (for versioned paths)
   const filenameVersion = extractVersionFromFilename(filePath);
   if (filenameVersion) {

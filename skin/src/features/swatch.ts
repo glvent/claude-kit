@@ -50,9 +50,12 @@ const contrast = (a: Rgb, b: Rgb): number => {
   return (hi + 0.05) / (lo + 0.05);
 };
 
+export const swatchInk = (rgb: Rgb, dark: Rgb, light: Rgb): Rgb =>
+  contrast(rgb, dark) >= contrast(rgb, light) ? dark : light;
+
 /** `label` on a background of `rgb`, padded by a space each side, in whichever of `dark` and `light` reads better. */
 export const swatch = (rgb: Rgb, label: string, dark: Rgb, light: Rgb): string => {
-  const ink = contrast(rgb, dark) >= contrast(rgb, light) ? dark : light;
+  const ink = swatchInk(rgb, dark, light);
   return `${bg(rgb)}${fg(ink)} ${label} ${END}`;
 };
 

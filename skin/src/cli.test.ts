@@ -7,6 +7,7 @@ function setup() {
   const err: string[] = [];
   const paths = { binary: "/x/claude" } as Paths;
   const commands = {
+    launch: vi.fn(async () => 0),
     apply: vi.fn(async () => 0),
     build: vi.fn(async () => 0),
     up: vi.fn(async () => 0),
@@ -71,6 +72,14 @@ describe("cli", () => {
     await run(["preview", "Header", "--cols", "80", "--props", "{}"], t.env);
     expect(t.commands.preview).toHaveBeenCalledWith(t.paths, { name: "Header", props: "{}", cols: 80, rows: undefined, wait: undefined }, t.env.out);
     expect(await run(["preview"], setup().env)).toBe(2);
+  });
+
+  it("forwards Claude options and keeps the separator for the launcher", async () => {
+    const t = setup();
+    const args = ["--binary", "/a path/claude", "--", "--resume", "chat"];
+    expect(await run(["run", ...args], t.env)).toBe(0);
+    expect(t.commands.launch).toHaveBeenCalledWith(t.paths, args, t.env.err);
+    expect(await run(["run", "--binary"], t.env)).toBe(2);
   });
 
   it("passes apply flags through", async () => {

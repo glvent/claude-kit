@@ -157,6 +157,7 @@ const acquireLock = async (binary: string): Promise<boolean> => {
  * the hook. Its only output is a hook JSON `systemMessage` for the user.
  */
 export const runSessionStartCheck = async (): Promise<void> => {
+  if (process.env.TWEAKCC_PLUGIN_SESSION === '1') return;
   try {
     const record = await readAppliedRecord();
     if (!record || Object.keys(record.binaries).length === 0) return;

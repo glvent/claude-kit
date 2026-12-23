@@ -168,6 +168,11 @@ function printPatchResults(
 }
 
 const main = async () => {
+  // Claude owns all flags following "skin run", including --version and -p.
+  if (process.argv[2] === 'skin' && process.argv[3] === 'run') {
+    return runSkin(process.argv.slice(3));
+  }
+
   const program = new Command();
   program
     .name('tweakcc')
