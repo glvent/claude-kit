@@ -9,6 +9,7 @@ Use the `glvent` branch for daily work. `upstream` tracks Piebald-AI/tweakcc. `o
 | `tweakcc` | Open the original tweakcc settings editor. |
 | `tweakcc --apply` | Show the plan and apply saved settings and the entire skin together on a native split build. |
 | `tweakcc skin run` | Start the newest installed Claude Code with plugin styling on supported ahead-of-time builds. |
+| `tweakcc skin run --filter` | Also filter three native prompt details in an interactive 2.1.357 session. |
 | `tweakcc skin up` | Run the native update used by `/reload` on 2.1.337. Skip unchanged inputs and rebuild only the bundle for visual edits. |
 | `tweakcc skin build` | Rebuild the visual bundle. Restart Claude Code to load it. |
 | `tweakcc skin doctor` | Check the installed runtime, bundle and latest report. |
@@ -46,9 +47,21 @@ The launcher builds a local plugin in `~/.tweakcc/claude-skin/plugin/` and suppl
 
 The generated plugin uses a fixed Node executable and the checkout's `skin/src/plugin/bridge.ts` for two operations. Rebuilding writes only local plugin files and clears a matching skin change notice for this session. Listing reads the first and last 16 KiB of up to 200 recent sibling transcript files, excluding the current session, symlinks and subdirectories. It returns local display metadata using a saved title or a prompt excerpt. The picker keeps no index. Selecting a row passes its ID to Claude's native resume command.
 
+### Optional fullscreen filter for 2.1.357
+
+Use the following command to keep the experiment on this release even after installing a newer binary.
+
+```sh
+tweakcc skin run --binary ~/.local/share/claude/versions/2.1.357 --filter
+```
+
+The plugin never receives the native effort hint, the context countdown or the title inside the prompt rule. With `--filter`, the launcher starts Claude in a local pseudoterminal and mirrors the visible screen in memory with scrollback disabled. It passes keyboard and mouse input through and changes the display only. It writes no session recording. Omit `--filter` to return to direct terminal handling. Plain `claude` remains on 2.1.337.
+
+The filter is experimental. It recognizes the English fullscreen layout on 2.1.357 and may miss a redraw or introduce input latency. Other layouts, terminals without RGB styling and very small windows can keep the native details. Each filter reads `skin.disabledFeatures` when the launcher starts. Restart the filtered session after changing those settings. Print mode, pipes, help and version checks bypass filtering.
+
 ### Styling coverage in 2.1.357
 
-The plugin has a full or partial implementation for 41 of the 47 enabled entries in `skin/claude-skin.config.ts`. Six still use Claude's own interface. The count includes approximations and one artifact filter tested with simulated labels. On 2.1.337, `skin doctor` reports 45 registered names because `colorSwatch` and `codeKinds` chain onto the same Markdown slots as `flow`. Tabs are disabled in this configuration.
+The plugin has a full or partial implementation for 41 of the 47 enabled entries in `skin/claude-skin.config.ts`. Adding `--filter` brings coverage to 44 of 47. The count includes approximations and one artifact filter tested with simulated labels. On 2.1.337, `skin doctor` reports 45 registered names because `colorSwatch` and `codeKinds` chain onto the same Markdown slots as `flow`. Tabs are disabled in this configuration.
 
 | Area | Feature names | Behavior in the plugin |
 | --- | --- | --- |
@@ -66,7 +79,10 @@ The plugin has a full or partial implementation for 41 of the 47 enabled entries
 | Panel | `panelMarker` | At the prompt, press Ctrl+X then G to hide or restore the plugin rows without leaving a marker. The native Ctrl+X Ctrl+A and click controls keep their marker. Removing it after native collapse also disables the native reopen shortcut. Surveys stay visible. |
 | Sent images | `imageRow` | Claude owns the attachment row. For new pastes the plugin removes duplicate labels at the edges of the displayed prompt, keeping Claude's row. It matches stored image counts by message ID and leaves the model input, saved transcript, expanded view, ambiguous references and resumed history alone. |
 | Artifact footer | `artifactsPill` | Filters icon, title and count segments exposed through `PromptHint`. The hook replaces the entire hint with text when it changes, so remaining pills on that line can lose click handling. Separate native controls are outside its reach. |
-| Native prompt and footer | `effortHint`, `compactNotice`, `promptOverlay`, `sessionBanner` | No matching render site for the original gates. The plugin leaves these rows, warnings and controls to Claude. |
+| Filtered effort hint | `effortHint` | Hides the effort level and `/effort` reminder immediately above the prompt. Command output and errors remain available. |
+| Filtered countdown | `compactNotice` | Hides the percentage until auto-compact and “auto-compact next”. The low-context warning when auto-compaction is off stays visible. |
+| Filtered session title | `sessionBanner` | Continues the prompt rule across a duplicate title when the header or footer already names the session. Keeps a lone title and distinct agent labels. Disabled for `--agent`. |
+| Native notifications | `promptOverlay` | Login, update and API key notices remain native. |
 | Native views | `suggestions`, `stickyPrompt` | Claude owns suggestion count, wrapping and the pinned prompt. |
 | Session picker | `resume` | Search field, compact striped rows and right-aligned metadata in a fullscreen pane. Model picker striping and Claude's advanced session tools stay native. |
 | Reload | `quietReload`, `commandLinks` | In-place skin and plugin reload avoids the exit hint. The status link moves to a button because the terminal status row cannot host buttons. Normal exits and binary restarts keep their own messages. |
@@ -74,6 +90,8 @@ The plugin has a full or partial implementation for 41 of the 47 enabled entries
 In the 2.1.357 fullscreen tests, `BesidePrompt` reported 40 floating columns and eight rows above the prompt in both 96- and 154-column terminals. A full-width test was clipped at the same boundary. The plugin avoids painting over a fragment of the rules or covering transcript text.
 
 Tests with a real reload button verified both panel shortcuts across a resize. Single and multiple PNG pastes showed each label once and kept the original text and image blocks in the transcript. A disposable plugin supplied single and multiple artifact labels to the terminal's hint chain with the filter on and off. The isolated session required a login for live artifacts, so actual account-specific pill formatting remains unverified.
+
+The optional terminal filter was tested with the installed 2.1.357 executable and local model fixtures. Checks covered startup before synchronized updates, effort changes, renaming, a scrolled header, multiline input, resizing and exit. Synthetic token usage triggered Claude's own countdown, imminent auto-compaction and low-context warning. The screen tests verified that the last warning stayed visible with auto-compaction off.
 
 The comparison used the actual installed executables with a disposable configuration, a local response fixture and a real file read. The checks exercised pairing, mode changes, title changes, scrolling, resizing, prompts, code folds, single and grouped tools, and opening and closing a PNG preview. The terminal test renderer showed the preview's dimensions and alternate text. Image pixels, pasted thumbnails and live account responses were not verified. A separate launch used isolated copies of the seven local mods. Tests also covered session selection, filtering 200 rows, cancellation, the native fallback and applying a changed pairing setting from the status button while keeping the conversation.
 

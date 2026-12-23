@@ -1,6 +1,5 @@
 import fs from "node:fs";
-import { createRequire } from "node:module";
-import path from "node:path";
+import { loadPty } from "../pty.ts";
 import xterm from "@xterm/headless";
 import type { Terminal as TerminalType } from "@xterm/headless";
 
@@ -62,25 +61,12 @@ export type SnapResult = {
 
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
-// pnpm drops the exec bit of node-pty's spawn helper, and spawn then fails with posix_spawnp.
-function fixSpawnHelper(require: NodeJS.Require): void {
-  const pkg = path.dirname(require.resolve("node-pty/package.json"));
-  const helper = path.join(pkg, "prebuilds", `${process.platform}-${process.arch}`, "spawn-helper");
-  try {
-    if ((fs.statSync(helper).mode & 0o111) !== 0o111) fs.chmodSync(helper, 0o755);
-  } catch {
-    // No prebuilt helper for this platform: node-pty built from source and needs no fix.
-  }
-}
-
 export async function snap(opts: SnapOptions): Promise<SnapResult> {
   const cols = opts.cols ?? 120;
   const rows = opts.rows ?? 40;
   const waitMs = opts.waitMs ?? 20000;
   const settleMs = opts.settleMs ?? 1500;
-  const require = createRequire(import.meta.url);
-  fixSpawnHelper(require);
-  const pty = require("node-pty") as typeof import("node-pty");
+  const pty = loadPty();
 
   const version = await versionOf(opts.binary);
   const prep = prepare(opts, version);

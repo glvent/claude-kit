@@ -25,7 +25,8 @@ export type Env = { paths: () => Paths; commands: Commands; out: Log; err: Log }
 const USAGE = `usage: tweakcc skin <command> [flags]
 
 commands:
-  run [--binary <path>] [--] [args] run the latest installed Claude Code with plugin styling
+  run [--binary <path>] [--filter] [--] [args] run Claude Code with plugin styling
+    --filter                        experimental fullscreen prompt cleanup for 2.1.357
   apply [--strict] [--out <path>]   patch the installed binary, or write a patched copy to <path>
   build                             bundle the features into bundle.cjs
   up                                build and apply only what is stale

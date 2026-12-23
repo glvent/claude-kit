@@ -4,7 +4,8 @@ import os from "node:os";
 import path from "node:path";
 import type { Paths } from "../paths.ts";
 import { isAotBuild } from "../../../src/aot.ts";
-import { plugin } from "./build.ts";
+import { versionOf } from "../install/swap.ts";
+import { optionsFor, plugin } from "./build.ts";
 
 export function latestInstalled(dir: string) {
   const versions = fs.readdirSync(dir).filter((name) => /^\d+\.\d+\.\d+$/.test(name));
@@ -34,11 +35,26 @@ function branch() {
 
 export async function launch(paths: Paths, args: string[], err: (line: string) => void): Promise<number> {
   try {
-    const explicit = args[0] === "--binary";
-    const binary = explicit ? path.resolve(args[1]!) : latestInstalled(path.join(os.homedir(), ".local/share/claude/versions"));
-    const flags = args.slice(explicit ? 2 : 0);
+    const flags = [...args];
+    let filter = false;
+    let selected: string | undefined;
+    while (flags[0] === "--filter" || flags[0] === "--binary") {
+      if (flags.shift() === "--filter") filter = true;
+      else {
+        const file = flags.shift();
+        if (!file || file.startsWith("--")) throw new Error("--binary needs a path.");
+        selected = path.resolve(file);
+      }
+    }
     if (flags[0] === "--") flags.shift();
+    const binary = selected ?? latestInstalled(path.join(os.homedir(), ".local/share/claude/versions"));
     const env = { ...process.env };
+    const interactive =
+      process.stdin.isTTY &&
+      process.stdout.isTTY &&
+      !flags.some((f) => ["-p", "--print", "-v", "--version", "-h", "--help"].includes(f));
+    const filtered = filter && interactive && env.CLAUDE_SKIN !== "0";
+    if (filtered && (await versionOf(binary)) !== "2.1.357") throw new Error("--filter requires Claude Code 2.1.357.");
     if (process.env.CLAUDE_SKIN !== "0" && (await isAotBuild(binary))) {
       // An inherited native handoff must never restart the pinned binary.
       delete env.CLAUDE_RELOAD_TOKEN;
@@ -47,8 +63,15 @@ export async function launch(paths: Paths, args: string[], err: (line: string) =
       env.TWEAKCC_SKIN_NODE = process.execPath;
       env.TWEAKCC_SKIN_BRANCH = branch();
       if (!flags.some((f) => ["-v", "--version", "--help", "-h"].includes(f))) {
-        const dir = await plugin(paths, path.join(paths.home, "plugin"));
+        const options = optionsFor(paths);
+        const dir = await plugin(paths, path.join(paths.home, "plugin"), options);
         flags.unshift("--plugin-dir", dir);
+        if (filtered) {
+          const { runFiltered } = await import("./filter.ts");
+          const disabled = new Set(options.disabled);
+          if (flags.some((f) => f === "--agent" || f.startsWith("--agent="))) disabled.add("sessionBanner");
+          return await runFiltered(binary, flags, env, disabled);
+        }
       }
     } else if (process.env.CLAUDE_SKIN !== "0" && fs.realpathSync(binary) !== paths.binary) {
       throw new Error("This is not a recognized AOT release. Use skin check --binary <path> first.");
