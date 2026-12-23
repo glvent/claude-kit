@@ -8,6 +8,7 @@ import { optionsFor, plugin, pluginChanged } from "./build.ts";
 import { recent } from "./recent.ts";
 import { compileRules, highlights, pairEdit, type Edit } from "./input.ts";
 import { latestInstalled } from "./launch.ts";
+import { widthOf } from "../text/cells.ts";
 
 const dirs: string[] = [];
 function temp() {
@@ -140,17 +141,17 @@ async function terminal(disabledFeatures: string[] = []) {
     session: { info: async () => ({ transcriptPath: "/project/current.jsonl" }), id: async () => "current" },
     process: { run: vi.fn() },
     clock: { now: async () => 1000, after: vi.fn((_ms: number, task: () => void) => task()) },
-    command: { run: vi.fn(async () => ({ text: "" })) },
+    command: { run: vi.fn(async () => ({ text: "" })), list: vi.fn() },
     state: { set: vi.fn(async () => undefined) },
     env: { get: async () => "main" },
-    fs: { stat: vi.fn(), read: vi.fn() },
+    fs: { stat: vi.fn(), read: vi.fn(), list: vi.fn() },
     store: { set: vi.fn(async () => undefined) },
-    prompt: { read: async () => ({ text: "hello" }), paint: vi.fn() },
+    prompt: { read: vi.fn(async () => ({ text: "hello", cursor: 5 })), paint: vi.fn(), fill: vi.fn() },
   };
   const stock = vi.fn((): unknown => "stock");
   function dispatch(event: string, match: string, props: object) {
     const entry = on.mock.calls.find(
-      ([key, matcher]) => key === event && (!match || [matcher.component, matcher.command, matcher.key].includes(match)),
+      ([key, matcher]) => key === event && (!match || [matcher.component, matcher.command, matcher.key].flat().includes(match)),
     )!;
     return entry.at(-1)(host, props, stock);
   }
@@ -159,6 +160,145 @@ async function terminal(disabledFeatures: string[] = []) {
   }
   return { draw, dispatch, host, stock, on };
 }
+
+describe("expanded suggestions", () => {
+  async function setup() {
+    const { host, draw, dispatch, stock } = await terminal();
+    const rows = (props = {}) => draw("AbovePrompt", { bodyColumns: 48, maxRows: 12, ...props });
+    rows();
+    const key = (key: string) => dispatch("ui.key", key, { component: "Prompt", key });
+    const type = (text: string, cursor = text.length) => {
+      const box = { text, cursor };
+      host.prompt.read.mockResolvedValue(box);
+      stock.mockReturnValueOnce({ suggestions: [] });
+      return dispatch("prompt.autocomplete", "", box);
+    };
+    host.command.list.mockResolvedValue([
+      { name: "__internal", description: "" },
+      { name: "abandoned", description: "(removed) legacy" },
+      ...Array.from({ length: 12 }, (_, i) => ({
+        name: "build" + String(i).padStart(2, "0"),
+        description: "Test\n" + "界".repeat(50),
+      })),
+    ]);
+    return { host, rows, key, type, stock, dispatch, draw };
+  }
+
+  it("fits eight single-line commands and scrolls the selection in shorter bands", async () => {
+    const { host, rows, key, type } = await setup();
+    expect(await type("//")).toEqual({ suggestions: [] });
+    const buttons = rows().children;
+    expect(buttons).toHaveLength(8);
+    for (const button of buttons) {
+      const line = button.children.children.map((node: { children: string }) => node.children).join("");
+      expect(line).not.toContain("\n");
+      expect(line).toContain("…");
+      expect(widthOf(line)).toBeLessThanOrEqual(48);
+    }
+    expect(JSON.stringify(buttons[0])).toContain("/build00");
+    await key("up");
+    const short = rows({ maxRows: 2 }).children;
+    expect(short).toHaveLength(2);
+    expect(JSON.stringify(short[1])).toContain("/build11");
+    await key("return");
+    expect(host.prompt.fill).toHaveBeenCalledWith({ text: "/build11 ", cursor: 9 });
+    expect(host.command.run).not.toHaveBeenCalled();
+    expect(rows()).toBe("stock");
+  });
+
+  it("expands an existing token only by shortcut and keeps the suffix and cursor", async () => {
+    const { host, rows, key, type, stock } = await setup();
+    await type("/build0 later", 7);
+    expect(host.command.list).not.toHaveBeenCalled();
+    await key("ctrl+x s");
+    expect(stock).toHaveBeenLastCalledWith(expect.objectContaining({ action: "autocomplete:dismiss" }));
+    expect(rows().children).toHaveLength(8);
+    await key("down");
+    await key("tab");
+    expect(host.prompt.fill).toHaveBeenCalledWith({ text: "/build01 later", cursor: 8 });
+  });
+
+  it("inserts a quoted relative file by click without touching adjacent text", async () => {
+    const { host, rows, type } = await setup();
+    host.fs.list.mockResolvedValue([
+      { kind: "file", name: "file name.ts" },
+      { kind: "other", name: "file-link", isLink: true },
+      { kind: "file", name: "file\ntext" },
+      { kind: "file", name: ".file" },
+    ]);
+    const draft = "Read @@src/fi then explain";
+    await type(draft, draft.indexOf(" then"));
+    expect(host.fs.list).toHaveBeenCalledWith("src/");
+    expect(rows().children).toHaveLength(1);
+    await rows().children[0].onPress();
+    const prefix = 'Read @"src/file name.ts"';
+    expect(host.prompt.fill).toHaveBeenCalledWith({ text: prefix + " then explain", cursor: prefix.length });
+    expect(host.fs.read).not.toHaveBeenCalled();
+  });
+
+  it("drops pending and stale choices after edits, Escape, panel collapse and surveys", async () => {
+    const { host, rows, type, key, draw, dispatch, stock } = await setup();
+    const slow = Promise.withResolvers<{ name: string; description: string }[]>();
+    host.command.list.mockReturnValueOnce(slow.promise);
+    const pending = type("//old");
+    await vi.waitFor(() => expect(host.command.list).toHaveBeenCalledOnce());
+    await type("//build");
+    const old = rows().children[0];
+    slow.resolve([{ name: "old", description: "" }]);
+    await pending;
+    expect(JSON.stringify(rows())).toContain("build00");
+    await key("escape");
+    await old.onPress();
+    expect(rows()).toBe("stock");
+    await type("//build");
+    rows();
+    draw("AbovePromptList", { rows: [{ plugin: "tweakcc-skin" }] });
+    await key("ctrl+x g");
+    expect(await key("tab")).toBe("stock");
+    draw("AbovePromptList", { rows: [] });
+    for (const props of [{ hasSurvey: true }, { isCollapsed: true }, { view: { agentId: "other" } }]) {
+      rows();
+      await type("//build");
+      rows();
+      expect(rows(props)).toBe("stock");
+      expect(await key("return")).toBe("stock");
+    }
+    rows();
+    await type("//build");
+    rows();
+    host.prompt.read.mockResolvedValue({ text: "changed", cursor: 7 });
+    expect(await key("tab")).toBe("stock");
+    stock.mockReturnValueOnce({ suggestions: [{ text: "another plugin" }] });
+    expect(await dispatch("prompt.autocomplete", "", { text: "//", cursor: 2 })).toEqual({
+      suggestions: [{ text: "another plugin" }],
+    });
+    expect(rows()).toBe("stock");
+    expect(host.prompt.fill).not.toHaveBeenCalled();
+  });
+
+  it("leaves unrelated drafts, paths outside the project and disabled hooks alone", async () => {
+    const { host, type, rows } = await setup();
+    for (const input of ["// test", "See //url", "example@@foo", "@@../", "@@src/../", "@@/etc/", "//a\n@@file"]) {
+      await type(input);
+      expect(rows()).toBe("stock");
+    }
+    expect(host.fs.list).not.toHaveBeenCalled();
+    expect(host.command.list).not.toHaveBeenCalled();
+    const { on } = await terminal(["suggestions"]);
+    expect(on.mock.calls.some(([event, match]) => event === "prompt.autocomplete" || match.key === "ctrl+x s")).toBe(false);
+  });
+
+  it("keeps a failed double-prefix search in the editor until dismissed", async () => {
+    const { host, rows, type, key } = await setup();
+    host.fs.list.mockRejectedValue(new Error("directory missing"));
+    await type("@@missing/file");
+    expect(rows().children).toContain("No matching files");
+    expect(await key("return")).toEqual({});
+    expect(host.prompt.fill).not.toHaveBeenCalled();
+    await key("escape");
+    expect(await key("return")).toBe("stock");
+  });
+});
 
 describe("plugin terminal rendering", () => {
   it("filters artifact segments and their separators only in the hint row", async () => {

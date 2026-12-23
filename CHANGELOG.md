@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Filter artifact hints, add a marker-free panel toggle and deduplicate pasted image labels in plugin sessions (local) - @glvent
 - Add an opt-in Claude Code 2.1.357 terminal filter for effort hints, auto-compaction notices and duplicate session titles (local) - @glvent
 - Style pinned prompts and hide routine login and update reminders in filtered Claude Code 2.1.357 sessions (local) - @glvent
+- Add an eight-row command and file picker to fullscreen Claude Code 2.1.357 plugin sessions (local) - @glvent
 
 ## [v4.5.0](https://github.com/Piebald-AI/tweakcc/releases/tag/v4.5.0) - 2026-12-01
 

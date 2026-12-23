@@ -17,6 +17,7 @@ import { tools } from "./tools.ts";
 import { heading, type Heading } from "./header.ts";
 import { iconOf, keep, labelOf, noticeOf } from "../src/features/tidy/tools/layout.ts";
 import { picker, type Picker } from "./picker.ts";
+import { choices, completion, replacement, suggestionRows, type Completions } from "./suggestions.ts";
 import { withoutReload } from "./reload.ts";
 import type { SavedHeading } from "./state.d.ts";
 
@@ -166,10 +167,19 @@ export function register(on: Parameters<Register>[0]) {
       );
     });
   }
+  let menu: Completions | undefined;
+  let shell = false;
+  let hidden = false;
+  let canSuggest = false;
+  const suggest = enabled("suggestions");
+  const dismiss = () => {
+    const visible = menu?.visible;
+    menu = undefined;
+    return visible;
+  };
   // Filtering a natively collapsed band also unbinds its reopen shortcut.
   // Toggle the rows while the band stays expanded, using an unbound chord.
   if (enabled("panelMarker")) {
-    let hidden = false;
     let available = false;
     on("ui.render", { component: "AbovePromptList", surface: "terminal" }, (_$, e, next) => {
       available = !!e.props.rows.length && !e.props.isCollapsed && !e.props.hasSurvey;
@@ -179,12 +189,55 @@ export function register(on: Parameters<Register>[0]) {
     });
     on("ui.key", { component: "Prompt", key: "ctrl+x g" }, ($, e, next) => {
       if (!available) return next(e);
+      dismiss();
       hidden = !hidden;
       $.ui.invalidate("ui.render");
       return {};
     });
   }
   let marker = false;
+  if (suggest) {
+    on("prompt.autocomplete", { token: /^(?:\/\/|@@)/ }, async ($, e, next) => {
+      const current = completion(e, "typing");
+      if (!current || shell || hidden || !canSuggest) return next(e);
+      menu = current;
+      const result = await next(e);
+      if (menu !== current || result.suggestions.length) return result;
+      current.items = await choices($, current).catch(() => []);
+      current.empty = !current.items.length;
+      if (menu === current) $.ui.invalidate("ui.render");
+      return result;
+    });
+    on("ui.key", { component: "Prompt", key: "ctrl+x s" }, async ($, e, next) => {
+      if (shell || hidden || !canSuggest) return next(e);
+      const current = completion(await $.prompt.read(), "shortcut");
+      if (!current) return next(e);
+      menu = current;
+      current.items = await choices($, current).catch(() => []);
+      if (menu !== current || !current.items.length) return next(e);
+      $.ui.invalidate("ui.render");
+      return next({ ...e, action: "autocomplete:dismiss" });
+    });
+    on("ui.key", { component: "Prompt", key: ["up", "down", "tab", "return", "escape"] }, async ($, e, next) => {
+      const current = menu;
+      if (!current?.visible || e.ctrl || e.shift || e.meta || shell) return next(e);
+      const box = await $.prompt.read();
+      if (menu !== current || box.text !== current.box.text || box.cursor !== current.box.cursor) {
+        if (menu === current && dismiss()) $.ui.invalidate("ui.render");
+        return next(e);
+      }
+      if (current.empty && e.key !== "escape") return {};
+      if (e.key === "up" || e.key === "down") {
+        const n = current.items.length;
+        current.index = (current.index + (e.key === "down" ? 1 : -1) + n) % n;
+      } else {
+        dismiss();
+        if (e.key !== "escape") await $.prompt.fill(replacement(current, current.index));
+      }
+      $.ui.invalidate("ui.render");
+      return {};
+    });
+  }
   if (enabled("commandLinks")) {
     on("ui.render", { component: "StatusLine", surface: "terminal" }, ($, e, next) => {
       const original = e.props.text;
@@ -196,7 +249,31 @@ export function register(on: Parameters<Register>[0]) {
       }
       return visible ? next({ ...e, props: { ...e.props, text } }) : next(e);
     });
+  }
+  if (suggest || enabled("commandLinks")) {
     on("ui.render", { component: "AbovePrompt", surface: "terminal" }, ($, e, next) => {
+      const { hasSurvey, isCollapsed, bodyColumns, maxRows, view } = e.props;
+      canSuggest = !hasSurvey && !isCollapsed && !view?.agentId && !!e.viewport?.isFullscreen && bodyColumns >= 24 && maxRows > 0;
+      if (!canSuggest || hidden) dismiss();
+      const current = menu;
+      if (current?.empty) {
+        current.visible = true;
+        return $.ui.resolve(e).Text({
+          dimColor: true,
+          wrap: "truncate-end",
+          children: (current.files ? "  No matching files" : "  No matching commands") + " " + glyph.metaSeparator + " Esc close",
+        });
+      }
+      if (current?.items.length) {
+        current.visible = true;
+        return suggestionRows($.ui.resolve(e), current, bodyColumns, maxRows, async (index) => {
+          const box = await $.prompt.read();
+          if (menu !== current || !dismiss()) return;
+          $.ui.invalidate("ui.render");
+          if (box.text === current.box.text && box.cursor === current.box.cursor)
+            await $.prompt.fill(replacement(current, index));
+        });
+      }
       if (!marker || e.props.hasSurvey) return next(e);
       const { Button, Text } = $.ui.resolve(e);
       return Button({
@@ -222,7 +299,6 @@ export function register(on: Parameters<Register>[0]) {
     });
   }
   let mode = "";
-  let shell = false;
   let pending: Timer | undefined;
   const paint = rules.length || enabled("promptBar") || enabled("modeIcon");
   if (enabled("modeIcon")) {
@@ -236,8 +312,9 @@ export function register(on: Parameters<Register>[0]) {
     });
   }
   // Keep every other mod in the edit chain and preserve its cursor changes.
-  if (opts.autoClose || paint)
+  if (opts.autoClose || paint || suggest)
     on("prompt.edit", async ($, e, next) => {
+      if (dismiss()) $.ui.invalidate("ui.render");
       const pair = opts.autoClose && pairEdit(e);
       const result = await next(pair ? { ...e, inputText: pair.inputText, end: pair.end } : e);
       if (!pair && !paint) return result;
@@ -262,9 +339,11 @@ export function register(on: Parameters<Register>[0]) {
         decorations: [...(result.decorations ?? []), ...decorate(result.text)],
       };
     });
-  if (paint)
+  if (paint || suggest)
     on("prompt.change", async ($, e, next) => {
+      if (dismiss()) $.ui.invalidate("ui.render");
       const result = await next(e);
+      if (!paint) return result;
       pending?.cancel();
       await $.prompt.paint({ text: e.text, decorations: [...decorate(e.text), ...modeIcon(shell ? "" : mode)] });
       return result;

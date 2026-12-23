@@ -9,7 +9,7 @@ Use the `glvent` branch for daily work. `upstream` tracks Piebald-AI/tweakcc. `o
 | `tweakcc` | Open the original tweakcc settings editor. |
 | `tweakcc --apply` | Show the plan and apply saved settings and the entire skin together on a native split build. |
 | `tweakcc skin run` | Start the newest installed Claude Code with plugin styling on supported ahead-of-time builds. |
-| `tweakcc skin run --filter` | Also filter three native prompt details in an interactive 2.1.357 session. |
+| `tweakcc skin run --filter` | Also filter five native prompt details in an interactive 2.1.357 session. |
 | `tweakcc skin up` | Run the native update used by `/reload` on 2.1.337. Skip unchanged inputs and rebuild only the bundle for visual edits. |
 | `tweakcc skin build` | Rebuild the visual bundle. Restart Claude Code to load it. |
 | `tweakcc skin doctor` | Check the installed runtime, bundle and latest report. |
@@ -47,6 +47,14 @@ The launcher builds a local plugin in `~/.tweakcc/claude-skin/plugin/` and suppl
 
 The generated plugin uses a fixed Node executable and the checkout's `skin/src/plugin/bridge.ts` for two operations. Rebuilding writes only local plugin files and clears a matching skin change notice for this session. Listing reads the first and last 16 KiB of up to 200 recent sibling transcript files, excluding the current session, symlinks and subdirectories. It returns local display metadata using a saved title or a prompt excerpt. The picker keeps no index. Selecting a row passes its ID to Claude's native resume command.
 
+### Expanded suggestions in fullscreen
+
+Type `//` for commands or `@@` for files. Keep typing to filter the list. For example, `//res` finds `/resume`, and `Read @@src/ma` finds files in `src/` while keeping the rest of the draft. The plugin shows up to eight single-line results above the prompt, using fewer rows when Claude gives the panel less space. The picker works with or without `--filter`.
+
+Use Up and Down to move, then Tab, Enter or a click to fill the draft. Selection never runs a command or sends a message. Escape closes the list and keeps what you typed. Selecting a directory hands its path to Claude's native completion. To turn off the picker, add `suggestions` to `skin.disabledFeatures`.
+
+Ordinary `/` and `@` still open Claude's menu. Press Ctrl+X then S to switch to the expanded picker for the current token. Editing a single-prefix token returns to the native menu. Claude gives plugins no control over the five-row cap, wrapping or native result order. The picker uses `$.command.list()` for names and descriptions and `$.fs.list()` for one directory at a time. It skips hidden entries unless the query starts with a dot. For recursive search, agents and other native sources, use the regular `@` menu.
+
 ### Optional fullscreen filter for 2.1.357
 
 Use the following command to keep the experiment on this release even after installing a newer binary.
@@ -61,7 +69,7 @@ The filter is experimental. It recognizes the English fullscreen layout on 2.1.3
 
 ### Styling coverage in 2.1.357
 
-The plugin has a full or partial implementation for 41 of the 47 enabled entries in `skin/claude-skin.config.ts`. Adding `--filter` brings coverage to 46 of 47. The count includes approximations and simulated tests of artifact and update labels. On 2.1.337, `skin doctor` reports 45 registered names because `colorSwatch` and `codeKinds` chain onto the same Markdown slots as `flow`. Tabs are disabled in this configuration.
+The plugin has a full or partial implementation for 42 of the 47 enabled entries in `skin/claude-skin.config.ts`. Adding `--filter` brings coverage to 47 of 47. The count includes alternate controls, visual approximations and simulated tests of artifact and update labels. On 2.1.337, `skin doctor` reports 45 registered names because `colorSwatch` and `codeKinds` chain onto the same Markdown slots as `flow`. Tabs are disabled in this configuration.
 
 | Area | Feature names | Behavior in the plugin |
 | --- | --- | --- |
@@ -84,7 +92,7 @@ The plugin has a full or partial implementation for 41 of the 47 enabled entries
 | Filtered session title | `sessionBanner` | Continues the prompt rule across a duplicate title when the header or footer already names the session. Keeps a lone title and distinct agent labels. Disabled for `--agent`. |
 | Filtered notifications | `promptOverlay` | Hides the standalone “Not logged in · run /login” reminder and recognized update progress and success messages immediately above the prompt. Explicit authentication, API key and update failures remain visible. |
 | Filtered pinned prompt | `stickyPrompt` | Uses the sent prompt's dim glyph on the native dark or light band while “Jump to bottom” is visible. Keeps the one-row height, native truncation and click-to-scroll. Adding the original two padding rows would cover transcript text. |
-| Native suggestions | `suggestions` | Claude still controls suggestion count and wrapping. |
+| Expanded suggestions | `suggestions` | The plugin picker displays up to eight one-line commands or files. Use `//`, `@@` or Ctrl+X then S. Native autocomplete stays at five rows. |
 | Session picker | `resume` | Search field, compact striped rows and right-aligned metadata in a fullscreen pane. Model picker striping and Claude's advanced session tools stay native. |
 | Reload | `quietReload`, `commandLinks` | In-place skin and plugin reload avoids the exit hint. The status link moves to a button because the terminal status row cannot host buttons. Normal exits and binary restarts keep their own messages. |
 
