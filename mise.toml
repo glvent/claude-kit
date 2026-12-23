@@ -1,0 +1,20 @@
+# Limit the Bun pin to this checkout. The native round-trip test compiles a
+# fixture whose dynamic import fails with Bun 1.4 on macOS arm64.
+[tools]
+bun = "1.3.14"
+node = "24.22.3"
+
+[tasks.setup]
+run = """
+pnpm install --frozen-lockfile
+pnpm --dir skin install --frozen-lockfile
+pnpm run build
+"""
+
+[tasks.ci]
+run = """
+pnpm run lint
+PATH="$(mise where bun)/bin:$PATH" pnpm run test
+cd skin
+mise run ci
+"""
