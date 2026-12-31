@@ -4,7 +4,7 @@ import { spawnSync } from "node:child_process";
 import os from "node:os";
 import path from "node:path";
 
-const skin = path.join(os.homedir(), "Code/tweakcc/dist/index.mjs");
+const skin = path.join(os.homedir(), "Code/claude-kit/dist/index.mjs");
 const [first, ...rest] = process.argv.slice(2);
 const args = first !== undefined && !first.startsWith("-") ? ["--out", first, ...rest] : process.argv.slice(2);
 const run = spawnSync(process.execPath, [skin, "skin", "apply", ...args], { stdio: "inherit" });

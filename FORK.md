@@ -133,7 +133,7 @@ The settings editor manages upstream settings. Add or edit components in `skin/s
 Use Node 24.22.3 and pnpm. The two dependency trees are intentionally isolated because the upstream settings editor and the component previews use different Ink and React versions. The checkout runs directly from its built CLI and the sibling skin sources. Do not distribute just the upstream npm tarball. The native test fixture uses Bun 1.3.14 on macOS arm64. With Bun 1.4.0 even the unpatched test fixture can fail.
 
 ```sh
-cd ~/Code/tweakcc
+cd ~/Code/claude-kit
 mise install
 mise run setup
 mise run ci
