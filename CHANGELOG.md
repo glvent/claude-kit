@@ -22,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Draw the plan and its choices in one frame in Claude Code 2.1.337 (local) - @glvent
 - Add `tweakcc skin find` to print the stock function around a text (local) - @glvent
 - Remove the background color from the sticky header (local) - @glvent
+- Load Ink only for interactive screens, so commands start faster (local) - @glvent
 
 ## [v4.5.0](https://github.com/Piebald-AI/tweakcc/releases/tag/v4.5.0) - 2026-12-01
 

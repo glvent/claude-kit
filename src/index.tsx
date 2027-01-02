@@ -1,9 +1,7 @@
 #!/usr/bin/env node
-import { render } from 'ink';
 import { Command, Option } from 'commander';
 import chalk from 'chalk';
 
-import App from './ui/App';
 import { runSkin } from './skin';
 import {
   CONFIG_FILE,
@@ -36,7 +34,6 @@ import {
   InstallationDetectionError,
   selectAndSaveInstallation,
 } from './installationDetection';
-import { InstallationPicker } from './ui/components/InstallationPicker';
 import {
   InstallationCandidate,
   StartupCheckInfo,
@@ -896,6 +893,12 @@ async function handleInstallationSelection(
   candidates: InstallationCandidate[],
   configMigrated: boolean
 ): Promise<void> {
+  // Ink is slow to load, so only load it for interactive screens
+  const [{ render }, { InstallationPicker }] = await Promise.all([
+    import('ink'),
+    import('./ui/components/InstallationPicker'),
+  ]);
+
   return new Promise((resolve, reject) => {
     const handleSelect = async (candidate: InstallationCandidate) => {
       try {
@@ -945,6 +948,10 @@ async function startApp(
   }
 
   const invocationCommand = getInvocationCommand();
+  const [{ render }, { default: App }] = await Promise.all([
+    import('ink'),
+    import('./ui/App'),
+  ]);
 
   render(
     <App

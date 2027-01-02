@@ -4,8 +4,7 @@
  * Functions for finding Claude Code installations on the system.
  */
 
-import { render } from 'ink';
-import React from 'react';
+import type { Instance } from 'ink';
 
 import {
   collectCandidates,
@@ -15,7 +14,6 @@ import {
   extractVersion,
 } from '../installationDetection';
 import { readConfigFile, CONFIG_FILE } from '../config';
-import { InstallationPicker } from '../ui/components/InstallationPicker';
 import { InstallationCandidate, ClaudeCodeInstallationInfo } from '../types';
 import { Installation } from './types';
 
@@ -160,6 +158,14 @@ export async function tryDetectInstallation(
 export async function showInteractiveInstallationPicker(
   candidates: Installation[]
 ): Promise<Installation | null> {
+  // Ink is slow to load, so only load it when a picker is shown
+  const [{ render }, { createElement }, { InstallationPicker }] =
+    await Promise.all([
+      import('ink'),
+      import('react'),
+      import('../ui/components/InstallationPicker'),
+    ]);
+
   // Convert back to internal format for the picker component
   const internalCandidates: InstallationCandidate[] = candidates.map(inst => ({
     path: inst.path,
@@ -168,7 +174,7 @@ export async function showInteractiveInstallationPicker(
   }));
 
   return new Promise((resolve, reject) => {
-    let instance: ReturnType<typeof render>;
+    let instance: Instance;
 
     const cleanup = () => {
       try {
@@ -196,7 +202,7 @@ export async function showInteractiveInstallationPicker(
 
     try {
       instance = render(
-        React.createElement(InstallationPicker, {
+        createElement(InstallationPicker, {
           candidates: internalCandidates,
           onSelect: handleSelect,
           onCancel: handleCancel,
