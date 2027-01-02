@@ -89,6 +89,27 @@ export const glyph = {
   todoDone: "\u{100184}", // check-circle
   todoActive: "\u{10018c}", // circle-half
   todoWaiting: "\u{10018a}", // circle
+  // Before each way to answer a plan: approve and skip every check, accept
+  // edits, use auto mode or ask each time; refine it in the cloud; and reply.
+  plan: {
+    bypassPermissions: "\u{1046a6}", // fast-forward
+    acceptEdits: "\u{100adc}", // list-checks
+    auto: "\u{1000aa}", // asterisk (regular, outline)
+    default: "\u{100182}", // check (regular, outline)
+    cloud: "\u{100288}", // globe
+    feedback: "\u{1003b4}", // pencil-simple
+  },
+  // The plan's frame where the choices start: a rule that joins both sides.
+  planFrame: {
+    topLeft: "├",
+    top: "─",
+    topRight: "┤",
+    left: "│",
+    right: "│",
+    bottomLeft: "╰",
+    bottom: "─",
+    bottomRight: "╯",
+  },
   // The close mark at the top right of the open image's dialog.
   viewerClose: "✕",
   // Between an image's width and height.

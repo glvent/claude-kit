@@ -11,6 +11,7 @@ import { insetMessages } from "./src/features/inset.ts";
 import { commandLinks } from "./src/features/links.ts";
 import { codePanel } from "./src/features/markdown.ts";
 import { compactNotice, effortHint, imageRow, panelMarker, pasteHint, pastingHint, promptOverlay, sessionBanner } from "./src/features/notices.ts";
+import { planApproval } from "./src/features/planApproval.ts";
 import { modeIcon, placeholder, promptBar } from "./src/features/prompt.ts";
 import { quietReload } from "./src/features/quietReload.ts";
 import { resume } from "./src/features/resume.ts";
@@ -65,6 +66,7 @@ export default defineConfig({
     modeIcon(),
     placeholder(),
     resume(),
+    planApproval(),
     // /reload resumes the session itself: no "Resume this session with:" on the way out.
     quietReload(),
     flow(),

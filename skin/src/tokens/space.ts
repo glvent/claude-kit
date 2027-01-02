@@ -20,6 +20,12 @@ export const space = {
   messageInset: 2,
   /** Columns of fill on each side of a code panel's text. */
   codePanelPadX: 1,
+  /** Columns between a plan's frame and its text, and between the frame and a choice's fill. */
+  planPadX: 1,
+  /** Columns of fill on each side of a choice under a plan. */
+  planChoicePadX: 1,
+  /** Columns of a choice's icon, the gap to its label included. */
+  planChoiceIcon: 3,
   /** A code block numbers its lines from this many lines. */
   codeNumberedLines: 3,
 };

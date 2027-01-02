@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Style pinned prompts and hide routine login and update reminders in filtered Claude Code 2.1.357 sessions (local) - @glvent
 - Add an eight-row command and file picker to fullscreen Claude Code 2.1.357 plugin sessions (local) - @glvent
 - Restore rich Markdown, folding code panels and syntax colors across 194 languages on Claude Code 2.1.357 (local) - @glvent
+- Draw the plan and its choices in one frame in Claude Code 2.1.337 (local) - @glvent
 - Add `tweakcc skin find` to print the stock function around a text (local) - @glvent
 
 ## [v4.5.0](https://github.com/Piebald-AI/tweakcc/releases/tag/v4.5.0) - 2026-12-01
