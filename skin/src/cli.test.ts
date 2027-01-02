@@ -17,6 +17,7 @@ function setup() {
     doctor: vi.fn(async () => 0),
     scaffold: vi.fn(async () => 0),
     preview: vi.fn(async () => 0),
+    find: vi.fn(async () => 0),
     sync: vi.fn(async () => 0),
   };
   const env: Env = {
@@ -51,6 +52,13 @@ describe("cli", () => {
     expect(await run(["doctor"], t.env)).toBe(0);
     expect(t.commands.doctor).toHaveBeenCalledWith(t.paths, { log: t.env.out });
     expect(await run(["doctor", "--x"], setup().env)).toBe(2);
+  });
+
+  it("passes find its texts, chunk and size", async () => {
+    const t = setup();
+    expect(await run(["find", "one", "function a(", "--in", "bd03", "--chars", "900"], t.env)).toBe(0);
+    expect(t.commands.find).toHaveBeenCalledWith(t.paths, { texts: ["one", "function a("], in: "bd03", chars: 900 }, t.env.out);
+    expect(await run(["find"], setup().env)).toBe(2);
   });
 
   it("passes new its kind, name and anchor", async () => {

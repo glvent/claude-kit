@@ -3,6 +3,7 @@ import type { SnapFlags } from "./commands/snap.ts";
 import type { ScreensFlags } from "./commands/screens.ts";
 import type { PreviewFlags } from "./commands/preview.ts";
 import type { NewKind } from "./commands/new.ts";
+import type { FindFlags } from "./commands/find.ts";
 
 type Log = (line: string) => void;
 
@@ -20,6 +21,7 @@ export type Commands = {
   doctor(paths: Paths, opts: { log: Log }): Promise<number>;
   scaffold(paths: Paths, opts: { kind: NewKind; name: string; anchor: string | null; log: Log }): Promise<number>;
   preview(paths: Paths, flags: PreviewFlags, log: Log): Promise<number>;
+  find(paths: Paths, flags: FindFlags, log: Log): Promise<number>;
 };
 
 export type Env = { paths: () => Paths; commands: Commands; out: Log; err: Log };
@@ -44,6 +46,10 @@ commands:
     --update                        save what was captured as the reference
     --sheet <file>                  write the screens to one HTML page
   doctor                            report the runtime, bundle, last apply, literals, status line colors and runtime log
+  find <text>... [--in <chunk>] [--chars <n>]
+                                    print the stock function around each text, found in any module;
+                                    look a function up by name with 'function <name>(';
+                                    --chars is the most to print of one function, 12000 by default
   new <kind> <name> [--anchor <text>]
                                     scaffold a feature, component or slot group with its test;
                                     a slot group needs --anchor, stock text its fixture is cut around
@@ -96,7 +102,7 @@ export async function run(argv: string[], env: Env): Promise<number> {
   }
   try {
     const wantsHelp = rest.includes("--help") || rest.includes("-h");
-    if (wantsHelp && ["apply", "build", "up", "check", "restore", "snap", "screens", "sync", "doctor", "new", "preview"].includes(cmd)) {
+    if (wantsHelp && ["apply", "build", "up", "check", "restore", "snap", "screens", "sync", "doctor", "find", "new", "preview"].includes(cmd)) {
       env.out(USAGE);
       return 0;
     }
@@ -163,6 +169,13 @@ export async function run(argv: string[], env: Env): Promise<number> {
       case "doctor":
         parseFlags(rest, {});
         return await env.commands.doctor(env.paths(), { log: env.out });
+      case "find": {
+        const named = rest.findIndex((a) => a.startsWith("--"));
+        const texts = named < 0 ? rest : rest.slice(0, named);
+        if (texts.length === 0 || texts.includes("")) throw new UsageError("find needs text to look for");
+        const f = parseFlags(rest.slice(texts.length), { value: ["--in", "--chars"] });
+        return await env.commands.find(env.paths(), { texts, in: one(f, "--in"), chars: int(f, "--chars") }, env.out);
+      }
       case "new": {
         const [kind, name, ...more] = rest;
         if (kind !== "feature" && kind !== "component" && kind !== "slot")
@@ -217,6 +230,7 @@ export async function main(argv: string[]): Promise<number> {
       doctor: lazy(() => import("./commands/doctor.ts"), "doctor"),
       scaffold: lazy(() => import("./commands/new.ts"), "scaffold"),
       preview: lazy(() => import("./commands/preview.ts"), "preview"),
+      find: lazy(() => import("./commands/find.ts"), "find"),
     },
     out: (line) => process.stdout.write(line + "\n"),
     err: (line) => process.stderr.write(line + "\n"),
