@@ -1,5 +1,5 @@
 [
-[{"t":" ","bg":"#161616"},{"t":"demo › ","fg":"#999999","bg":"#161616"},{"t":"Back off retries","fg":"#d77757","bg":"#161616","bold":true},{"t":" │ 􄉸 ","fg":"#505050","bg":"#161616"},{"t":"main","fg":"#ffffff","bg":"#161616"},{"t":"                                               ","bg":"#161616"}],
+[{"t":" "},{"t":"demo › ","fg":"#999999"},{"t":"Back off retries","fg":"#d77757","bold":true},{"t":" │ 􄉸 ","fg":"#505050"},{"t":"main","fg":"#ffffff"}],
 [{"t":"    "},{"t":"-","fg":"#505050"},{"t":" "},{"t":"fetchPage()","fg":"#7aa2f7"},{"t":" "},{"t":"waits twice as long after each failure","fg":"#bdbbb4"}],
 [{"t":"    "},{"t":"-","fg":"#505050"},{"t":" "},{"t":"Timeouts","fg":"#807e78","italic":true},{"t":" ","fg":"#807e78"},{"t":"count as failures too","fg":"#bdbbb4"}],
 [{"t":"    "},{"t":"1.","fg":"#bdbbb4"},{"t":" "},{"t":"Run ","fg":"#bdbbb4"},{"t":"npm test -- --grep retry","fg":"#b1b9f9"}],
