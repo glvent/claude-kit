@@ -159,7 +159,7 @@ describe("Header", () => {
       const app = mount(idle().store);
       await tick(0);
       expect(lastTree()).toEqual([
-        { type: "Box", depth: 0, props: { flexDirection: "column", width: "100%", height: 1, backgroundColor: color.terminalBackground, opaque: true } },
+        { type: "Box", depth: 0, props: { flexDirection: "column", width: "100%", height: 1, opaque: true } },
         { type: "Box", depth: 1, props: { flexDirection: "row", paddingLeft: 1, width: "100%", height: 1 } },
         { type: "Text", depth: 2, props: { wrap: "truncate-end" } },
         { type: "Text", depth: 3, props: { color: "inactive" }, text: "project" },
