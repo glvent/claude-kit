@@ -80,4 +80,4 @@ In the 2.1.357 fullscreen tests, `BesidePrompt` reported 40 floating columns and
 
 ## Editing the plugin
 
-Plugin entry points live in `skin/plugin/`, with build, launcher, prompt edits and validation in `skin/src/plugin/`. Reuse shared tokens and pure helpers. Claude statically checks its hook declarations, so keep the top-level `register` function and literal event names intact. Never commit the generated hook bundle, local configuration or Claude's generated declarations.
+The entry is `skin/plugin/register.ts`. Each area's hooks are in its own folder beside it, and `shared.ts` holds the state that several areas read. The build, launcher, prompt edits and validation are in `skin/src/plugin/`. Reuse shared tokens and pure helpers. Claude statically checks its hook declarations, so keep the top-level `register` function and literal event names intact. Never commit the generated hook bundle, local configuration or Claude's generated declarations.

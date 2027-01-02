@@ -17,9 +17,18 @@ On 2.1.337 the skin patches the binary with slots. A slot is a place where the b
 | `src/snap` | Screen captures and their references |
 | `src/sync` | Token export to tweakcc and the status line |
 
+Components, features, slots and the plugin are grouped by the part of the screen they change:
+
+- `reply`: Claude's text, code, links and colors
+- `prompt`: the input box, sent prompts, suggestions and the hints around them
+- `session`: the header, tabs, resume, reload and the agents view
+- `activity`: tool calls, commands, tasks and plans
+
+`slots/shared` holds the slots that belong to no single area, and `features/tidy` the folding and images.
+
 ## Add a visual feature
 
-1. If no slot fits, run `tweakcc skin new slot promptRow --anchor 'case"codespan":{let'` with a unique piece of stock code. Replace minified names with `ID` patterns and name each slot.
-2. Run `tweakcc skin new feature promptRow` and, if needed, `tweakcc skin new component PromptRow`. Add the feature to `claude-skin.config.ts`.
+1. If no slot fits, run `tweakcc skin new slot prompt/promptRow --anchor 'case"codespan":{let'` with a unique piece of stock code. Replace minified names with `ID` patterns and name each slot.
+2. Run `tweakcc skin new feature prompt/promptRow` and, if needed, `tweakcc skin new component prompt/PromptRow`. Add the feature to `claude-skin.config.ts`.
 3. Use tokens from `src/tokens`, and look at the result with `tweakcc skin preview PromptRow`.
 4. Run `mise run ci`, and `tweakcc skin check` if a slot changed. Otherwise a bundle rebuild is enough.

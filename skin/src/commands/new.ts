@@ -11,6 +11,9 @@ export type NewKind = "feature" | "component" | "slot";
 type File = { path: string; text: string };
 type Plan = { files: File[]; register: string[] };
 
+/** The parts of the screen that features, components and slots are grouped by. */
+export const AREAS = ["reply", "prompt", "session", "activity"];
+
 const CAMEL = /^[a-z][A-Za-z0-9]*$/;
 const PASCAL = /^[A-Z][A-Za-z0-9]*$/;
 const cap = (s: string): string => s[0]?.toUpperCase() + s.slice(1);
@@ -31,13 +34,13 @@ export function cutFixture(set: ModuleSet, anchor: string, span = 600): { module
   return { module: set.names[i] as string, excerpt: src.slice(Math.max(0, at - span), at + anchor.length + span) };
 }
 
-export function featureFiles(name: string): Plan {
+export function featureFiles(area: string, name: string): Plan {
   return {
     files: [
       {
-        path: `src/features/${name}.ts`,
+        path: `src/features/${area}/${name}.ts`,
         text: `// TODO: what ${name} changes, in the words a user would see it in.
-import type { BundleFeature } from "./feature.ts";
+import type { BundleFeature } from "../feature.ts";
 
 /** TODO: one line for the config's reader. */
 export const ${name} = (): BundleFeature => ({
@@ -48,7 +51,7 @@ export const ${name} = (): BundleFeature => ({
 `,
       },
       {
-        path: `src/features/${name}.test.ts`,
+        path: `src/features/${area}/${name}.test.ts`,
         text: `import { describe, expect, it } from "vitest";
 import { ${name} } from "./${name}.ts";
 
@@ -60,18 +63,18 @@ describe("${name}", () => {
 `,
       },
     ],
-    register: [`claude-skin.config.ts: import { ${name} } from "./src/features/${name}.ts"; and add ${name}() to features`],
+    register: [`claude-skin.config.ts: import { ${name} } from "./src/features/${area}/${name}.ts"; and add ${name}() to features`],
   };
 }
 
-export function componentFiles(name: string): Plan {
+export function componentFiles(area: string, name: string): Plan {
   return {
     files: [
       {
-        path: `src/components/${name}.tsx`,
+        path: `src/components/${area}/${name}.tsx`,
         text: `import { Text } from "@host";
-import type { FillProps } from "../features/feature.ts";
-import { color } from "../tokens/color.ts";
+import type { FillProps } from "../../features/feature.ts";
+import { color } from "../../tokens/color.ts";
 
 /** TODO: what the row draws, and when it gives the stock row back. */
 export function ${name}({ text, stock }: { text: string } & FillProps) {
@@ -81,11 +84,11 @@ export function ${name}({ text, stock }: { text: string } & FillProps) {
 `,
       },
       {
-        path: `src/components/${name}.test.tsx`,
+        path: `src/components/${area}/${name}.test.tsx`,
         text: `import { render } from "ink-testing-library";
 import { beforeEach, describe, expect, it } from "vitest";
 import { Text } from "@host";
-import { resetHost } from "../host/testing.tsx";
+import { resetHost } from "../../host/testing.tsx";
 import { ${name} } from "./${name}.tsx";
 
 const stock = () => <Text>stock</Text>;
@@ -104,7 +107,7 @@ describe("${name}", () => {
 `,
       },
       {
-        path: `src/components/${name}.preview.tsx`,
+        path: `src/components/${area}/${name}.preview.tsx`,
         text: `// What \`claude-skin preview ${name}\` draws.
 import { Text } from "@host";
 import { ${name} } from "./${name}.tsx";
@@ -113,21 +116,21 @@ export default () => <${name} text="hello" stock={() => <Text>stock</Text>} />;
 `,
       },
     ],
-    register: [`a feature's fill: import { ${name} } from "../components/${name}.tsx" and return it from the slot's callback`],
+    register: [`a feature's fill: import { ${name} } from "../../components/${area}/${name}.tsx" and return it from the slot's callback`],
   };
 }
 
-export function slotFiles(group: string, anchor: string, cut: { module: string; excerpt: string }, version: string): Plan {
+export function slotFiles(area: string, group: string, anchor: string, cut: { module: string; excerpt: string }, version: string): Plan {
   const fn = `slot${cap(group)}`;
   const slot = `${group}.todo`;
   return {
     files: [
       {
-        path: `src/patch/slots/${group}.ts`,
+        path: `src/patch/slots/${area}/${group}.ts`,
         text: `// TODO: what the ${group} slots hand the bundle. They expose things and make
 // no look decisions; with no bundle every slot gives the stock value back.
-import type { Feature } from "../../types.ts";
-import { one } from "../inject.ts";
+import type { Feature } from "../../../types.ts";
+import { one } from "../../inject.ts";
 
 /** TODO: \`value\` slot \`${slot}\`, and what its ctx holds. */
 export function ${fn}(src: string): string | null {
@@ -145,14 +148,14 @@ export const features: Feature[] = [{ name: "${group}", patches: ["${fn}"], uniq
 `,
       },
       {
-        path: `src/patch/slots/${group}.test.ts`,
+        path: `src/patch/slots/${area}/${group}.test.ts`,
         text: `import { describe, expect, it } from "vitest";
 import fs from "node:fs";
 import { features, patches, ${fn} } from "./${group}.ts";
 
 // Text cut from around the anchor in Claude Code ${version}.
 type Cut = { module: string; excerpt: string };
-const { slots } = JSON.parse(fs.readFileSync(new URL("../fixtures/slots/${group}.json", import.meta.url), "utf8")) as {
+const { slots } = JSON.parse(fs.readFileSync(new URL("../../fixtures/slots/${area}/${group}.json", import.meta.url), "utf8")) as {
   slots: Record<"${group}", Cut>;
 };
 
@@ -177,20 +180,23 @@ describe("${fn}", () => {
 `,
       },
       {
-        path: `src/patch/fixtures/slots/${group}.json`,
+        path: `src/patch/fixtures/slots/${area}/${group}.json`,
         text: `${JSON.stringify({ version, slots: { [group]: cut } }, null, 2)}\n`,
       },
     ],
     register: [
-      `src/patch/index.ts: import * as ${group} from "./slots/${group}.ts"; and add ${group} to groups`,
+      `src/patch/index.ts: import * as ${group} from "./slots/${area}/${group}.ts"; and add ${group} to groups`,
     ],
   };
 }
 
-/** The name's problem for its kind, or null. */
+/** What is wrong with `<area>/<name>` for its kind, or null. */
 export function badName(kind: NewKind, name: string): string | null {
-  if (kind === "component") return PASCAL.test(name) ? null : `a component name is PascalCase, such as PromptRow; got ${name}`;
-  return CAMEL.test(name) ? null : `a ${kind === "slot" ? "slot group" : "feature"} name is camelCase, such as promptRow; got ${name}`;
+  const [area = "", base = "", ...rest] = name.split("/");
+  const areas = kind === "slot" ? [...AREAS, "shared"] : AREAS;
+  if (!areas.includes(area) || !base || rest.length) return `name it <area>/<name>, with an area of ${areas.join(", ")}; got ${name}`;
+  if (kind === "component") return PASCAL.test(base) ? null : `a component name is PascalCase, such as PromptRow; got ${base}`;
+  return CAMEL.test(base) ? null : `a ${kind === "slot" ? "slot group" : "feature"} name is camelCase, such as promptRow; got ${base}`;
 }
 
 export async function scaffold(
@@ -203,13 +209,14 @@ export async function scaffold(
     log(`claude-skin: ${bad}`);
     return 2;
   }
+  const [area, base] = name.split("/") as [string, string];
   let plan: Plan;
   try {
-    if (kind === "feature") plan = featureFiles(name);
-    else if (kind === "component") plan = componentFiles(name);
+    if (kind === "feature") plan = featureFiles(area, base);
+    else if (kind === "component") plan = componentFiles(area, base);
     else {
       const { set, version } = await (opts.modules ?? (() => stockModules(paths)))();
-      plan = slotFiles(name, anchor as string, cutFixture(set, anchor as string), version);
+      plan = slotFiles(area, base, anchor as string, cutFixture(set, anchor as string), version);
     }
   } catch (e) {
     log(`claude-skin: ${e instanceof Error ? e.message : String(e)}`);

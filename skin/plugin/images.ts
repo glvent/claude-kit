@@ -1,5 +1,5 @@
-import { fitImage } from "../src/features/tidy/images/png.ts";
-import type { ElementTable } from "claude-code";
+import { decodeBase64, fitImage, pngSize } from "../src/features/tidy/images/png.ts";
+import type { ElementTable, EngineInterface } from "claude-code";
 import { color } from "../src/tokens/color.ts";
 import { glyph } from "../src/tokens/glyph.ts";
 
@@ -32,6 +32,25 @@ export interface Picture {
   path: string;
   w: number;
   h: number;
+}
+
+// Read only a PNG header, after the user clicks its chip. The terminal
+// decodes the file itself. No image data enters the conversation.
+export function preview($: EngineInterface, path: string, s: { picture?: Picture }) {
+  return async () => {
+    try {
+      const file = path.startsWith("~/") ? (await $.env.get("HOME")) + path.slice(1) : path;
+      const stat = await $.fs.stat(file, { resolve: true });
+      if (stat.kind !== "file" || !stat.realPath?.toLowerCase().endsWith(".png")) throw new Error("Missing PNG");
+      const header = await $.fs.read(stat.realPath, { as: "bytes", length: 24 });
+      const size = pngSize(decodeBase64(header.base64));
+      if (!size) throw new Error("Invalid PNG");
+      s.picture = { path: stat.realPath, ...size };
+      await $.ui.open({ id: "skin-image", title: path.split("/").pop(), focus: true, placement: "full", closeOnEscape: true });
+    } catch {
+      $.ui.toast("Cannot preview this PNG.");
+    }
+  };
 }
 
 export function viewer({ Box, Text, Image }: ElementTable<"terminal">, picture: Picture, columns: number, rows: number) {

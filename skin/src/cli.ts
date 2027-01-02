@@ -32,7 +32,7 @@ use the skin:
   doctor                            report the runtime, bundle, last apply, literals, status line colors and runtime log
 
 change the look:
-  new <kind> <name> [--anchor <text>]
+  new <kind> <area>/<name> [--anchor <text>]
                                     scaffold a feature, component or slot group with its test;
                                     a slot group needs --anchor, stock text its fixture is cut around
   find <text>... [--in <chunk>] [--chars <n>]

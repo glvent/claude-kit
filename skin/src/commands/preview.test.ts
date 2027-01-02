@@ -6,8 +6,8 @@ const repo = new URL("../..", import.meta.url).pathname;
 describe("findComponent", () => {
   it("finds a component and its preview module", () => {
     expect(findComponent(repo, "Header")).toEqual({
-      file: `${repo}src/components/Header.tsx`,
-      preview: `${repo}src/components/Header.preview.tsx`,
+      file: `${repo}src/components/session/Header.tsx`,
+      preview: `${repo}src/components/session/Header.preview.tsx`,
     });
     expect(findComponent(repo, "Nope")).toBeNull();
   });

@@ -23,10 +23,17 @@ beforeEach(() => {
 
 describe("badName", () => {
   it("wants camelCase features and slot groups, PascalCase components", () => {
-    expect(badName("feature", "promptRow")).toBeNull();
-    expect(badName("slot", "PromptRow")).toMatch(/camelCase/);
-    expect(badName("component", "PromptRow")).toBeNull();
-    expect(badName("component", "prompt-row")).toMatch(/PascalCase/);
+    expect(badName("feature", "prompt/promptRow")).toBeNull();
+    expect(badName("slot", "prompt/PromptRow")).toMatch(/camelCase/);
+    expect(badName("component", "prompt/PromptRow")).toBeNull();
+    expect(badName("component", "prompt/prompt-row")).toMatch(/PascalCase/);
+  });
+
+  it("wants an area, and shared only for slots", () => {
+    expect(badName("feature", "promptRow")).toMatch(/<area>\/<name>/);
+    expect(badName("feature", "shared/promptRow")).toMatch(/<area>/);
+    expect(badName("slot", "shared/promptRow")).toBeNull();
+    expect(badName("component", "prompt/../PromptRow")).toMatch(/<area>/);
   });
 });
 
@@ -46,34 +53,34 @@ describe("cutFixture", () => {
 
 describe("scaffold", () => {
   it("writes a feature and its test, and says where to register it", async () => {
-    expect(await run("feature", "promptRow")).toBe(0);
-    expect(fs.readFileSync(path.join(repo, "src/features/promptRow.ts"), "utf8")).toContain('name: "promptRow"');
-    expect(fs.existsSync(path.join(repo, "src/features/promptRow.test.ts"))).toBe(true);
+    expect(await run("feature", "prompt/promptRow")).toBe(0);
+    expect(fs.readFileSync(path.join(repo, "src/features/prompt/promptRow.ts"), "utf8")).toContain('name: "promptRow"');
+    expect(fs.existsSync(path.join(repo, "src/features/prompt/promptRow.test.ts"))).toBe(true);
     expect(out.at(-1)).toMatch(/^register in claude-skin\.config\.ts/);
   });
 
   it("writes a component with its test and preview", async () => {
-    expect(await run("component", "PromptRow")).toBe(0);
+    expect(await run("component", "prompt/PromptRow")).toBe(0);
     for (const f of ["PromptRow.tsx", "PromptRow.test.tsx", "PromptRow.preview.tsx"])
-      expect(fs.existsSync(path.join(repo, "src/components", f))).toBe(true);
+      expect(fs.existsSync(path.join(repo, "src/components/prompt", f))).toBe(true);
   });
 
   it("writes a slot group with a fixture cut from the stock module", async () => {
-    expect(await run("slot", "promptRow", "ANCHOR(q)")).toBe(0);
-    const fixture = JSON.parse(fs.readFileSync(path.join(repo, "src/patch/fixtures/slots/promptRow.json"), "utf8"));
+    expect(await run("slot", "prompt/promptRow", "ANCHOR(q)")).toBe(0);
+    const fixture = JSON.parse(fs.readFileSync(path.join(repo, "src/patch/fixtures/slots/prompt/promptRow.json"), "utf8"));
     expect(fixture.version).toBe("9.9.9");
     expect(fixture.slots.promptRow.module).toBe("b.js");
     expect(fixture.slots.promptRow.excerpt).toHaveLength(600 + 9 + 600);
-    expect(fs.readFileSync(path.join(repo, "src/patch/slots/promptRow.ts"), "utf8")).toContain('new RegExp("ANCHOR\\\\(q\\\\)")');
+    expect(fs.readFileSync(path.join(repo, "src/patch/slots/prompt/promptRow.ts"), "utf8")).toContain('new RegExp("ANCHOR\\\\(q\\\\)")');
   });
 
   it("writes nothing over an existing file, nor for a bad name or anchor", async () => {
-    fs.mkdirSync(path.join(repo, "src/features"), { recursive: true });
-    fs.writeFileSync(path.join(repo, "src/features/promptRow.test.ts"), "mine");
-    expect(await run("feature", "promptRow")).toBe(1);
-    expect(fs.existsSync(path.join(repo, "src/features/promptRow.ts"))).toBe(false);
-    expect(await run("feature", "PromptRow")).toBe(2);
-    expect(await run("slot", "other", "nowhere")).toBe(1);
+    fs.mkdirSync(path.join(repo, "src/features/prompt"), { recursive: true });
+    fs.writeFileSync(path.join(repo, "src/features/prompt/promptRow.test.ts"), "mine");
+    expect(await run("feature", "prompt/promptRow")).toBe(1);
+    expect(fs.existsSync(path.join(repo, "src/features/prompt/promptRow.ts"))).toBe(false);
+    expect(await run("feature", "prompt/PromptRow")).toBe(2);
+    expect(await run("slot", "prompt/other", "nowhere")).toBe(1);
     expect(out).toContain("claude-skin: --anchor is in no module of the stock binary");
   });
 });

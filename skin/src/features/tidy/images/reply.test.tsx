@@ -5,7 +5,7 @@ import { render } from "ink-testing-library";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { Text } from "@host";
 import { recorded, resetHost } from "../../../host/testing.tsx";
-import { codePanel } from "../../markdown.ts";
+import { codePanel } from "../../reply/markdown.ts";
 import { resetFiles } from "./files.ts";
 import { imageSize } from "./png.ts";
 import { MarkdownPanel, imagePaths } from "./reply.tsx";

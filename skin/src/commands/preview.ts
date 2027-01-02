@@ -7,12 +7,13 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import type { Paths } from "../paths.ts";
 import { activeTheme } from "../sync/theme.ts";
+import { AREAS } from "./new.ts";
 
 export type PreviewFlags = { name: string; props?: string; cols?: number; rows?: number; wait?: number };
 
 /** The component file and its preview module, if any, for `name`. */
 export function findComponent(repo: string, name: string): { file: string; preview: string | null } | null {
-  for (const dir of ["src/components", "src/components/primitives"]) {
+  for (const dir of ["primitives", ...AREAS].map((d) => path.join("src/components", d))) {
     const file = path.join(repo, dir, `${name}.tsx`);
     if (!fs.existsSync(file)) continue;
     const preview = path.join(repo, dir, `${name}.preview.tsx`);

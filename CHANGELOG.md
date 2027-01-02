@@ -29,6 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Replace the skin's legacy fallback patches with the 16 that still run, and share the patch helpers (local) - @glvent
 - Drop `skin apply`, `skin restore` and `skin snap`, add `skin check --out`, and keep one mise file (local) - @glvent
 - Shorten the fork guide and move the plugin reference to `skin/docs/plugin.md` (local) - @glvent
+- Group the skin's features, components, slots and plugin hooks by screen area (local) - @glvent
 
 ## [v4.5.0](https://github.com/Piebald-AI/tweakcc/releases/tag/v4.5.0) - 2026-12-01
 

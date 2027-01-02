@@ -6,7 +6,7 @@ import fs from "node:fs";
 import os from "node:os";
 import { type ReactNode, useState } from "react";
 import { Box, Text, cellPixels, useTerminalSize } from "@host";
-import { CodeBlock } from "../../../components/CodeFold.tsx";
+import { CodeBlock } from "../../../components/reply/CodeFold.tsx";
 import { color } from "../../../tokens/color.ts";
 import { claim } from "../click.ts";
 import { type Pic, hidden, picAt } from "./files.ts";
