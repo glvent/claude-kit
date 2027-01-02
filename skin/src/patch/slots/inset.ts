@@ -5,9 +5,7 @@
 // value back.
 import type { Feature } from "../../types.ts";
 import { one } from "../inject.ts";
-import { boxName } from "../rewrite.ts";
-
-const re = (source: string): RegExp => new RegExp(source.replaceAll("ID", "[$\\w]+"));
+import { boxName, re } from "../rewrite.ts";
 
 /**
  * `value` slot `message.inset`, ctx `{ message }`: the columns of margin on

@@ -3,9 +3,7 @@
 // band above the prompt box.
 import type { Feature } from "../../types.ts";
 import { one } from "../inject.ts";
-import { id } from "../rewrite.ts";
-
-const re = (source: string, flags = ""): RegExp => new RegExp(source.replaceAll("ID", id), flags);
+import { esc, re } from "../rewrite.ts";
 
 /** The components whose rows run through the render hook, as `render.<name>` slots. */
 export const RENDER_COMPONENTS = [
@@ -51,7 +49,7 @@ export function slotPromptAbove(src: string): string | null {
   const draft = head[1] as string;
   const at = head.index as number;
   // 2.1.337 draws the site's component directly: `e(z9e,{survey:io,…})`.
-  const site = re(`(ID)\\((?:ID\\.AbovePromptSite|ID),\\{survey:ID,working:ID,setInputValue:${draft.replace(/\$/g, "\\$")}\\.replaceValue,onHoldsBandChange:ID\\}\\)`, "g");
+  const site = re(`(ID)\\((?:ID\\.AbovePromptSite|ID),\\{survey:ID,working:ID,setInputValue:${esc(draft)}\\.replaceValue,onHoldsBandChange:ID\\}\\)`, "g");
   const rest = src.slice(at);
   const found = [...rest.matchAll(site)];
   if (found.length !== 1) throw new Error(`prompt band: expected one AbovePromptSite, found ${found.length}`);

@@ -1,10 +1,10 @@
-import { id } from "../lib/rewrite.mjs";
+import { id } from "../rewrite.ts";
 
 // Skills move from the "/" menu to a "$" menu. A prompt that starts with "$"
 // lists only skills (commands of type "prompt", which the menu's kind lane
 // already calls skills), and "/" lists only the rest. Picking a skill fills
 // "$name ". Typing "/skill" still runs it; only the menu hides it.
-export const dollarSkillsMenu = (src) => {
+export const dollarSkillsMenu = (src: string): string | null => {
   const marker = "/*dollar-skills*/";
   if (src.includes(marker)) return src;
   const parse = new RegExp(`function (${id})\\((${id})\\)\\{if\\(!\\2\\.startsWith\\("/"\\)\\)return!1;(?=let (${id})=\\2\\.indexOf\\(" "\\),(${id})=\\3===-1\\?\\2\\.slice\\(1\\):\\2\\.slice\\(1,\\3\\);return ${id}\\(\\4\\)\\})`);
@@ -13,7 +13,7 @@ export const dollarSkillsMenu = (src) => {
   const insert = new RegExp(`(\\{suggestion:(${id}),shouldExecute:${id},commands:[^]{0,900}?let ${id}=)\`/(\\$\\{${id}\\} \`;)`);
   const exact = /\/\^\\\/\\S\+\$\/\.test\(/g;
   const empty = new RegExp(`\`No commands match "\\$\\{(${id})\\}"\``);
-  const missing = [["rows", rows], ["insert", insert], ["empty", empty]].filter(([, re]) => !re.test(src)).map(([name]) => name);
+  const missing = Object.entries({ rows, insert, empty }).filter(([, re]) => !re.test(src)).map(([name]) => name);
   if (missing.length || (src.match(exact) ?? []).length !== 2) throw new Error(`dollarSkillsMenu: anchors not found: ${missing.join(", ") || "exact"}`);
   return src
     .replace(parse, (_, fn, text) => `${marker}function ${fn}(${text}){if(!/^[/$]/.test(${text}))return!1;`)
@@ -32,7 +32,7 @@ export const dollarSkillsMenu = (src) => {
 // A submitted prompt that starts with "$name", where name is a skill, runs as
 // "/name". Anything else that starts with "$" (a price, a shell variable) is
 // sent unchanged.
-export const dollarSkillsSubmit = (src) => {
+export const dollarSkillsSubmit = (src: string): string | null => {
   const marker = "/*dollar-skills-submit*/";
   if (src.includes(marker)) return src;
   const head = new RegExp(`(if\\((${id})==="prompt"&&typeof (${id})==="string"&&\\3!==""&&\\3\\.trim\\(\\)===""&&(${id})\\.options\\.isNonInteractiveSession[^;]*\\("prompt_submit_empty"\\)[^;]*;)(let ${id}=null,)`);

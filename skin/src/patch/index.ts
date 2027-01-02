@@ -1,6 +1,6 @@
-// Claude-skin's own patches: host bindings and slots. They expose things and make
-// no look decisions; what a slot draws is in the bundle. The engine loads this
-// module in each worker thread.
+// Claude-skin's patches: host bindings and slots, then the direct rewrites. Slots
+// make no look decisions; what one draws is in the bundle. Rewrites come last, as
+// slots anchor on stock shapes. The engine loads this module in each worker thread.
 import type { Feature, Patch } from "../types.ts";
 import * as agents from "./slots/agents.ts";
 import * as artifacts from "./slots/artifacts.ts";
@@ -28,8 +28,9 @@ import * as suggestions from "./slots/suggestions.ts";
 import * as tabs from "./slots/tabs.ts";
 import * as sticky from "./slots/sticky.ts";
 import * as tasks from "./slots/tasks.ts";
+import * as rewrites from "./rewrites/index.ts";
 
-const groups = [host, header, notices, commands, suggestions, agents, footer, artifacts, prompt, resume, flow, inset, markdown, bullets, prose, hang, highlight, tasks, tabs, render, sticky, overlay, dim, links, exit, planApproval];
+const groups = [host, header, notices, commands, suggestions, agents, footer, artifacts, prompt, resume, flow, inset, markdown, bullets, prose, hang, highlight, tasks, tabs, render, sticky, overlay, dim, links, exit, planApproval, rewrites];
 
 export const patches: Patch[] = groups.flatMap((g) => g.patches);
 export const features: Feature[] = groups.flatMap((g) => g.features);

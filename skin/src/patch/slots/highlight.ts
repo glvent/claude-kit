@@ -4,9 +4,7 @@
 // decisions; with no bundle the slot gives the stock map back.
 import type { Feature } from "../../types.ts";
 import { one } from "../inject.ts";
-import { id } from "../rewrite.ts";
-
-const re = (source: string): RegExp => new RegExp(source.replaceAll("ID", id));
+import { esc, re } from "../rewrite.ts";
 
 /**
  * `value` slot `code.theme`, ctx `{ language, fence, light }`: the map from a
@@ -27,7 +25,7 @@ export function slotCodeTheme(src: string): string | null {
   );
   if (!m) return null;
   const [all, y, t, light, alt, dark] = m as unknown as [string, string, string, string, string, string];
-  const lang = one(src, re(`let (ID)=ID\\(ID\\);if\\(!\\1\\)return ID;let ID=${t.replace(/\$/g, "\\$")}\\?\\.work`), "code language");
+  const lang = one(src, re(`let (ID)=ID\\(ID\\);if\\(!\\1\\)return ID;let ID=${esc(t)}\\?\\.work`), "code language");
   if (!lang) throw new Error("code theme: no language binding before the theme");
   const isLight = `!!(${t}?.theme&&${light}(${t}.theme))`;
   const ctx = `{language:${lang[1]},fence:${t}?.fence!==void 0,light:${isLight}}`;

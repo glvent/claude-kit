@@ -25,6 +25,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Load Ink only for interactive screens, so commands start faster (local) - @glvent
 - Skip modules that cannot contain a system prompt, so `--apply` finishes sooner (local) - @glvent
 - Find the modules for every system prompt in one pass (local) - @glvent
+- Remove unused agent files, the ignored CI and the old patch shim from the skin (local) - @glvent
+- Replace the skin's legacy fallback patches with the 16 that still run, and share the patch helpers (local) - @glvent
+- Drop `skin apply`, `skin restore` and `skin snap`, add `skin check --out`, and keep one mise file (local) - @glvent
+- Shorten the fork guide and move the plugin reference to `skin/docs/plugin.md` (local) - @glvent
 
 ## [v4.5.0](https://github.com/Piebald-AI/tweakcc/releases/tag/v4.5.0) - 2026-12-01
 

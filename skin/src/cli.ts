@@ -1,5 +1,4 @@
 import type { Paths } from "./paths.ts";
-import type { SnapFlags } from "./commands/snap.ts";
 import type { ScreensFlags } from "./commands/screens.ts";
 import type { PreviewFlags } from "./commands/preview.ts";
 import type { NewKind } from "./commands/new.ts";
@@ -10,13 +9,10 @@ type Log = (line: string) => void;
 /** The command functions, so tests can dispatch without running the engine. */
 export type Commands = {
   launch(paths: Paths, args: string[], err: Log): Promise<number>;
-  apply(paths: Paths, opts: { strict: boolean; out: string | null; log: Log }): Promise<number>;
   build(paths: Paths, opts: { log: Log }): Promise<number>;
   up(paths: Paths, opts: { log: Log }): Promise<number>;
-  check(paths: Paths, opts: { binary: string | null; log: Log }): Promise<number>;
-  restore(paths: Paths, opts: { log: Log }): Promise<number>;
+  check(paths: Paths, opts: { binary: string | null; out: string | null; log: Log }): Promise<number>;
   sync(paths: Paths, opts: { dryRun: boolean; log: Log }): Promise<number>;
-  snap(paths: Paths, flags: SnapFlags, log: Log): Promise<number>;
   screens(paths: Paths, flags: ScreensFlags, log: Log): Promise<number>;
   doctor(paths: Paths, opts: { log: Log }): Promise<number>;
   scaffold(paths: Paths, opts: { kind: NewKind; name: string; anchor: string | null; log: Log }): Promise<number>;
@@ -28,33 +24,36 @@ export type Env = { paths: () => Paths; commands: Commands; out: Log; err: Log }
 
 const USAGE = `usage: tweakcc skin <command> [flags]
 
-commands:
-  run [--binary <path>] [--filter] [--] [args] run Claude Code with plugin styling
+use the skin:
+  run [--binary <path>] [--filter] [--] [args]
+                                    run Claude Code with plugin styling
     --filter                        experimental fullscreen prompt cleanup for 2.1.357
-  apply [--strict] [--out <path>]   patch the installed binary, or write a patched copy to <path>
-  build                             bundle the features into bundle.cjs
   up                                build and apply only what is stale
-  check [--binary <path>]           test native patches or the AOT plugin in isolation
-  restore                           restore stock Claude Code and hold it
-  sync [--dry-run]                  write the tokens to tweakcc's config.json and tokens.sh
-  snap [flags]                      capture a frame of the Claude Code screen
-    --binary <path>  --cols <n>  --rows <n>  --keys <string> (repeatable)
-    --until <text>  --wait <ms>  --settle <ms>  --settings <json>
-    --seed <dir>  --cwd <dir>  --keep  --json  --out <file>
-  screens [scene...] [--update] [--sheet <file>] [--binary <path>]
-                                    compare each screen with its saved reference on both versions
-    --update                        save what was captured as the reference
-    --sheet <file>                  write the screens to one HTML page
   doctor                            report the runtime, bundle, last apply, literals, status line colors and runtime log
+
+change the look:
+  new <kind> <name> [--anchor <text>]
+                                    scaffold a feature, component or slot group with its test;
+                                    a slot group needs --anchor, stock text its fixture is cut around
   find <text>... [--in <chunk>] [--chars <n>]
                                     print the stock function around each text, found in any module;
                                     look a function up by name with 'function <name>(';
                                     --chars is the most to print of one function, 12000 by default
-  new <kind> <name> [--anchor <text>]
-                                    scaffold a feature, component or slot group with its test;
-                                    a slot group needs --anchor, stock text its fixture is cut around
   preview <Component> [--props <json>] [--cols <n>] [--rows <n>] [--wait <ms>]
                                     draw a component here with the active theme's colors
+  build                             bundle the features into bundle.cjs
+  sync [--dry-run]                  write the tokens to tweakcc's config.json and tokens.sh
+
+check a change:
+  check [--binary <path>] [--out <path>]
+                                    test native patches or the AOT plugin in isolation
+    --out <path>                    keep the patched copy and its report
+  screens [scene...] [--update] [--sheet <file>] [--binary <path>]
+                                    compare each screen with its saved reference on both versions
+    --update                        save what was captured as the reference
+    --sheet <file>                  write the screens to one HTML page
+
+To patch the installed binary or restore stock, use tweakcc --apply and tweakcc --restore.
 
   -h, --help                        print this help`;
 
@@ -102,7 +101,7 @@ export async function run(argv: string[], env: Env): Promise<number> {
   }
   try {
     const wantsHelp = rest.includes("--help") || rest.includes("-h");
-    if (wantsHelp && ["apply", "build", "up", "check", "restore", "snap", "screens", "sync", "doctor", "find", "new", "preview"].includes(cmd)) {
+    if (wantsHelp && ["build", "up", "check", "screens", "sync", "doctor", "find", "new", "preview"].includes(cmd)) {
       env.out(USAGE);
       return 0;
     }
@@ -110,14 +109,6 @@ export async function run(argv: string[], env: Env): Promise<number> {
       case "run":
         if (rest[0] === "--binary" && !rest[1]) throw new UsageError("--binary needs a value");
         return await env.commands.launch(env.paths(), rest, env.err);
-      case "apply": {
-        const f = parseFlags(rest, { bool: ["--strict"], value: ["--out"] });
-        return await env.commands.apply(env.paths(), {
-          strict: f.has("--strict"),
-          out: one(f, "--out") ?? null,
-          log: env.out,
-        });
-      }
       case "build":
         parseFlags(rest, {});
         return await env.commands.build(env.paths(), { log: env.out });
@@ -125,39 +116,12 @@ export async function run(argv: string[], env: Env): Promise<number> {
         parseFlags(rest, {});
         return await env.commands.up(env.paths(), { log: env.out });
       case "check": {
-        const f = parseFlags(rest, { value: ["--binary"] });
-        return await env.commands.check(env.paths(), { binary: one(f, "--binary") ?? null, log: env.out });
+        const f = parseFlags(rest, { value: ["--binary", "--out"] });
+        return await env.commands.check(env.paths(), { binary: one(f, "--binary") ?? null, out: one(f, "--out") ?? null, log: env.out });
       }
-      case "restore":
-        parseFlags(rest, {});
-        return await env.commands.restore(env.paths(), { log: env.out });
       case "sync": {
         const f = parseFlags(rest, { bool: ["--dry-run"] });
         return await env.commands.sync(env.paths(), { dryRun: f.has("--dry-run"), log: env.out });
-      }
-      case "snap": {
-        const f = parseFlags(rest, {
-          bool: ["--keep", "--json"],
-          value: ["--binary", "--cols", "--rows", "--until", "--wait", "--settle", "--settings", "--seed", "--cwd", "--out"],
-          repeat: ["--keys"],
-        });
-        const keys = f.get("--keys");
-        const flags: SnapFlags = {
-          binary: one(f, "--binary"),
-          cols: int(f, "--cols"),
-          rows: int(f, "--rows"),
-          keys: Array.isArray(keys) ? keys : undefined,
-          until: one(f, "--until"),
-          wait: int(f, "--wait"),
-          settle: int(f, "--settle"),
-          settings: one(f, "--settings"),
-          seed: one(f, "--seed"),
-          cwd: one(f, "--cwd"),
-          keep: f.has("--keep") || undefined,
-          json: f.has("--json") || undefined,
-          out: one(f, "--out"),
-        };
-        return await env.commands.snap(env.paths(), flags, env.out);
       }
       case "screens": {
         const named = rest.findIndex((a) => a.startsWith("-"));
@@ -219,13 +183,10 @@ export async function main(argv: string[]): Promise<number> {
     paths: () => resolvePaths(),
     commands: {
       launch: lazy(() => import("./plugin/launch.ts"), "launch"),
-      apply: lazy(() => import("./commands/apply.ts"), "apply"),
       build: lazy(() => import("./commands/build.ts"), "build"),
       up: lazy(() => import("./commands/up.ts"), "up"),
       check: lazy(() => import("./commands/check.ts"), "check"),
-      restore: lazy(() => import("./commands/restore.ts"), "restore"),
       sync: lazy(() => import("./commands/sync.ts"), "sync"),
-      snap: lazy(() => import("./commands/snap.ts"), "snapCommand"),
       screens: lazy(() => import("./commands/screens.ts"), "screens"),
       doctor: lazy(() => import("./commands/doctor.ts"), "doctor"),
       scaffold: lazy(() => import("./commands/new.ts"), "scaffold"),

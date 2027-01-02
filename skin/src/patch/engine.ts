@@ -148,10 +148,8 @@ export async function rewriteAll(
   const featureOf = new Map<string, string>();
   for (const f of features) for (const n of f.patches) featureOf.set(n, f.name);
   const patchIndex = (n: string): number => names.indexOf(n);
-  // A fallback is in play only once the feature it stands in for has been skipped.
-  const inPlay = (f: Feature): boolean => f.unless === undefined || reasons.has(f.unless);
   const results = (): FeatureResult[] =>
-    features.filter(inPlay).map((f) => {
+    features.map((f) => {
       const reason = reasons.get(f.name);
       return reason === undefined
         ? { name: f.name, status: "applied", patches: f.patches }
@@ -159,7 +157,7 @@ export async function rewriteAll(
     });
 
   for (let passes = 1; ; passes++) {
-    const live = features.filter((f) => !reasons.has(f.name) && inPlay(f));
+    const live = features.filter((f) => !reasons.has(f.name));
     const enabled = names.map(() => false);
     for (const f of live) for (const n of f.patches) enabled[patchIndex(n)] = true;
     const { changed, outcomes } = await runPass(set, opts.patchModules, enabled, { workers: opts.workers });

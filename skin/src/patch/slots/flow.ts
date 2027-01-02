@@ -7,8 +7,7 @@
 // gives the stock value back.
 import type { Feature } from "../../types.ts";
 import { one } from "../inject.ts";
-
-const re = (source: string, flags = ""): RegExp => new RegExp(source.replaceAll("ID", "[$\\w]+"), flags);
+import { re } from "../rewrite.ts";
 
 /** Replaces the one match of `r`, which `one` has already found. */
 const splice = (src: string, m: RegExpMatchArray, text: string): string => {

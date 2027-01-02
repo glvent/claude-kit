@@ -24,8 +24,6 @@ export type Feature = {
   patches: string[];
   /** Features this one builds on. It is skipped when any of them is skipped. */
   requires?: string[];
-  /** Runs only when the named feature is skipped: the old way to draw what that one draws. */
-  unless?: string;
   /** Each patch must change exactly one module, as a host binding has one defining chunk. */
   unique?: boolean;
   /** Slot names its patches add to the binary. */

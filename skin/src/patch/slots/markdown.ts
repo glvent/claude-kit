@@ -4,10 +4,7 @@
 // of its own. With no bundle every token draws as stock does.
 import type { Feature } from "../../types.ts";
 import { one } from "../inject.ts";
-import { id } from "../rewrite.ts";
-
-const esc = (s: string): string => s.replace(/[$]/g, "\\$");
-const re = (source: string): RegExp => new RegExp(source.replaceAll("ID", id));
+import { esc, re } from "../rewrite.ts";
 
 /**
  * `value` slot `markdown.token`, ctx `{ promptMode }`: each top-level markdown

@@ -1,6 +1,12 @@
 // Matches one minified identifier.
 export const id = "[$\\w]+";
 
+// A minified name as regex text: its "$" would match a line end.
+export const esc = (name: string): string => name.replace(/\$/g, "\\$");
+
+// A regex whose source writes `ID` for a minified identifier.
+export const re = (source: string, flags = ""): RegExp => new RegExp(source.replaceAll("ID", id), flags);
+
 // Rewrites one anchor. Returns null when the anchor is not in this module, so
 // the engine can tell "other module" from "already patched".
 export function rewrite(src: string, marker: string, re: RegExp, fn: (...m: any[]) => string): string | null {

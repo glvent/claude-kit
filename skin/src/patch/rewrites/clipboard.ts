@@ -1,7 +1,7 @@
 // AppKit can fault when Bun asks the pasteboard to convert a PNG to TIFF.
 // Inspect only advertised types on focus. For an explicit paste, use Claude's
 // existing osascript reader so conversion runs outside the chat process.
-export function macClipboardImage(src) {
+export function macClipboardImage(src: string): string | null {
   const marker = "/*mac-clipboard-image*/";
   if (src.includes(marker)) return src;
   const probe = "return Bun.Image.hasClipboardImage()";

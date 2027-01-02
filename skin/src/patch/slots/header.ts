@@ -2,9 +2,7 @@
 // Code leaves empty. It draws above the transcript and reserves rows for it.
 import type { Feature } from "../../types.ts";
 import { one } from "../inject.ts";
-import { id } from "../rewrite.ts";
-
-const re = (source: string, flags = ""): RegExp => new RegExp(source.replaceAll("ID", id), flags);
+import { re } from "../rewrite.ts";
 
 /**
  * `fill` slot `header`, props `{ turn }`: the turn store the prompt column

@@ -5,6 +5,7 @@ bun = "1.3.14"
 node = "24.22.3"
 
 [tasks.setup]
+description = "Install both dependency trees and build the CLI"
 run = """
 pnpm install --frozen-lockfile
 pnpm --dir skin install --frozen-lockfile
@@ -12,9 +13,11 @@ pnpm run build
 """
 
 [tasks.ci]
+description = "Lint, type-check and test tweakcc and the skin"
 run = """
 pnpm run lint
 PATH="$(mise where bun)/bin:$PATH" pnpm run test
 cd skin
-mise run ci
+pnpm exec tsc
+pnpm exec vitest run
 """

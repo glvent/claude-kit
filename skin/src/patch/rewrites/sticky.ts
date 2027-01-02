@@ -1,10 +1,10 @@
-import { id } from "../lib/rewrite.mjs";
+import { id } from "../rewrite.ts";
 
 // The sticky prompt, the row that shows the last prompt scrolled above the
 // transcript in fullscreen, gets one blank row of its background above and
 // below the text, as tidy draws the prompt rows themselves. The row grows from
 // 1 to 3 lines, and the toasts that sit under it move down by the same 3.
-export const stickyPadding = (src) => {
+export const stickyPadding = (src: string): string | null => {
   const marker = "/*sticky-pad*/";
   if (src.includes(marker)) return src;
   const row = new RegExp(`(\\{noSelect:!0,flexShrink:0,width:"100%",)height:1(,flexDirection:"row",paddingLeft:${id},children:${id}\\})`);

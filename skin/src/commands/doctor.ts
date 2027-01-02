@@ -120,7 +120,7 @@ export async function diagnose(paths: Paths): Promise<Finding[]> {
 
   // The runtime log since the install. "Left out" lines are skipped: the bundle
   // check above works them out for this binary, and the log also holds them
-  // for every other binary that ran, such as `tweakcc skin snap` of an old one.
+  // for every other binary that ran, such as one that `tweakcc skin screens` draws.
   const since = state.installed?.mtimeMs ?? 0;
   const logged = logSince(paths.runtimeLog, since).filter((e) => !/^feature \S+ left out;/.test(e.message));
   if (logged.length === 0) add("ok", "runtime log", "nothing logged since the install");

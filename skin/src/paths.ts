@@ -19,8 +19,6 @@ export type Paths = {
   tweakccConfig: string;
   /** RGB triples for the status line script, written by `sync`. */
   tokensSh: string;
-  /** Fallback patches tracked in this checkout. */
-  legacyDir: string;
   /** Claude-skin's output dir. `CLAUDE_SKIN_HOME`, default `<tweakcc>/claude-skin`. */
   home: string;
   baseBin: string;
@@ -37,8 +35,6 @@ export type Paths = {
   patchError: string;
   /** The parent checkout’s compiled CLI and library. `CLAUDE_SKIN_TWEAKCC_DIST`. */
   tweakccDist: string;
-  /** `<legacyDir>/index.mjs`. */
-  legacyIndex: string;
 };
 
 export function resolvePaths(env: NodeJS.ProcessEnv = process.env): Paths {
@@ -58,7 +54,6 @@ export function resolvePaths(env: NodeJS.ProcessEnv = process.env): Paths {
     tweakccConfig,
     tokensSh: path.join(out, "tokens.sh"),
     appliedJson: path.join(tweakcc, "applied.json"),
-    legacyDir: path.join(repo, "legacy"),
     home: out,
     baseBin: path.join(tweakcc, "native-binary.backup"),
     nextBin: path.join(out, "next.bin"),
@@ -69,6 +64,5 @@ export function resolvePaths(env: NodeJS.ProcessEnv = process.env): Paths {
     lock: path.join(out, "apply.lock"),
     patchError: env.CLAUDE_SKIN_PATCH_ERROR || path.join(claudeDir, "state/reload/patch-error"),
     tweakccDist: env.CLAUDE_SKIN_TWEAKCC_DIST || path.resolve(repo, "../dist"),
-    legacyIndex: path.join(repo, "legacy/index.mjs"),
   };
 }

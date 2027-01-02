@@ -6,10 +6,7 @@
 // warning drops moves into the status line JSON, a `logic` rewrite.
 import type { Feature } from "../../types.ts";
 import { one } from "../inject.ts";
-import { id } from "../rewrite.ts";
-
-const re = (source: string, flags = ""): RegExp => new RegExp(source.replaceAll("ID", id), flags);
-const quote = (name: string): string => name.replace(/\$/g, "\\$");
+import { esc, id, re } from "../rewrite.ts";
 
 /**
  * `gate` slot `notice.effort`: the "effort: high, /effort" notification the
@@ -20,7 +17,7 @@ export function slotEffortHint(src: string): string | null {
   if (src.includes('__claudeSkin.show("notice.effort")&&')) return src;
   const key = src.match(re(`(ID)="effort-level"`))?.[1];
   if (key === undefined) return null;
-  const post = re(`ID\\(\\{key:${quote(key)},kind:"feedback",text:ID(?:\\?\\?ID)?,priority:"high",timeoutMs:1e4\\}\\)`, "g");
+  const post = re(`ID\\(\\{key:${esc(key)},kind:"feedback",text:ID(?:\\?\\?ID)?,priority:"high",timeoutMs:1e4\\}\\)`, "g");
   let n = 0;
   const out = src.replace(post, (call) => (n++, `__claudeSkin.show("notice.effort")&&${call}`));
   if (n === 0) throw new Error("effort hint: notification not found");

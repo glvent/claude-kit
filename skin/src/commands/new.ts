@@ -183,7 +183,6 @@ describe("${fn}", () => {
     ],
     register: [
       `src/patch/index.ts: import * as ${group} from "./slots/${group}.ts"; and add ${group} to groups`,
-      `src/patch/legacy/features.ts: if a legacy patch did this, its entry named "${group}", so the native feature supersedes it`,
     ],
   };
 }

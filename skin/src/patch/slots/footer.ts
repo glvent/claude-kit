@@ -4,9 +4,7 @@
 // `logic` rewrite.
 import type { Feature } from "../../types.ts";
 import { one } from "../inject.ts";
-import { id } from "../rewrite.ts";
-
-const re = (source: string, flags = ""): RegExp => new RegExp(source.replaceAll("ID", id), flags);
+import { re } from "../rewrite.ts";
 
 /** Throws unless `r` matches `src` exactly once. */
 const once = (src: string, r: RegExp, what: string): void => {

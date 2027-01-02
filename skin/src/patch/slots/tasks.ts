@@ -2,10 +2,7 @@
 // "Rebuild smart-select module" finished · 6m 42s`.
 import type { Feature } from "../../types.ts";
 import { one } from "../inject.ts";
-import { id } from "../rewrite.ts";
-
-const re = (source: string, flags = ""): RegExp => new RegExp(source.replaceAll("ID", id), flags);
-const quote = (name: string): string => name.replace(/\$/g, "\\$");
+import { esc, re } from "../rewrite.ts";
 
 /**
  * `fill` slot `task.notice`, props `{ summary, color, duration, note }`: the
@@ -31,9 +28,9 @@ export function slotTaskNotice(src: string): string | null {
   if (close < 0) throw new Error("task notice: end of component not found");
   const body = src.slice(at, at + close + 1);
   const [, summary, ms] = head as unknown as [string, string, string];
-  const d = quote(ms);
+  const d = esc(ms);
   // Stock draws the summary cleaned of control characters, on one line.
-  const sum = quote(summary);
+  const sum = esc(summary);
   let shown = summary;
   const direct = body.match(re(`=(ID\\(ID\\()${sum}\\)\\)`));
   let clean = direct?.[1];
@@ -41,8 +38,8 @@ export function slotTaskNotice(src: string): string | null {
     // 2.1.335: it cleans `shown`, the summary or its truncation by `verbose||expanded`, bound to a local.
     // 2.1.337 truncates a copy with the turn-limit suffix trimmed: `ne=U||N?m:mh(H)`.
     const pick = body.match(re(`(ID)=ID\\|\\|ID\\?${sum}:ID\\(ID\\)`));
-    const alias = pick && body.match(re(`(ID)=${quote(pick[1] as string)}(?=[,;])`))?.[1];
-    const via = alias && body.match(re(`=(ID\\(ID\\()${quote(alias)}\\)\\)`));
+    const alias = pick && body.match(re(`(ID)=${esc(pick[1] as string)}(?=[,;])`))?.[1];
+    const via = alias && body.match(re(`=(ID\\(ID\\()${esc(alias)}\\)\\)`));
     if (via) (clean = via[1]), (shown = alias as string);
   }
   if (clean === undefined) throw new Error("task notice: summary text not found");

@@ -2,9 +2,7 @@
 // the output row under it.
 import type { Feature } from "../../types.ts";
 import { one } from "../inject.ts";
-import { id } from "../rewrite.ts";
-
-const re = (source: string, flags = ""): RegExp => new RegExp(source.replaceAll("ID", id), flags);
+import { re } from "../rewrite.ts";
 
 /**
  * `gate` slot `command.output`, ctx `{ content, command }`: whether the output

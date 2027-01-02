@@ -6,10 +6,7 @@
 // back.
 import type { Feature } from "../../types.ts";
 import { one } from "../inject.ts";
-import { id } from "../rewrite.ts";
-
-const re = (source: string): RegExp => new RegExp(source.replaceAll("ID", id));
-const esc = (s: string): string => s.replace(/[$]/g, "\\$");
+import { esc, re } from "../rewrite.ts";
 
 /** The one match of `r`; throws when there is none. */
 const must = (src: string, r: RegExp, what: string): RegExpMatchArray => {

@@ -2,9 +2,8 @@
 // with a message, a slot may name another session to open instead of the list.
 import type { Feature } from "../../types.ts";
 import { one } from "../inject.ts";
-import { id } from "../rewrite.ts";
+import { id, re } from "../rewrite.ts";
 
-const re = (source: string, flags = ""): RegExp => new RegExp(source.replaceAll("ID", id), flags);
 const lit = (name: string): string => name.replaceAll("$", "\\$");
 
 const need = (m: RegExpMatchArray | null, what: string): RegExpMatchArray => {

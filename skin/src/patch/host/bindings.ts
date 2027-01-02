@@ -5,9 +5,8 @@
 // through each regex.
 import type { Feature } from "../../types.ts";
 import { hostPatch, one } from "../inject.ts";
-import { id } from "../rewrite.ts";
+import { id, re } from "../rewrite.ts";
 
-const re = (source: string, flags = ""): RegExp => new RegExp(source.replaceAll("ID", id), flags);
 // A name at the start of a `var` list entry or statement.
 const START = "(?<![$\\w.])";
 

@@ -7,10 +7,7 @@
 // soft-wrapped row: where a copy starts. The markdown slot lets the bundle ask for one.
 import type { Feature } from "../../types.ts";
 import { one } from "../inject.ts";
-import { id } from "../rewrite.ts";
-
-const esc = (s: string): string => s.replace(/[$]/g, "\\$");
-const re = (source: string): RegExp => new RegExp(source.replaceAll("ID", id));
+import { esc, re } from "../rewrite.ts";
 
 /** Columns a continuation row is indented by. */
 export const HANG = 2;

@@ -4,9 +4,7 @@
 // bundle give an opener for URLs of its own.
 import type { Feature } from "../../types.ts";
 import { one } from "../inject.ts";
-import { id } from "../rewrite.ts";
-
-const re = (source: string, flags = ""): RegExp => new RegExp(source.replaceAll("ID", id), flags);
+import { re } from "../rewrite.ts";
 
 /**
  * `value` slot `link.opener`, ctx `{ url }`: the function a plain click on a

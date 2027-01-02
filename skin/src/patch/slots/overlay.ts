@@ -3,9 +3,7 @@
 // this slot adds one more child after them, so it draws on top of all of them.
 import type { Feature } from "../../types.ts";
 import { one } from "../inject.ts";
-import { id } from "../rewrite.ts";
-
-const re = (source: string, flags = ""): RegExp => new RegExp(source.replaceAll("ID", id), flags);
+import { re } from "../rewrite.ts";
 
 /**
  * `fill` slot `overlay`, no props: a last child of the root container, as

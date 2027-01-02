@@ -89,12 +89,6 @@ export function patchFingerprint(paths: Paths): string {
     const s = fs.statSync(f);
     lines.push(`${path.relative(paths.repo, f)} ${s.size} ${s.mtimeMs}`);
   }
-  const legacy: string[] = [];
-  if (fs.existsSync(paths.legacyDir)) walk(paths.legacyDir, legacy);
-  for (const f of legacy.filter((f) => f.endsWith(".mjs"))) {
-    const s = fs.statSync(f);
-    lines.push(`${f} ${s.size} ${s.mtimeMs}`);
-  }
   for (const f of [path.join(paths.tweakccDist, "index.mjs"), path.join(paths.tweakcc, "flow-icons/map.json"), path.join(paths.repo, "src/integrate.ts")]) {
     try {
       const s = fs.statSync(f);

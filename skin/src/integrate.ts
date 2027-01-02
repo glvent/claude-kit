@@ -38,7 +38,7 @@ export function begin(binary: string, base: string, version: string, dir: string
         bundle = staged.bundle;
       }
       const result = await rewriteAll({ names: [...sources.keys()], sources: [...sources.values()] },
-        { ...patchPlan(paths), strict: report.strict, gate: checkSyntax });
+        { ...patchPlan, strict: report.strict, gate: checkSyntax });
       report.features = result.features;
       report.passes = result.passes;
       report.changedModules = [...result.changed.keys()].sort();

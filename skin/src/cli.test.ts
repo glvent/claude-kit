@@ -8,12 +8,9 @@ function setup() {
   const paths = { binary: "/x/claude" } as Paths;
   const commands = {
     launch: vi.fn(async () => 0),
-    apply: vi.fn(async () => 0),
     build: vi.fn(async () => 0),
     up: vi.fn(async () => 0),
     check: vi.fn(async () => 0),
-    restore: vi.fn(async () => 0),
-    snap: vi.fn(async () => 0),
     doctor: vi.fn(async () => 0),
     scaffold: vi.fn(async () => 0),
     preview: vi.fn(async () => 0),
@@ -31,16 +28,16 @@ function setup() {
 
 describe("cli", () => {
   it("prints usage and returns 0 for no command and for help flags", async () => {
-    for (const argv of [[], ["--help"], ["-h"], ["apply", "--help"], ["build", "-h"]]) {
+    for (const argv of [[], ["--help"], ["-h"], ["up", "--help"], ["build", "-h"]]) {
       const t = setup();
       expect(await run(argv, t.env)).toBe(0);
       expect(t.out.join("\n")).toContain("usage: tweakcc skin");
-      expect(t.commands.apply).not.toHaveBeenCalled();
+      expect(t.commands.up).not.toHaveBeenCalled();
     }
   });
 
   it("returns 2 with usage on stderr for an unknown command or flag", async () => {
-    for (const argv of [["frob"], ["apply", "--nope"], ["up", "extra"], ["build", "--fast"], ["check", "--binary"]]) {
+    for (const argv of [["frob"], ["apply"], ["check", "--nope"], ["up", "extra"], ["build", "--fast"], ["check", "--binary"]]) {
       const t = setup();
       expect(await run(argv, t.env)).toBe(2);
       expect(t.err.join("\n")).toContain("usage: tweakcc skin");
@@ -90,25 +87,14 @@ describe("cli", () => {
     expect(await run(["run", "--binary"], t.env)).toBe(2);
   });
 
-  it("passes apply flags through", async () => {
+  it("passes check, build and up flags through", async () => {
     const t = setup();
-    await run(["apply", "--strict", "--out", "/tmp/o"], t.env);
-    expect(t.commands.apply).toHaveBeenCalledWith(t.paths, { strict: true, out: "/tmp/o", log: t.env.out });
-    const u = setup();
-    await run(["apply"], u.env);
-    expect(u.commands.apply).toHaveBeenCalledWith(u.paths, { strict: false, out: null, log: u.env.out });
-  });
-
-  it("passes check, up and restore flags through", async () => {
-    const t = setup();
-    await run(["check", "--binary", "/b"], t.env);
-    expect(t.commands.check).toHaveBeenCalledWith(t.paths, { binary: "/b", log: t.env.out });
+    await run(["check", "--binary", "/b", "--out", "/o"], t.env);
+    expect(t.commands.check).toHaveBeenCalledWith(t.paths, { binary: "/b", out: "/o", log: t.env.out });
     await run(["build"], t.env);
     expect(t.commands.build).toHaveBeenCalledWith(t.paths, { log: t.env.out });
     await run(["up"], t.env);
     expect(t.commands.up).toHaveBeenCalledWith(t.paths, { log: t.env.out });
-    await run(["restore"], t.env);
-    expect(t.commands.restore).toHaveBeenCalledWith(t.paths, { log: t.env.out });
   });
 
   it("passes sync flags through", async () => {
@@ -124,28 +110,5 @@ describe("cli", () => {
     const t = setup();
     t.commands.up.mockResolvedValueOnce(1);
     expect(await run(["up"], t.env)).toBe(1);
-  });
-
-  it("parses snap flags, with --keys repeatable", async () => {
-    const t = setup();
-    await run(
-      ["snap", "--cols", "100", "--rows", "30", "--keys", "a\\r", "--keys", "b", "--until", "ready", "--wait", "5000",
-        "--settle", "200", "--settings", '{"a":1}', "--seed", "/s", "--cwd", "/c", "--keep", "--json", "--out", "/f", "--binary", "/b"],
-      t.env,
-    );
-    expect(t.commands.snap).toHaveBeenCalledWith(
-      t.paths,
-      {
-        binary: "/b", cols: 100, rows: 30, keys: ["a\\r", "b"], until: "ready", wait: 5000, settle: 200,
-        settings: '{"a":1}', seed: "/s", cwd: "/c", keep: true, json: true, out: "/f",
-      },
-      t.env.out,
-    );
-  });
-
-  it("rejects a non-numeric size", async () => {
-    const t = setup();
-    expect(await run(["snap", "--cols", "wide"], t.env)).toBe(2);
-    expect(t.commands.snap).not.toHaveBeenCalled();
   });
 });

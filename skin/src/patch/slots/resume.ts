@@ -7,9 +7,8 @@
 // With no bundle every slot gives the stock value back.
 import type { Feature } from "../../types.ts";
 import { one } from "../inject.ts";
-import { boxName, id } from "../rewrite.ts";
+import { boxName, id, re } from "../rewrite.ts";
 
-const re = (source: string, flags = ""): RegExp => new RegExp(source.replaceAll("ID", id), flags);
 const escape = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /** The picker module: the one whose component takes these props. */

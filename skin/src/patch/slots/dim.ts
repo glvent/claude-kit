@@ -3,9 +3,7 @@
 // other noSelect cells too. Only a box the value names keeps its look.
 import type { Feature } from "../../types.ts";
 import { one } from "../inject.ts";
-import { id } from "../rewrite.ts";
-
-const re = (source: string, flags = ""): RegExp => new RegExp(source.replaceAll("ID", id), flags);
+import { re } from "../rewrite.ts";
 
 const DIM = '__claudeSkin.value("screen.dim",!1,{})';
 

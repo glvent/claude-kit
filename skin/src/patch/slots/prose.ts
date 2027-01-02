@@ -4,10 +4,8 @@
 // bundle each draws as stock does.
 import type { Feature } from "../../types.ts";
 import { one } from "../inject.ts";
-import { id } from "../rewrite.ts";
+import { esc, re } from "../rewrite.ts";
 
-const esc = (s: string): string => s.replace(/[$]/g, "\\$");
-const re = (source: string): RegExp => new RegExp(source.replaceAll("ID", id));
 // The wrap prop as slotProseWrap leaves it, so the two run in either order.
 const WRAP = `__claudeSkin\\.value\\("markdown\\.wrap",ID,\\{[^}]*\\}\\)`;
 

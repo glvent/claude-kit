@@ -1,17 +1,16 @@
-import { id } from "../lib/rewrite.mjs";
+import { esc, id } from "../rewrite.ts";
 
 // Agent rows above the prompt sit on the theme's sidebar fill (dark: rgb(38, 38, 38)),
 // between the terminal background and the prompt bar's userMessageBackground.
 const SHADE = '"composerSidebarBackground"';
 
-const esc = (name) => name.replace(/\$/g, "\\$");
 
 // Moves the agent panel (the "main" row, forks, background agents and
 // workflows) from under the footer to above the prompt box. The footer stops
 // drawing the panel, and PromptInput draws it in the same ref'd box right
 // before the editor, so the rows-around-input math still leaves it out. The
 // panel's blank row above it goes, so it sits right on the prompt bar.
-export const agentPanelAbove = (src) => {
+export const agentPanelAbove = (src: string): string | null => {
   const marker = "/*agent-panel-above*/";
   if (src.includes(marker)) return src;
 
@@ -38,7 +37,7 @@ export const agentPanelAbove = (src) => {
   );
   const s = src.match(stack);
   if (!s) throw new Error("agentPanelAbove: prompt stack anchor not found");
-  const flag = src.match(new RegExp(`const ${s[2].replace(/\$/g, "\\$")}=!(${id})&&${id}[,;]`))?.[1];
+  const flag = src.match(new RegExp(`const ${esc(s[2] as string)}=!(${id})&&${id}[,;]`))?.[1];
   if (!flag) throw new Error("agentPanelAbove: editor flag anchor not found");
 
   // `GF=Le(Yn.drawn,kne),Kq=Le(Yn,kne)`: Kq is whether the suggestion menu
@@ -59,7 +58,7 @@ export const agentPanelAbove = (src) => {
 
   const el = `${jsx}(${box},{ref:${ref},flexDirection:"column",flexShrink:0,children:${jsx}(${panel},{showWorkflows:${mode}==="prompt"&&!${exit}.show&&!${pasting},collapsed:${menu}})})`;
   return src
-    .replace(footer, (m) => `${m.slice(0, -(zl.length + 3))}null]})`)
+    .replace(footer, (m) => `${m.slice(0, -((zl as string).length + 3))}null]})`)
     .replace(stack, (_, head, wx, mid, kge, tail) => `${head}${marker}!${flag}&&${el},${wx}${mid}${flag}&&${el},${kge}${tail}`)
     .replace(memo, (_, cache, rest) => `if(${cache}.$menu!==(${cache}.$menu=${menu})||${cache}[${rest}`)
     .replace(gap, (_, a, b) => `${a}0${b}`);
@@ -69,7 +68,7 @@ export const agentPanelAbove = (src) => {
 // row ("○ 3 agents · 1 workflow"), so the menu and the panel don't stack into
 // one long list. The full panel comes back when the menu closes. Runs after
 // agentPanelAbove, which passes the `collapsed` prop.
-export const agentPanelCollapse = (src) => {
+export const agentPanelCollapse = (src: string): string | null => {
   const marker = "/*agent-panel-collapse*/";
   if (src.includes(marker)) return src;
 
@@ -78,7 +77,7 @@ export const agentPanelCollapse = (src) => {
   if (!head) return null;
   const props = head[1];
   const body = src.slice(head.index);
-  const need = (re, what) => {
+  const need = (re: RegExp, what: string) => {
     const m = body.match(re);
     if (!m) throw new Error(`agentPanelCollapse: ${what} anchor not found`);
     return m;
@@ -93,7 +92,7 @@ export const agentPanelCollapse = (src) => {
   );
   const [, od, jsxs, wrap, margin, gapRows, padRight, workflowRows] = tail;
   const rows = need(new RegExp(`if\\(${id}\\|\\|(${id})\\.length===0&&!${id}&&!${id}\\)\\{return null\\}`), "agent rows")[1];
-  const flows = need(new RegExp(`(?<![$\\w])${esc(workflowRows)}=(${id})\\.map\\(`), "workflow rows")[1];
+  const flows = need(new RegExp(`(?<![$\\w])${esc(workflowRows as string)}=(${id})\\.map\\(`), "workflow rows")[1];
   // Grouped idle agents: `if(Gp(yl)){return e(ICe,{count:yl.taskIds.length,...`.
   const [, isGroup, , groupRow] = need(
     new RegExp(`if\\((${id})\\((${id})\\)\\)\\{return ${id}\\((${id}),\\{count:\\2\\.taskIds\\.length`),
@@ -116,7 +115,7 @@ export const agentPanelCollapse = (src) => {
     `$cS=[$cA>0&&$cA+" "+${plural}($cA,"agent"),$cW>0&&$cW+" "+${plural}($cW,"workflow")].filter(Boolean).join(" \\xB7 ");` +
     `return $cS?${jsxs}(${wrap},{${margin}:${gapRows},backgroundColor:${SHADE},paddingLeft:${gutter},paddingRight:${padRight},children:[${jsxs}(${textComp},{dimColor:!0,wrap:"truncate",children:[${circle}," ",$cS]})]}):${od}})()`;
   const ret = `return ${od}}`;
-  const at = head.index + tail.index + tail[0].length - ret.length;
+  const at = (head.index as number) + (tail.index as number) + tail[0].length - ret.length;
   return `${src.slice(0, at)}${marker}return ${props}.collapsed?${summary}:${od}}${src.slice(at + ret.length)}`;
 };
 
@@ -124,7 +123,7 @@ export const agentPanelCollapse = (src) => {
 // edge. The panel's right padding moves from its wrapper onto each row so the
 // fill reaches the right edge. The "more below" row stays unfilled. Runs after
 // agentPanelCollapse, whose summary row carries the same fill.
-export const agentPanelShade = (src) => {
+export const agentPanelShade = (src: string): string | null => {
   const marker = "/*agent-panel-shade*/";
   if (src.includes(marker)) return src;
 
@@ -134,17 +133,17 @@ export const agentPanelShade = (src) => {
   );
   const w = src.match(wrap);
   if (!w) return null;
-  const [, head, pad, main, rows, more, flows] = w;
+  const [, head, pad, main, rows, more, flows] = w as unknown as [string, string, string, string, string, string, string];
   // `bl=Eo.length>p9&&e(g,{height:1,children:e(sp,{direction:"below",...`
-  const box = src.match(new RegExp(`(?<![$\\w])${esc(more)}=${id}\\.length>${id}&&(${id})\\((${id}),\\{height:1,children:`));
+  const box = src.match(new RegExp(`(?<![$\\w])${esc(more as string)}=${id}\\.length>${id}&&(${id})\\((${id}),\\{height:1,children:`));
   if (!box) throw new Error("agentPanelShade: more-below row anchor not found");
   const [, jsx, boxComp] = box;
 
   // The list wrapper keys its children, so each filled row keeps its row's key.
-  const plain = (el) => `${el}&&${jsx}(${boxComp},{paddingRight:${pad},children:${el}})`;
-  const fill = (list) =>
+  const plain = (el: string) => `${el}&&${jsx}(${boxComp},{paddingRight:${pad},children:${el}})`;
+  const fill = (list: string) =>
     `${list}.map(($r)=>${jsx}(${boxComp},{backgroundColor:${SHADE},paddingRight:${pad},children:$r},$r.key))`;
-  const filled = (el) => `${el}&&${jsx}(${boxComp},{backgroundColor:${SHADE},paddingRight:${pad},children:${el}})`;
+  const filled = (el: string) => `${el}&&${jsx}(${boxComp},{backgroundColor:${SHADE},paddingRight:${pad},children:${el}})`;
   return src.replace(wrap, `${head},children:[${marker}${filled(main)},${fill(rows)},${plain(more)},${fill(flows)}]})`);
 };
 
@@ -153,15 +152,15 @@ export const agentPanelShade = (src) => {
 // shrinks to nothing when no row has a label, and "↓ 44.1k tokens" becomes "44.1k".
 // The row keeps its task description instead of switching to the latest tool
 // call's description ("Sleeping 90 seconds via perl").
-export const agentRowsMinimal = (src) => {
+export const agentRowsMinimal = (src: string): string | null => {
   const marker = "/*agent-rows-minimal*/";
   if (src.includes(marker)) return src;
-  const strip = (call) => `(($s)=>$s==="general-purpose"?"":$s)(${call})`;
+  const strip = (call: string) => `(($s)=>$s==="general-purpose"?"":$s)(${call})`;
 
   // Row label: `children:[z??E9(L),gt&&e(n,{dimColor:!0,children:gt})]`.
   const label = new RegExp(`(children:\\[${id}\\?\\?)(${id}\\(${id}\\))(,(${id})&&${id}\\(${id},\\{dimColor:!0,children:\\4\\}\\)\\])`);
   if (!label.test(src)) return null;
-  const need = (re, what) => {
+  const need = (re: RegExp, what: string) => {
     if (!re.test(src)) throw new Error(`agentRowsMinimal: ${what} anchor not found`);
     return re;
   };
@@ -184,7 +183,7 @@ export const agentRowsMinimal = (src) => {
     "row summary",
   );
 
-  return src
+return src
     .replace(label, (_, a, call, b) => `${a}${marker}${strip(call)}${b}`)
     .replace(width, (_, a, _map, _row, call) => `${a}${strip(call)})`)
     .replace(floor, "Math.min(28,Math.max(0,")

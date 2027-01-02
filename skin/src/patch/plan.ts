@@ -1,12 +1,8 @@
-// What `apply` and `check` run: claude-skin's own patches, then the legacy patches
-// that no native feature has replaced yet, then the runtime for the slots.
-import { pathToFileURL } from "node:url";
-import type { Paths } from "../paths.ts";
+// What an apply and `check` run: every patch, then the runtime for the slots.
 import type { Feature, Finish } from "../types.ts";
 import { hasRuntime, renderRuntime } from "../runtime/render.ts";
-import { features as native } from "./index.ts";
+import { features } from "./index.ts";
 import { beforeExport } from "./inject.ts";
-import { features as legacy } from "./legacy/features.ts";
 
 export type PatchPlan = { patchModules: string[]; features: Feature[]; finish: Finish };
 
@@ -25,15 +21,8 @@ export const injectRuntime: Finish = (changed, applied) => {
   return out;
 };
 
-export function patchPlan(paths: Paths): PatchPlan {
-  // A native feature takes over the legacy feature of the same name. That one
-  // stays as its fallback, so a native anchor that breaks does not cost the look.
-  const names = new Set(native.map((f) => f.name));
-  const fallback = (f: Feature): Feature => (names.has(f.name) ? { ...f, name: `${f.name} (legacy)`, unless: f.name } : f);
-  return {
-    // Native first: its anchors are the stock shapes, before any legacy rewrite.
-    patchModules: [new URL("./index.ts", import.meta.url).href, pathToFileURL(paths.legacyIndex).href],
-    features: [...native, ...legacy.map(fallback)],
-    finish: injectRuntime,
-  };
-}
+export const patchPlan: PatchPlan = {
+  patchModules: [new URL("./index.ts", import.meta.url).href],
+  features,
+  finish: injectRuntime,
+};

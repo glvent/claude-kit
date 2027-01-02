@@ -158,24 +158,6 @@ describe("rewriteAll", () => {
     expect([...r.changed.keys()]).toEqual(["m2.js"]);
   });
 
-  it("runs a fallback only when the feature it stands in for is skipped", async () => {
-    const fallback: Feature = { ...f("new (legacy)", ["addA"]), unless: "new" };
-    const works = await run(set("A_TODO B_TODO"), "missing", [f("new", ["addB"]), fallback, f("m", ["missing"])]);
-    expect(works.features.map((x) => [x.name, x.status])).toEqual([
-      ["new", "applied"],
-      ["m", "skipped"],
-    ]);
-    expect(works.changed.get("m0.js")).toBe("A_TODO B_DONE");
-
-    const broken = await run(set("A_TODO B_TODO"), "missing", [f("new", ["missing"]), fallback, f("b", ["addB"])]);
-    expect(broken.features.map((x) => [x.name, x.status])).toEqual([
-      ["new", "skipped"],
-      ["new (legacy)", "applied"],
-      ["b", "applied"],
-    ]);
-    expect(broken.changed.get("m0.js")).toBe("A_DONE B_DONE");
-  });
-
   it("hands the rewritten modules and the applied features to finish, and gates its result", async () => {
     const seen: string[][] = [];
     const finish: Finish = (changed, applied) => {

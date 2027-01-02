@@ -3,9 +3,7 @@
 // slot gives the stock value back.
 import type { Feature } from "../../types.ts";
 import { one } from "../inject.ts";
-import { id } from "../rewrite.ts";
-
-const re = (source: string, flags = ""): RegExp => new RegExp(source.replaceAll("ID", id), flags);
+import { re } from "../rewrite.ts";
 
 /**
  * `gate` slot `footer.artifacts`: whether the footer has artifacts to show.

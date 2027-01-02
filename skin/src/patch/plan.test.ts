@@ -1,9 +1,5 @@
-import { pathToFileURL } from "node:url";
 import { describe, expect, it } from "vitest";
 import type { Feature } from "../types.ts";
-import { resolvePaths } from "../paths.ts";
-import { features as legacy } from "./legacy/features.ts";
-import { features as native } from "./index.ts";
 import { injectRuntime, patchPlan } from "./plan.ts";
 
 const feat = (over: Partial<Feature>): Feature => ({ name: "f", patches: [], ...over });
@@ -46,39 +42,8 @@ describe("injectRuntime", () => {
 });
 
 describe("patchPlan", () => {
-  const paths = resolvePaths({ CLAUDE_SKIN_TWEAKCC_DIR: "/nonexistent/tweakcc", CLAUDE_SKIN_BINARY: "/nonexistent/claude", CLAUDE_SKIN_HOME: "/nonexistent/home" });
-  const plan = patchPlan(paths);
-
-  it("lists native then legacy patch modules", () => {
-    expect(plan.patchModules).toEqual([
-      new URL("./index.ts", new URL("./plan.ts", import.meta.url)).href,
-      pathToFileURL(paths.legacyIndex).href,
-    ]);
-  });
-
-  it("puts native features first", () => {
-    expect(plan.features.slice(0, native.length)).toEqual(native);
-  });
-
-  it("renames the legacy header as a fallback of the native one", () => {
-    const old = legacy.find((f) => f.name === "header") as Feature;
-    const fb = plan.features.find((f) => f.name === "header (legacy)");
-    expect(native.some((f) => f.name === "header")).toBe(true);
-    expect(fb).toEqual({ ...old, name: "header (legacy)", unless: "header" });
-    expect(fb?.patches).toEqual(old.patches);
-  });
-
-  it("leaves other legacy features unchanged", () => {
-    const nativeNames = new Set(native.map((f) => f.name));
-    for (const f of legacy.filter((l) => !nativeNames.has(l.name))) expect(plan.features).toContainEqual(f);
-  });
-
   it("has no two features with one name", () => {
-    const names = plan.features.map((f) => f.name);
+    const names = patchPlan.features.map((f) => f.name);
     expect(new Set(names).size).toBe(names.length);
-  });
-
-  it("finishes with injectRuntime", () => {
-    expect(plan.finish).toBe(injectRuntime);
   });
 });

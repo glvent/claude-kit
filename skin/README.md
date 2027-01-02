@@ -1,15 +1,25 @@
-# Integrated Claude Code skin
+# Claude Code skin
 
-This directory contains tweakcc's UI hooks, React components and private build tools. See [the fork guide](../FORK.md) for installation, settings, rollback and upstream merges. Use `tweakcc skin --help` for all commands.
+The look of Claude Code: UI hooks, React components and the tools to build and check them. See [the fork guide](../FORK.md) for installing, settings and upstream merges.
 
-The skin patches the same in-memory native graph as tweakcc. Slots expose places where the startup bundle can replace a component (`fill`), modify props (`props`), change a value (`value`), or control visibility (`gate`). The runtime returns the previous value when a slot has no handler. A feature requires all its slots and host bindings. Headless launches can omit terminal bindings, so use `tweakcc skin doctor` and an interactive session when diagnosing the look.
+On 2.1.337 the skin patches the binary with slots. A slot is a place where the bundle can replace a component (`fill`), modify props (`props`), change a value (`value`) or control visibility (`gate`). Without a handler, a slot draws stock. On 2.1.357 [a plugin](docs/plugin.md) draws the same features.
+
+| Folder | Contents |
+| --- | --- |
+| `claude-skin.config.ts` | The features that are on, in order |
+| `src/tokens` | Colors and glyphs |
+| `src/components`, `src/features` | What the skin draws, and where |
+| `src/patch` | Changes to the binary: `slots`, `host` bindings, and `rewrites` that need no slot |
+| `src/runtime`, `src/host` | What the patched binary loads, and its React |
+| `src/install`, `src/integrate.ts` | Staging, checks and the swap |
+| `plugin`, `src/plugin` | The 2.1.357 plugin, and its build and launcher |
+| `src/commands`, `src/cli.ts` | The `tweakcc skin` commands |
+| `src/snap` | Screen captures and their references |
+| `src/sync` | Token export to tweakcc and the status line |
 
 ## Add a visual feature
 
-1. Run `tweakcc skin new slot promptRow --anchor 'case"codespan":{let'` if the necessary slot does not exist. Use a unique anchor from stock Claude Code.
-2. Replace changing minified identifiers with `ID` patterns and name each new slot.
-3. Use `tweakcc skin new feature promptRow` and, if needed, `tweakcc skin new component PromptRow`. Register the feature in `claude-skin.config.ts`.
-4. Use tokens from `src/tokens` and preview with `tweakcc skin preview PromptRow`.
-5. Run `mise run ci` here and `tweakcc skin check` before installing changed hooks. Existing-slot edits only need a bundle rebuild.
-
-Native features take precedence over same-named legacy patches. Legacy definitions remain available to the engine as fallbacks. Full installs default to strict verification. The runtime bundle can also be rebuilt independently using `tweakcc skin build`.
+1. If no slot fits, run `tweakcc skin new slot promptRow --anchor 'case"codespan":{let'` with a unique piece of stock code. Replace minified names with `ID` patterns and name each slot.
+2. Run `tweakcc skin new feature promptRow` and, if needed, `tweakcc skin new component PromptRow`. Add the feature to `claude-skin.config.ts`.
+3. Use tokens from `src/tokens`, and look at the result with `tweakcc skin preview PromptRow`.
+4. Run `mise run ci`, and `tweakcc skin check` if a slot changed. Otherwise a bundle rebuild is enough.

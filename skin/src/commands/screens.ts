@@ -61,7 +61,7 @@ function isolate(paths: Paths, root: string): Paths {
   const home = path.join(tweakcc, "claude-skin");
   fs.mkdirSync(path.join(tweakcc, "flow-icons"), { recursive: true });
   fs.mkdirSync(home, { recursive: true });
-  fs.copyFileSync(path.join(paths.legacyDir, "flow-map.json"), path.join(tweakcc, "flow-icons/map.json"));
+  fs.copyFileSync(path.join(paths.repo, "src/snap/flow-map.json"), path.join(tweakcc, "flow-icons/map.json"));
   const tweakccConfig = path.join(tweakcc, "config.json");
   fs.writeFileSync(tweakccConfig, JSON.stringify(config()));
   return { ...paths, tweakcc, home, tweakccConfig, bundle: path.join(home, "bundle.cjs") };
