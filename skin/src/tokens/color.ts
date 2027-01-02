@@ -1,5 +1,7 @@
 // Roles point at theme keys, so a look follows the active theme.
-// `fixed` is the flagged exception: a literal that no theme key covers.
+// `fixed` is the flagged exception: a palette color that no theme key covers.
+import { palette } from "./palette.ts";
+
 export const fixedColors: string[] = [];
 
 export const key = (name: string): string => name;
@@ -10,7 +12,7 @@ export const fixed = (literal: string): string => {
 };
 
 /** Backgrounds of terminals that differ from the default, by TERM_PROGRAM. */
-const terminalBackgrounds: Record<string, string> = { zed: "#202020" };
+const terminalBackgrounds: Record<string, string> = { zed: palette.grey500 };
 
 export const color = {
   title: key("claude"),
@@ -29,28 +31,28 @@ export const color = {
   promptBackground: key("userMessageBackground"),
   promptBackgroundHover: key("userMessageBackgroundHover"),
   // A hovered row of the agents list: between the prompt bar and the section's own background.
-  agentRowHover: fixed("#282828"),
+  agentRowHover: fixed(palette.grey400),
   // The input's chevron and cursor, and the chevron of a sent prompt.
-  promptChevron: fixed("#f0a84a"),
-  promptCursor: fixed("#f0a84a"),
-  sentPromptChevron: fixed("#f0a84a"),
+  promptChevron: fixed(palette.amber),
+  promptCursor: fixed(palette.amber),
+  sentPromptChevron: fixed(palette.amber),
   // The text of a sent slash command row, around its gold name.
   sentPromptText: key("text"),
   // Highlights inside the input text.
-  commandName: fixed("#ff9e64"),
-  fileMention: fixed("#7aa2f7"),
-  url: fixed("#7dcfff"),
+  commandName: fixed(palette.orange),
+  fileMention: fixed(palette.blue),
+  url: fixed(palette.sky),
   // Three neutral levels for a reply's text, brightest first: the answer
   // line, bold text and headings; the rest of the prose; italic text,
   // blockquotes and asides in parentheses. Body and dim lean warm, toward
   // the theme's own text, and bright stays white so it stands out.
-  textBright: fixed("#ffffff"),
-  textBody: fixed("#bdbbb4"),
-  textDim: fixed("#807e78"),
+  textBright: fixed(palette.white),
+  textBody: fixed(palette.warm200),
+  textDim: fixed(palette.warm400),
   // The dot that opens a reply.
-  replyBullet: fixed("#505050"),
+  replyBullet: fixed(palette.grey200),
   // The "-" before an unordered list item in a reply.
-  listMarker: fixed("#505050"),
+  listMarker: fixed(palette.grey200),
   // The stripe on a /resume row.
   resumeStripe: key("composerSidebarBackground"),
   // The keyboard-focused model in the model picker.
@@ -64,30 +66,30 @@ export const color = {
   // attributes; regular expressions; markup tag names and removed lines;
   // comments, drawn italic too; text set back to plain, such as a template
   // string's ${...}. Unscoped code keeps the terminal's own color.
-  codeKeyword: fixed("#bb9af7"),
-  codeString: fixed("#9ece6a"),
-  codeNumber: fixed("#ff9e64"),
-  codeFunction: fixed("#7aa2f7"),
-  codeType: fixed("#2ac3de"),
-  codeBuiltin: fixed("#7dcfff"),
-  codeProperty: fixed("#73daca"),
-  codeRegexp: fixed("#b4f9f8"),
-  codeTag: fixed("#f7768e"),
-  codeComment: fixed("#807e78"),
-  codePlain: fixed("#e6e4de"),
+  codeKeyword: fixed(palette.purple),
+  codeString: fixed(palette.green),
+  codeNumber: fixed(palette.orange),
+  codeFunction: fixed(palette.blue),
+  codeType: fixed(palette.cyan),
+  codeBuiltin: fixed(palette.sky),
+  codeProperty: fixed(palette.teal),
+  codeRegexp: fixed(palette.mint),
+  codeTag: fixed(palette.pink),
+  codeComment: fixed(palette.warm400),
+  codePlain: fixed(palette.warm100),
   // A code block's language name above its code, and its line numbers.
-  codeLabel: fixed("#807e78"),
-  codeLineNumber: fixed("#6e6c66"),
+  codeLabel: fixed(palette.warm400),
+  codeLineNumber: fixed(palette.warm500),
   // Inline code by kind: a shell command, a flag such as --cols. A function
   // call, a type and a constant take the code block's function, type and
   // number colors. Any other span keeps stock's color.
-  inlineCommand: fixed("#9ece6a"),
-  inlineFlag: fixed("#e0af68"),
+  inlineCommand: fixed(palette.green),
+  inlineFlag: fixed(palette.gold),
   // The prompt bar's "!" icon in shell mode: stock's shell-mode accent.
   shellMode: key("bashBorder"),
   // The terminal's own background, which no theme names; fades blend toward it.
   // Ghostty draws #161616; Zed's terminal draws its theme's #202020.
-  terminalBackground: fixed(terminalBackgrounds[process.env.TERM_PROGRAM?.toLowerCase() ?? ""] ?? "#161616"),
+  terminalBackground: fixed(terminalBackgrounds[process.env.TERM_PROGRAM?.toLowerCase() ?? ""] ?? palette.grey700),
   // Fold lines and fold hints (tool runs, sent prompts, code blocks): a dim
   // run at rest, a dim run under the pointer, and the hint's words.
   foldDim: key("inactive"),
@@ -97,22 +99,22 @@ export const color = {
   // the rail, a row's icon, a finished row's label, the label of a failed or
   // live row and of any row under the pointer, the number and unit of a row's
   // outcome, and a live call's mark, branch and words.
-  toolArrow: fixed("#a3a19a"),
-  toolCount: fixed("#ffffff"),
-  toolRail: fixed("#50504d"),
-  toolIcon: fixed("#807e78"),
-  toolLabel: fixed("#bdbbb4"),
-  toolLabelLit: fixed("#ffffff"),
-  toolNumber: fixed("#a3a19a"),
-  toolUnit: fixed("#807e78"),
-  toolRunning: fixed("#f0a84a"),
+  toolArrow: fixed(palette.warm300),
+  toolCount: fixed(palette.white),
+  toolRail: fixed(palette.warm600),
+  toolIcon: fixed(palette.warm400),
+  toolLabel: fixed(palette.warm200),
+  toolLabelLit: fixed(palette.white),
+  toolNumber: fixed(palette.warm300),
+  toolUnit: fixed(palette.warm400),
+  toolRunning: fixed(palette.amber),
   // A failed tool call, and an edit's added and removed line counts.
   toolError: key("error"),
   statAdded: key("success"),
   statRemoved: key("error"),
   // An image thumbnail's border, then under the pointer.
   thumbBorder: key("subtle"),
-  thumbBorderHover: fixed("#ffffff"),
+  thumbBorderHover: fixed(palette.white),
   // The open image's dialog: its title, its size and the close mark.
   viewerTitle: key("text"),
   viewerHint: key("subtle"),
@@ -120,14 +122,14 @@ export const color = {
   // The screen behind the dialog darkens toward the scrim and keeps a share
   // of its own color; text in the default color turns scrim text. The
   // dialog's fill is the scrim too, so it has no edge.
-  viewerScrim: fixed("#0a0a0a"),
-  viewerScrimText: fixed("#4a4a4a"),
+  viewerScrim: fixed(palette.grey800),
+  viewerScrimText: fixed(palette.grey300),
   // Text in the default color, as the blurred picture of the screen behind
   // the dialog draws it before it darkens toward the scrim.
-  viewerBlurText: fixed("#c8c8c8"),
+  viewerBlurText: fixed(palette.grey100),
   // The text of a color drawn on its own color: dark on light colors, light on dark ones.
-  swatchDark: fixed("#181818"),
-  swatchLight: fixed("#ffffff"),
+  swatchDark: fixed(palette.grey600),
+  swatchLight: fixed(palette.white),
   // The effort border and effort hints.
   effortLow: key("cyan_FOR_SUBAGENTS_ONLY"),
   effortMedium: key("blue_FOR_SUBAGENTS_ONLY"),
@@ -135,11 +137,11 @@ export const color = {
   effortXhigh: key("pink_FOR_SUBAGENTS_ONLY"),
   effortMax: key("red_FOR_SUBAGENTS_ONLY"),
   // The status line's usage heat and test result.
-  heatLow: fixed("#8ccf7e"),
-  heatMid: fixed("#e0c27a"),
-  heatHigh: fixed("#f2716a"),
-  testsPass: fixed("#8ccf7e"),
-  testsFail: fixed("#f2716a"),
+  heatLow: fixed(palette.leaf),
+  heatMid: fixed(palette.straw),
+  heatHigh: fixed(palette.coral),
+  testsPass: fixed(palette.leaf),
+  testsFail: fixed(palette.coral),
 };
 
 export type Rgb = [number, number, number];

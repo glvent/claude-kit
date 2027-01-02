@@ -1,5 +1,7 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { color, isLiteral, parseColor, resolveColor } from "./color.ts";
+import { palette } from "./palette.ts";
 
 describe("parseColor", () => {
   it("reads hex in any case", () => {
@@ -42,5 +44,16 @@ describe("color roles", () => {
     expect(color.promptChevron).toBe("#f0a84a");
     expect(color.terminalBackground).toBe(process.env.TERM_PROGRAM === "zed" ? "#202020" : "#161616");
     expect(color.effortXhigh).toBe("pink_FOR_SUBAGENTS_ONLY");
+  });
+  it("takes every fixed color from the palette", () => {
+    const source = readFileSync(new URL("./color.ts", import.meta.url), "utf8");
+    expect(source).not.toMatch(/["'`]#[0-9a-f]{3,8}["'`]/i);
+  });
+});
+
+describe("palette", () => {
+  it("names each color once", () => {
+    const values = Object.values(palette);
+    expect(new Set(values).size).toBe(values.length);
   });
 });
