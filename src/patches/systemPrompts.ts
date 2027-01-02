@@ -126,6 +126,49 @@ const escapeUnescapedChar = (str: string, char: string): string => {
   return result;
 };
 
+const INDEX_WINDOW = 12;
+
+/**
+ * Finds, in one pass over every source, which sources may contain each literal,
+ * by a rolling hash of the literal's first INDEX_WINDOW characters. Searching
+ * thousands of modules once per prompt is slow. A hash can collide, so callers
+ * still have to check; literals too short to index are absent from the result.
+ */
+const indexLiterals = (
+  sources: string[],
+  literals: string[]
+): Map<string, Set<number>> => {
+  const result = new Map<string, Set<number>>();
+  const byHash = new Map<number, Set<number>>();
+  // Cheap check that rejects nearly every position before the map lookup
+  const seen = new Uint8Array(1 << 16);
+  for (const literal of literals) {
+    if (literal.length < INDEX_WINDOW) continue;
+    let hash = 0;
+    for (let i = 0; i < INDEX_WINDOW; i++)
+      hash = (Math.imul(hash, 31) + literal.charCodeAt(i)) | 0;
+    const found = byHash.get(hash) ?? new Set<number>();
+    byHash.set(hash, found);
+    seen[hash >>> 16] = 1;
+    result.set(literal, found);
+  }
+
+  let dropFactor = 1;
+  for (let i = 0; i < INDEX_WINDOW; i++) dropFactor = Math.imul(dropFactor, 31);
+  sources.forEach((source, index) => {
+    let hash = 0;
+    for (let i = 0; i < source.length; i++) {
+      hash = (Math.imul(hash, 31) + source.charCodeAt(i)) | 0;
+      if (i >= INDEX_WINDOW)
+        hash =
+          (hash - Math.imul(source.charCodeAt(i - INDEX_WINDOW), dropFactor)) |
+          0;
+      if (seen[hash >>> 16]) byHash.get(hash)?.add(index);
+    }
+  });
+  return result;
+};
+
 /**
  * Apply system prompt customizations to cli.js content
  * @param input - The current content of cli.js, or every JavaScript module of
@@ -171,6 +214,13 @@ export const applySystemPrompts = async (
   const systemPrompts = await loadSystemPromptsWithRegex(version, buildTime);
   debug(`Loaded ${systemPrompts.length} system prompts with regexes`);
 
+  const literalSources = indexLiterals(
+    lowerContents,
+    systemPrompts.map(({ pieces }) => longestLiteral(pieces).toLowerCase())
+  );
+  // Sources changed since they were indexed
+  const edited = new Set<number>();
+
   // Track per-prompt results
   const results: PatchResult[] = [];
   const dataVersion = getPromptDataVersion();
@@ -214,7 +264,9 @@ export const applySystemPrompts = async (
     try {
       pattern = new RegExp(regex, 'gsi');
       const literal = longestLiteral(pieces).toLowerCase();
+      const candidates = literalSources.get(literal);
       contents.forEach((source, index) => {
+        if (candidates && !candidates.has(index) && !edited.has(index)) return;
         if (!lowerContents[index].includes(literal)) return;
         const matches = [...source.matchAll(pattern)];
         if (matches.length > 0) found.push({ index, matches });
@@ -419,8 +471,10 @@ export const applySystemPrompts = async (
           pattern,
           () => replacements[f][replacementIndex++]
         );
-        if (contents[index] !== oldContents[f])
+        if (contents[index] !== oldContents[f]) {
           lowerContents[index] = contents[index].toLowerCase();
+          edited.add(index);
+        }
       });
 
       // Store the hash of the applied prompt content

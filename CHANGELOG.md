@@ -24,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Remove the background color from the sticky header (local) - @glvent
 - Load Ink only for interactive screens, so commands start faster (local) - @glvent
 - Skip modules that cannot contain a system prompt, so `--apply` finishes sooner (local) - @glvent
+- Find the modules for every system prompt in one pass (local) - @glvent
 
 ## [v4.5.0](https://github.com/Piebald-AI/tweakcc/releases/tag/v4.5.0) - 2026-12-01
 
