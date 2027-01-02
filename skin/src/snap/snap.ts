@@ -8,7 +8,10 @@ const { Terminal } = xterm;
 type Term = TerminalType;
 import { versionOf } from "../install/swap.ts";
 import { prepare } from "./env.ts";
-import { decodeKeys, frameOf } from "./frame.ts";
+import { clickOn, decodeKeys, frameOf } from "./frame.ts";
+
+/** A left click on the first place this text is on screen. */
+export type Click = { click: string };
 
 export type SnapOptions = {
   binary: string;
@@ -22,7 +25,11 @@ export type SnapOptions = {
   /** Wait for this text on screen before the first settle. */
   until?: string;
   /** Each is sent once the screen has settled, then it settles again. */
-  keys?: string[];
+  keys?: (string | Click)[];
+  /** Watch this long at the end and keep the plainest frame: a sweeping title, between sweeps. */
+  restMs?: number;
+  /** Added to the child's environment, over the defaults. */
+  env?: Record<string, string>;
   /** Merged over the default settings.json. */
   settings?: Record<string, unknown>;
   /** A directory copied into the config dir before launch. */
@@ -120,10 +127,16 @@ export async function snap(opts: SnapOptions): Promise<SnapResult> {
     await settle();
     for (const k of opts.keys ?? []) {
       if (exited) break;
-      child.write(decodeKeys(k));
+      child.write(typeof k === "string" ? decodeKeys(k) : clickOn(term, k.click));
       await settle();
     }
-    const { text: lines, runs } = frameOf(term);
+    let frame = frameOf(term);
+    const size = (f: typeof frame) => f.runs.reduce((n, row) => n + row.length, 0);
+    for (const end = Date.now() + (opts.restMs ?? 0); !exited && Date.now() < end; await sleep(25)) {
+      const next = frameOf(term);
+      if (size(next) < size(frame)) frame = next;
+    }
+    const { text: lines, runs } = frame;
 
     // Leave the way a user would: a kill skips the app's exit hook, and the
     // next start then counts it as a failed fullscreen boot.

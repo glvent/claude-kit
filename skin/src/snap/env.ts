@@ -11,7 +11,7 @@ export type Prepared = { root: string; cwd: string; env: Record<string, string> 
  * Builds a throwaway config and an environment from scratch. The child must
  * not inherit the parent's CLAUDE_* variables: they point it at the real config.
  */
-export function prepare(opts: Pick<SnapOptions, "settings" | "seed" | "cwd">, version: string): Prepared {
+export function prepare(opts: Pick<SnapOptions, "settings" | "seed" | "cwd" | "env">, version: string): Prepared {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "claude-skin-snap-"));
   const cfg = path.join(root, "cfg");
   const xdg = path.join(root, "xdg");
@@ -47,7 +47,7 @@ export function prepare(opts: Pick<SnapOptions, "settings" | "seed" | "cwd">, ve
     ),
   );
   // The seed goes last so it can override the defaults above.
-  if (opts.seed) fs.cpSync(opts.seed, cfg, { recursive: true });
+  if (opts.seed) fs.cpSync(opts.seed, cfg, { recursive: true, preserveTimestamps: true });
 
   const env: Record<string, string> = {};
   // CLAUDE_SKIN and CLAUDE_SKIN_HOME are read by the runtime inside the binary: the kill switch and the bundle dir.
@@ -67,6 +67,7 @@ export function prepare(opts: Pick<SnapOptions, "settings" | "seed" | "cwd">, ve
     DISABLE_INSTALLATION_CHECKS: "1",
     DISABLE_AUTOUPDATER: "1",
     CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1",
+    ...opts.env,
   });
   return { root, cwd, env };
 }

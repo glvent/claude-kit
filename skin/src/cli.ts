@@ -1,5 +1,6 @@
 import type { Paths } from "./paths.ts";
 import type { SnapFlags } from "./commands/snap.ts";
+import type { ScreensFlags } from "./commands/screens.ts";
 import type { PreviewFlags } from "./commands/preview.ts";
 import type { NewKind } from "./commands/new.ts";
 
@@ -15,6 +16,7 @@ export type Commands = {
   restore(paths: Paths, opts: { log: Log }): Promise<number>;
   sync(paths: Paths, opts: { dryRun: boolean; log: Log }): Promise<number>;
   snap(paths: Paths, flags: SnapFlags, log: Log): Promise<number>;
+  screens(paths: Paths, flags: ScreensFlags, log: Log): Promise<number>;
   doctor(paths: Paths, opts: { log: Log }): Promise<number>;
   scaffold(paths: Paths, opts: { kind: NewKind; name: string; anchor: string | null; log: Log }): Promise<number>;
   preview(paths: Paths, flags: PreviewFlags, log: Log): Promise<number>;
@@ -37,6 +39,10 @@ commands:
     --binary <path>  --cols <n>  --rows <n>  --keys <string> (repeatable)
     --until <text>  --wait <ms>  --settle <ms>  --settings <json>
     --seed <dir>  --cwd <dir>  --keep  --json  --out <file>
+  screens [scene...] [--update] [--sheet <file>] [--binary <path>]
+                                    compare each screen with its saved reference on both versions
+    --update                        save what was captured as the reference
+    --sheet <file>                  write the screens to one HTML page
   doctor                            report the runtime, bundle, last apply, literals and runtime log
   new <kind> <name> [--anchor <text>]
                                     scaffold a feature, component or slot group with its test;
@@ -90,7 +96,7 @@ export async function run(argv: string[], env: Env): Promise<number> {
   }
   try {
     const wantsHelp = rest.includes("--help") || rest.includes("-h");
-    if (wantsHelp && ["apply", "build", "up", "check", "restore", "snap", "sync", "doctor", "new", "preview"].includes(cmd)) {
+    if (wantsHelp && ["apply", "build", "up", "check", "restore", "snap", "screens", "sync", "doctor", "new", "preview"].includes(cmd)) {
       env.out(USAGE);
       return 0;
     }
@@ -147,6 +153,13 @@ export async function run(argv: string[], env: Env): Promise<number> {
         };
         return await env.commands.snap(env.paths(), flags, env.out);
       }
+      case "screens": {
+        const named = rest.findIndex((a) => a.startsWith("-"));
+        const names = named < 0 ? rest : rest.slice(0, named);
+        const f = parseFlags(rest.slice(names.length), { bool: ["--update"], value: ["--sheet", "--binary"] });
+        const flags: ScreensFlags = { scenes: names, binary: one(f, "--binary"), sheet: one(f, "--sheet"), update: f.has("--update") || undefined };
+        return await env.commands.screens(env.paths(), flags, env.out);
+      }
       case "doctor":
         parseFlags(rest, {});
         return await env.commands.doctor(env.paths(), { log: env.out });
@@ -200,6 +213,7 @@ export async function main(argv: string[]): Promise<number> {
       restore: lazy(() => import("./commands/restore.ts"), "restore"),
       sync: lazy(() => import("./commands/sync.ts"), "sync"),
       snap: lazy(() => import("./commands/snap.ts"), "snapCommand"),
+      screens: lazy(() => import("./commands/screens.ts"), "screens"),
       doctor: lazy(() => import("./commands/doctor.ts"), "doctor"),
       scaffold: lazy(() => import("./commands/new.ts"), "scaffold"),
       preview: lazy(() => import("./commands/preview.ts"), "preview"),

@@ -10,6 +10,20 @@ export function decodeKeys(s: string): string {
   );
 }
 
+/** The bytes of a left click on the first place `text` is on screen. */
+export function clickOn(term: Terminal, text: string): string {
+  const buf = term.buffer.active;
+  for (let y = 0; y < term.rows; y++) {
+    const line = buf.getLine(buf.baseY + y);
+    for (let x = 0; line && x < term.cols; x++) {
+      if (!line.translateToString(false, x).startsWith(text)) continue;
+      const at = `${x + 1};${y + 1}`;
+      return `\x1b[<0;${at}M\x1b[<0;${at}m`;
+    }
+  }
+  throw new Error(`nothing to click: ${text} is not on screen`);
+}
+
 type Cell = {
   getChars(): string;
   getWidth(): number;
