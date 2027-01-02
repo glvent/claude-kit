@@ -1452,6 +1452,20 @@ export const buildSearchRegexFromPieces = (
   return pattern;
 };
 
+/**
+ * The longest text that every match of buildSearchRegexFromPieces contains,
+ * ignoring ASCII case, or '' when there is none. Parts that the regex lets vary
+ * (version, build time, worker URL, newlines and non-ASCII) are left out.
+ */
+export const longestLiteral = (pieces: string[]): string => {
+  const varying = new RegExp(
+    `${HOOKS_WORKER_URL_PROPERTY}|<<CCVERSION>>|<<BUILD_TIME>>|[^\\x20-\\x7E]+`
+  );
+  return pieces
+    .flatMap(piece => piece.split(varying))
+    .reduce((best, part) => (part.length > best.length ? part : best), '');
+};
+
 const countPrecedingBackslashes = (content: string, pos: number): number => {
   let count = 0;
   let j = pos - 1;

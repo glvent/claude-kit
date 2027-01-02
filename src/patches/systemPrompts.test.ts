@@ -107,7 +107,7 @@ describe('systemPrompts.ts', () => {
           variables: ['MAX_TIMEOUT'],
           content: 'Timeout: ${MAX_TIMEOUT()} ms!',
         },
-        regex: 'Timeout: ([\\w$]+)\\(\\) ms',
+        regex: 'Timeout: \\$\\{([\\w$]+)\\(\\)\\} ms',
         getInterpolatedContent: (match: RegExpMatchArray) => {
           const capturedVar = match[1];
           return `Timeout: \${${capturedVar}()} ms!`;
@@ -119,7 +119,7 @@ describe('systemPrompts.ts', () => {
 
       setupMocks(mockPromptData);
 
-      const cliContent = 'Timeout: J$$() ms';
+      const cliContent = 'Timeout: ${J$$()} ms';
 
       const result = await applySystemPrompts(cliContent, '1.0.0', false);
 
@@ -133,7 +133,7 @@ describe('systemPrompts.ts', () => {
           variables: ['VAR1', 'VAR2'],
           content: 'Values: ${VAR1} and ${VAR2}!',
         },
-        regex: 'Values: ([\\w$]+) and ([\\w$]+)',
+        regex: 'Values: \\$\\{([\\w$]+)\\} and \\$\\{([\\w$]+)\\}',
         getInterpolatedContent: (match: RegExpMatchArray) => {
           const var1 = match[1];
           const var2 = match[2];
@@ -146,7 +146,7 @@ describe('systemPrompts.ts', () => {
 
       setupMocks(mockPromptData);
 
-      const cliContent = 'Values: A$$ and B$$';
+      const cliContent = 'Values: ${A$$} and ${B$$}';
 
       const result = await applySystemPrompts(cliContent, '1.0.0', false);
 
@@ -357,7 +357,7 @@ describe('systemPrompts.ts', () => {
         prompt: { content: 'text ${unclosed backtick' },
         regex: 'text \\$\\{unclosed backtick',
         getInterpolatedContent: () => 'text ${unclosed backtick',
-        pieces: ['text ORIGINAL'],
+        pieces: ['text ${unclosed'],
       });
 
       setupMocks(mockPromptData);
@@ -928,7 +928,7 @@ describe('systemPrompts.ts', () => {
           variables: ['MAX_TIMEOUT'],
           content: 'Timeout(patched): ${MAX_TIMEOUT()} ms',
         },
-        regex: 'Timeout: ([\\w$]+)\\(\\) ms',
+        regex: 'Timeout: \\$\\{([\\w$]+)\\(\\)\\} ms',
         getInterpolatedContent: (match: RegExpMatchArray) => {
           const capturedVar = match[1];
           return `Timeout(patched): \${${capturedVar}()} ms`;
@@ -941,7 +941,7 @@ describe('systemPrompts.ts', () => {
       setupMocks(mockPromptData);
 
       // The two code paths minify the same prompt's variable to different names.
-      const cliContent = 'full:Timeout: a() ms;compact:Timeout: b() ms;';
+      const cliContent = 'full:Timeout: ${a()} ms;compact:Timeout: ${b()} ms;';
 
       const result = await applySystemPrompts(cliContent, '1.0.0', false);
 
@@ -949,6 +949,29 @@ describe('systemPrompts.ts', () => {
         'full:Timeout(patched): ${a()} ms;compact:Timeout(patched): ${b()} ms;'
       );
     });
+  });
+
+  it('should find a prompt in text that an earlier prompt introduced', async () => {
+    const prompt = (id: string, from: string, to: string) =>
+      buildMockPromptData({
+        promptId: id,
+        prompt: { content: to },
+        regex: from,
+        getInterpolatedContent: () => to,
+        pieces: [from],
+      });
+    vi.mocked(promptSync.loadSystemPromptsWithRegex).mockResolvedValue([
+      prompt('first', 'Alpha text', 'Beta text'),
+      prompt('second', 'beta text', 'Gamma text'),
+    ]);
+
+    const result = await applySystemPrompts(
+      ['x:"ALPHA text"', 'y:"other"'],
+      '1.0.0',
+      false
+    );
+
+    expect(result.newContents).toEqual(['x:"Gamma text"', 'y:"other"']);
   });
 
   describe('backtick round-trip byte-identity (#869)', () => {

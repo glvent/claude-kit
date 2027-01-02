@@ -450,6 +450,19 @@ Content only.`;
     });
   });
 
+  describe('longestLiteral', () => {
+    it('leaves out everything the search regex lets vary', () => {
+      expect(
+        promptSync.longestLiteral([
+          'short — a\nlonger text ${',
+          '} v<<CCVERSION>> <<BUILD_TIME>>',
+          'HOOKS_WORKER_URL:"/a/very/long/path/to/worker.js",x',
+        ])
+      ).toBe('longer text ${');
+      expect(promptSync.longestLiteral(['—'])).toBe('');
+    });
+  });
+
   describe('extractUserCustomizations', () => {
     it('should extract what user put in place of minified identifiers', () => {
       const pieces = [

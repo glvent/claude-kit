@@ -9,6 +9,7 @@ import {
   interpolationReferences,
   getPromptDataVersion,
   isPromptEdited,
+  longestLiteral,
 } from '../systemPromptSync';
 import { setAppliedHash, computeMD5Hash } from '../systemPromptHashIndex';
 
@@ -146,6 +147,8 @@ export const applySystemPrompts = async (
   textSourceIndices: ReadonlySet<number> = new Set()
 ): Promise<SystemPromptsResult> => {
   const contents = typeof input === 'string' ? [input] : [...input];
+  // Lowercase copies, to rule out a source before running a slow regex on it
+  const lowerContents = contents.map(source => source.toLowerCase());
   const allSource = contents.length === 1 ? contents[0] : contents.join('\n');
 
   // Auto-detect if we should escape non-ASCII characters based on cli.js content
@@ -210,7 +213,9 @@ export const applySystemPrompts = async (
     const found: { index: number; matches: RegExpMatchArray[] }[] = [];
     try {
       pattern = new RegExp(regex, 'gsi');
+      const literal = longestLiteral(pieces).toLowerCase();
       contents.forEach((source, index) => {
+        if (!lowerContents[index].includes(literal)) return;
         const matches = [...source.matchAll(pattern)];
         if (matches.length > 0) found.push({ index, matches });
       });
@@ -414,6 +419,8 @@ export const applySystemPrompts = async (
           pattern,
           () => replacements[f][replacementIndex++]
         );
+        if (contents[index] !== oldContents[f])
+          lowerContents[index] = contents[index].toLowerCase();
       });
 
       // Store the hash of the applied prompt content
