@@ -101,7 +101,7 @@ export const color = {
   // outcome, and a live call's mark, branch and words.
   toolArrow: fixed(palette.warm300),
   toolCount: fixed(palette.white),
-  toolRail: fixed(palette.warm600),
+  toolRail: fixed(palette.grey200),
   toolIcon: fixed(palette.warm400),
   toolLabel: fixed(palette.warm200),
   toolLabelLit: fixed(palette.white),
@@ -130,6 +130,17 @@ export const color = {
   // The text of a color drawn on its own color: dark on light colors, light on dark ones.
   swatchDark: fixed(palette.grey600),
   swatchLight: fixed(palette.white),
+  // The plan to approve: its frame and the frame's title; a choice, then the
+  // chosen one's fill, text and icon; the icon of a chosen one that skips
+  // every permission check; and the hint under typed feedback.
+  planFrame: key("subtle"),
+  planTitle: key("permission"),
+  planChoice: key("inactive"),
+  planChoiceFill: key("userMessageBackground"),
+  planChoiceText: fixed(palette.white),
+  planChoiceIcon: fixed(palette.amber),
+  planChoiceDanger: key("error"),
+  planHint: key("inactive"),
   // The effort border and effort hints.
   effortLow: key("cyan_FOR_SUBAGENTS_ONLY"),
   effortMedium: key("blue_FOR_SUBAGENTS_ONLY"),
@@ -137,10 +148,10 @@ export const color = {
   effortXhigh: key("pink_FOR_SUBAGENTS_ONLY"),
   effortMax: key("red_FOR_SUBAGENTS_ONLY"),
   // The status line's usage heat and test result.
-  heatLow: fixed(palette.leaf),
-  heatMid: fixed(palette.straw),
+  heatLow: fixed(palette.green),
+  heatMid: fixed(palette.gold),
   heatHigh: fixed(palette.coral),
-  testsPass: fixed(palette.leaf),
+  testsPass: fixed(palette.green),
   testsFail: fixed(palette.coral),
 };
 

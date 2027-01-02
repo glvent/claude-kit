@@ -9,7 +9,6 @@ export const palette = {
   warm300: "#a3a19a",
   warm400: "#807e78",
   warm500: "#6e6c66",
-  warm600: "#50504d",
   // Neutrals with no hue.
   grey100: "#c8c8c8",
   grey200: "#505050",
@@ -22,9 +21,7 @@ export const palette = {
   amber: "#f0a84a",
   orange: "#ff9e64",
   gold: "#e0af68",
-  straw: "#e0c27a",
   green: "#9ece6a",
-  leaf: "#8ccf7e",
   teal: "#73daca",
   mint: "#b4f9f8",
   cyan: "#2ac3de",
