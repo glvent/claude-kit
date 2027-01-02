@@ -105,7 +105,7 @@ export async function diagnose(paths: Paths): Promise<Finding[]> {
 
   // Literal colors.
   const broken = scan(paths.repo);
-  if (broken.length === 0) add("ok", "literals", "no color or glyph literals in components or features");
+  if (broken.length === 0) add("ok", "literals", "no color or glyph literals in components, features or the plugin");
   for (const b of broken) add("warn", "literals", b);
   const fixed = [...new Set(fixedColors)];
   if (fixed.length) add("note", "tokens", `${fixed.length} fixed colors no theme key covers: ${fixed.join(", ")}`);

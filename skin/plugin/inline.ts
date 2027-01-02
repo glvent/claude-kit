@@ -1,6 +1,6 @@
 import type { ElementTable, RenderElement, TextProps } from "claude-code";
 import type { Token } from "marked";
-import { color, parseColor } from "../src/tokens/color.ts";
+import { color, css, parseColor } from "../src/tokens/color.ts";
 import { kindOf } from "../src/features/syntax.ts";
 import { colorOf, swatchInk } from "../src/features/swatch.ts";
 import { widthOf } from "../src/text/cells.ts";
@@ -61,7 +61,7 @@ export function inline(tokens: Token[], opts: PluginOptions, base: TextProps, le
     const swatch = enabled("colorSwatch") && whole.test(literal) && (code || !/^#\d{3,4}$/.test(literal)) && colorOf(literal);
     if (swatch) {
       add(" " + literal + " ", {
-        backgroundColor: "rgb(" + swatch.join(",") + ")",
+        backgroundColor: css(swatch),
         color: swatchInk(swatch, dark, light) === dark ? color.swatchDark : color.swatchLight,
       });
       return;

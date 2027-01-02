@@ -1,6 +1,7 @@
 import { fitImage } from "../src/features/tidy/images/png.ts";
 import type { ElementTable } from "claude-code";
 import { color } from "../src/tokens/color.ts";
+import { glyph } from "../src/tokens/glyph.ts";
 
 // In 2.1.357 a rendered text block uses its message UUID with the last
 // segment replaced by the block index. Never match by prompt text alone.
@@ -40,7 +41,7 @@ export function viewer({ Box, Text, Image }: ElementTable<"terminal">, picture: 
     flexDirection: "column",
     alignItems: "center",
     children: [
-      Text({ color: color.viewerHint, wrap: "truncate-middle", children: path + "  " + w + " × " + h }),
+      Text({ color: color.viewerHint, wrap: "truncate-middle", children: path + "  " + w + " " + glyph.times + " " + h }),
       Image({ source: { file: path, format: "png" }, ...size, alt: path.split("/").pop() || "PNG preview" }),
     ],
   });

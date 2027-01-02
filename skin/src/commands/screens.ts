@@ -15,7 +15,7 @@ import { scenes, sessions, type Scene } from "../snap/scenes.ts";
 import { seedSessions } from "../snap/session.ts";
 import { type Shot, sheet } from "../snap/sheet.ts";
 import { snap } from "../snap/snap.ts";
-import { color, parseColor } from "../tokens/color.ts";
+import { color, css, parseColor, type Rgb } from "../tokens/color.ts";
 import { build } from "./build.ts";
 
 export type ScreensFlags = { binary?: string; update?: boolean; sheet?: string; scenes: string[] };
@@ -32,21 +32,20 @@ const BRANCH = "main";
 
 /** tweakcc settings with the tokens' own colors, so personal settings never reach a reference. */
 function config() {
-  const rgb = (c: string) => `rgb(${parseColor(c)?.join(",")})`;
   const highlighter = (name: string, regex: string, token: string, styling: string[]) => ({
     name,
     regex,
     regexFlags: "g",
     format: "{MATCH}",
     styling,
-    foregroundColor: rgb(token),
+    foregroundColor: css(parseColor(token) as Rgb),
     backgroundColor: null,
     enabled: true,
   });
   return {
     settings: {
       misc: { autoClosePairs: true, hideStartupBanner: true, hideStartupClawd: true },
-      themes: [{ id: "dark", colors: { [color.codePanel]: "rgb(65,60,65)" } }],
+      themes: [{ id: "dark", colors: { [color.codePanel]: css([65, 60, 65]) } }],
       inputPatternHighlighters: [
         highlighter("Slash commands", "(?<=^|\\s)/[a-zA-Z][\\w:-]*(?![\\w:-]|\\.\\w|/)", color.commandName, ["bold"]),
         highlighter("File mentions", "(?<=^|\\s)@[\\w./~-]+", color.fileMention, []),

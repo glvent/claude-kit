@@ -91,4 +91,6 @@ export const glyph = {
   todoWaiting: "\u{10018a}", // circle
   // The close mark at the top right of the open image's dialog.
   viewerClose: "✕",
+  // Between an image's width and height.
+  times: "×",
 };

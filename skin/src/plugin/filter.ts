@@ -31,7 +31,7 @@ function channels(n: number) {
   return (n >> 16) + ";" + ((n >> 8) & 255) + ";" + (n & 255);
 }
 
-function rgb(n: number) {
+function sgr(n: number) {
   return "\x1b[0;38;2;" + channels(n) + "m";
 }
 
@@ -58,8 +58,8 @@ function pinnedChevron(term: Terminal, top: number) {
   const at = "\x1b[1;1H";
   const background = "\x1b[48;2;" + channels(bg) + "m";
   return {
-    hide: at + rgb(inactive) + background + glyph.prompt,
-    undo: at + rgb(first.getFgColor()) + background + "❯",
+    hide: at + sgr(inactive) + background + glyph.prompt,
+    undo: at + sgr(first.getFgColor()) + background + "❯",
   };
 }
 
@@ -88,7 +88,7 @@ function paint(term: Terminal, disabled: ReadonlySet<string>) {
     if (!cell?.isBgDefault() || cell.isInverse() || /[\x00-\x1f\x7f-\x9f]/.test(text)) return;
     // The update checker may use dim text without an explicit foreground.
     if (!cell.isFgRGB() && !(cell.isFgDefault() && cell.isDim() && overlays.has(text))) return;
-    const style = cell.isFgRGB() ? rgb(cell.getFgColor()) : "\x1b[0m";
+    const style = cell.isFgRGB() ? sgr(cell.getFgColor()) : "\x1b[0m";
     const at = "\x1b[" + (y + 1) + ";" + (x + 1) + "H" + style;
     hide += at + replacement;
     undo += at + (cell.isDim() ? "\x1b[2m" : "") + (cell.isBold() ? "\x1b[1m" : "") + text;

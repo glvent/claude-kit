@@ -1,4 +1,4 @@
-import { resolveColor } from "../tokens/color.ts";
+import { css, resolveColor } from "../tokens/color.ts";
 import type { Theme } from "./theme.ts";
 
 export type FieldChange = { field: string; before: string; after: string };
@@ -28,6 +28,10 @@ export function syncConfig(
   if (!settings) return { text, changes, unresolved };
 
   const rgb = (role: string) => resolveColor(tokens.color[role] as string, theme.colors);
+  const cssOf = (role: string) => {
+    const c = rgb(role);
+    return c && css(c);
+  };
   const set = (target: Json, key: string, field: string, after: string | undefined) => {
     if (after === undefined) return void unresolved.push(field);
     const before = target[key];
@@ -35,17 +39,16 @@ export function syncConfig(
     changes.push({ field, before: String(before), after });
     target[key] = after;
   };
-  const css = (c: [number, number, number] | undefined) => (c ? `rgb(${c.join(",")})` : undefined);
 
   if (Array.isArray(settings.inputPatternHighlighters)) {
     for (const [name, role] of HIGHLIGHTERS) {
       const entry = settings.inputPatternHighlighters.find((h) => isObject(h) && h.name === name);
-      if (isObject(entry)) set(entry, "foregroundColor", `inputPatternHighlighters["${name}"].foregroundColor`, css(rgb(role)));
+      if (isObject(entry)) set(entry, "foregroundColor", `inputPatternHighlighters["${name}"].foregroundColor`, cssOf(role));
     }
   }
   if (isObject(settings.inputBox)) {
-    set(settings.inputBox, "chevronIdleThemeColor", "inputBox.chevronIdleThemeColor", css(rgb("promptChevron")));
-    set(settings.inputBox, "cursorColor", "inputBox.cursorColor", css(rgb("promptCursor")));
+    set(settings.inputBox, "chevronIdleThemeColor", "inputBox.chevronIdleThemeColor", cssOf("promptChevron"));
+    set(settings.inputBox, "cursorColor", "inputBox.cursorColor", cssOf("promptCursor"));
   }
   if (isObject(settings.userMessageDisplay)) {
     const c = rgb("sentPromptChevron");

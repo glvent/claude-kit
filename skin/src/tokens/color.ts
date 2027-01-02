@@ -12,7 +12,7 @@ export const fixed = (literal: string): string => {
 };
 
 /** Backgrounds of terminals that differ from the default, by TERM_PROGRAM. */
-const terminalBackgrounds: Record<string, string> = { zed: palette.grey500 };
+export const terminalBackgrounds: Record<string, string> = { zed: palette.grey500 };
 
 export const color = {
   title: key("claude"),
@@ -145,6 +145,9 @@ export const color = {
 };
 
 export type Rgb = [number, number, number];
+
+/** The color as `rgb(r,g,b)`, the form tweakcc and the plugin API take. */
+export const css = (c: Rgb): string => `rgb(${c.join(",")})`;
 
 /** A literal token is `#rrggbb` or `rgb(r,g,b)`; anything else is a theme key. */
 export const isLiteral = (token: string): boolean => parseColor(token) !== undefined;

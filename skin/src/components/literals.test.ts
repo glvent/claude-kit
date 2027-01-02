@@ -5,7 +5,7 @@ import { scan, violations } from "../lint/literals.ts";
 const repo = fileURLToPath(new URL("../..", import.meta.url));
 
 describe("literals", () => {
-  it("keeps components and features free of color and glyph literals", () => {
+  it("keeps components, features and the plugin free of color and glyph literals", () => {
     expect(scan(repo)).toEqual([]);
   });
 

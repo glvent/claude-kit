@@ -2,6 +2,7 @@
 // Transcript summaries and rebuilds use the launcher's fixed Node helper.
 import type { EngineInterface, Register, RenderElement, PromptDecoration, Timer } from "claude-code";
 import type { PluginOptions } from "../src/plugin/build.ts";
+import { hints, hintSeparator, strayHintSeparator } from "../src/plugin/native.ts";
 import { compileRules, highlights, pairEdit } from "../src/plugin/input.ts";
 import { duration } from "../src/features/tidy/duration.ts";
 import { panel } from "./code.ts";
@@ -460,22 +461,22 @@ export function register(on: Parameters<Register>[0]) {
     // a dot-separated segment. Leave all other footer text intact.
     if (enabled("artifactsPill"))
       hint = hint
-        .split(" · ")
-        .filter((part) => !/^(?:(?:⧉|artifact) .{1,24}|\d+ artifacts)$/u.test(part))
-        .join(" · ");
-    if (enabled("agentsHint")) hint = hint.replace(/(?: · )?← for agents/g, "");
-    if (enabled("interruptHint")) hint = hint.replace(/esc to interrupt/gi, "");
-    if (enabled("shellHint")) hint = hint.replace(/! for shell mode/gi, "");
-    if (enabled("modeLabel")) hint = hint.replace(/\s*\(shift\+tab to cycle\)/gi, "").replace(/ permissions\b/g, "");
-    if (enabled("pasteHint")) hint = hint.replace(/paste again to expand/gi, "");
-    if (enabled("pastingHint")) hint = hint.replace(/pasting(?:\.{3}|…)/gi, "");
+        .split(hintSeparator)
+        .filter((part) => !hints.artifacts.test(part))
+        .join(hintSeparator);
+    if (enabled("agentsHint")) hint = hint.replace(hints.agents, "");
+    if (enabled("interruptHint")) hint = hint.replace(hints.interrupt, "");
+    if (enabled("shellHint")) hint = hint.replace(hints.shell, "");
+    if (enabled("modeLabel")) hint = hint.replace(hints.modeCycle, "").replace(hints.permissions, "");
+    if (enabled("pasteHint")) hint = hint.replace(hints.paste, "");
+    if (enabled("pastingHint")) hint = hint.replace(hints.pasting, "");
     if (enabled("footerRow"))
       hint = hint
-        .split(" · ")
+        .split(hintSeparator)
         .filter((part) => part.trim())
         .join(" " + glyph.footerSeparator + " ");
     if (hint === e.props.hint) return next(e);
-    hint = hint.trim().replace(/^[·•] | [·•]$/g, "");
+    hint = hint.trim().replace(strayHintSeparator, "");
     if (!hint) return $.ui.resolve(e).Box({});
     return next({ ...e, props: { ...e.props, hint } });
   });
