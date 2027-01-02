@@ -43,7 +43,7 @@ commands:
                                     compare each screen with its saved reference on both versions
     --update                        save what was captured as the reference
     --sheet <file>                  write the screens to one HTML page
-  doctor                            report the runtime, bundle, last apply, literals and runtime log
+  doctor                            report the runtime, bundle, last apply, literals, status line colors and runtime log
   new <kind> <name> [--anchor <text>]
                                     scaffold a feature, component or slot group with its test;
                                     a slot group needs --anchor, stock text its fixture is cut around

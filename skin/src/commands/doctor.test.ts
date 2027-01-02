@@ -6,6 +6,8 @@ import type { Paths } from "../paths.ts";
 import type { Report, State } from "../types.ts";
 import { ABI } from "../runtime/abi.ts";
 import { renderRuntime } from "../runtime/render.ts";
+import { renderShell } from "../sync/shell.ts";
+import { color } from "../tokens/color.ts";
 
 const matchesStamp = vi.fn(async () => true);
 const patchFingerprint = vi.fn(() => "fp");
@@ -40,6 +42,8 @@ beforeEach(() => {
     bundle: path.join(dir, "bundle.cjs"),
     reportJson: path.join(dir, "report.json"),
     runtimeLog: path.join(dir, "runtime.log"),
+    tokensSh: path.join(dir, "tokens.sh"),
+    claudeDir: dir,
   } as Paths;
   readState.mockReturnValue(state({ binary: paths.binary }));
   fs.writeFileSync(paths.binary, `head ${renderRuntime({ slots: ["x"], host: [] })} tail`);
@@ -55,6 +59,13 @@ describe("diagnose", () => {
     expect(got).toContain(`ok binary: runtime ABI ${ABI}, 1 slots, 0 host bindings`);
     expect(got).toContain("ok bundle: 1 features register");
     expect(got.filter((l) => l.startsWith("fail") || l.startsWith("warn"))).toEqual([]);
+  });
+
+  it("warns when the status line's colors are not the tokens'", async () => {
+    fs.writeFileSync(paths.tokensSh, renderShell(color, { name: "", colors: {} }));
+    expect(await lines()).toContain("ok status line: its colors match the tokens");
+    fs.appendFileSync(paths.tokensSh, "CLAUDE_SKIN_OLD='1;2;3'\n");
+    expect((await lines()).some((l) => l.startsWith("warn status line:"))).toBe(true);
   });
 
   it("fails a binary with no runtime and a missing bundle", async () => {

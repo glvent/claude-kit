@@ -8,7 +8,9 @@ import { bundleFit, readRuntime, type Embedded } from "../install/inspect.ts";
 import { matchesStamp, patchFingerprint, readState } from "../install/state.ts";
 import { scan } from "../lint/literals.ts";
 import { ABI } from "../runtime/abi.ts";
-import { fixedColors } from "../tokens/color.ts";
+import { isCurrentShell } from "../sync/shell.ts";
+import { activeTheme } from "../sync/theme.ts";
+import { color, fixedColors } from "../tokens/color.ts";
 import { builtFingerprint, bundleFingerprint } from "./build.ts";
 
 export type Level = "ok" | "note" | "warn" | "fail";
@@ -109,6 +111,12 @@ export async function diagnose(paths: Paths): Promise<Finding[]> {
   for (const b of broken) add("warn", "literals", b);
   const fixed = [...new Set(fixedColors)];
   if (fixed.length) add("note", "tokens", `${fixed.length} fixed colors no theme key covers: ${fixed.join(", ")}`);
+
+  // The status line's copy of the tokens.
+  const shell = fs.existsSync(paths.tokensSh) ? fs.readFileSync(paths.tokensSh, "utf8") : null;
+  if (shell === null) add("note", "status line", `no colors at ${paths.tokensSh}; run \`tweakcc skin sync\``);
+  else if (isCurrentShell(shell, color, activeTheme(paths.claudeDir))) add("ok", "status line", "its colors match the tokens");
+  else add("warn", "status line", "its colors differ from the tokens; run `tweakcc skin sync`");
 
   // The runtime log since the install. "Left out" lines are skipped: the bundle
   // check above works them out for this binary, and the log also holds them
