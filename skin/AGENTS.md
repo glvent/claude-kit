@@ -17,7 +17,9 @@ mise run setup
 
 - Node runs the `.ts` files directly, so imports name the `.ts` file and only erasable syntax is allowed (no enums, no parameter properties).
 - `tweakcc skin up` and `tweakcc --apply` rewrite the installed Claude Code binary. Verify with `tweakcc skin check` or `tweakcc skin apply --out <path>` unless asked to patch.
-- Components and features use tokens from `src/tokens`, never literal colors or glyphs.
+- Components, features and the plugin use tokens from `src/tokens`, never literal colors or glyphs. A fixed color gets one name in `src/tokens/palette.ts`, and roles in `color.ts` pick from there.
+- To change the look, edit a token or a shared part, then run `tweakcc skin screens --sheet <file>.html`. It draws both Claude Code versions, with a before and after for each screen that changed. Review both, then run `tweakcc skin screens --update` and commit the references with the change.
+- Text in `src/snap/scenes.ts` is made up, because its captures are committed.
 
 ## Agent skills
 

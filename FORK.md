@@ -13,6 +13,7 @@ Use the `glvent` branch for daily work. `upstream` tracks Piebald-AI/tweakcc. `o
 | `tweakcc skin up` | Run the native update used by `/reload` on 2.1.337. Skip unchanged inputs and rebuild only the bundle for visual edits. |
 | `tweakcc skin build` | Rebuild the visual bundle. Restart Claude Code to load it. |
 | `tweakcc skin doctor` | Check the installed runtime, bundle and latest report. |
+| `tweakcc skin screens` | Draw the main screens on both installed versions and list what differs from the saved references. Add `--sheet <file>` for one HTML page, or `--update` to save the new look. |
 | `tweakcc skin check` | Run a full isolated install and smoke test using the pristine backup. |
 | `tweakcc skin check --binary /path/to/stock/claude` | Check native patching or plugin compatibility for a trusted release. |
 | `tweakcc skin apply --out /path/to/new-file` | Save a patched preview and its JSON report without touching the current install. Use a new filename. The preview loads the normal runtime bundle at launch. |
